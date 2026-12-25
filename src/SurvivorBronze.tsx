@@ -4,7 +4,7 @@ import {useState} from 'react';
 import type {ReactNode} from 'react';
 import {game} from './game';
 import {MAPS,type MapId} from './content';
-import {CHAPTER_PATH,chapterGoal,chapterUnlocked,type SurvivorProgress} from './survivor-progress';
+import {CHAPTER_PATH,recommendedChapter,chapterGoal,chapterUnlocked,type SurvivorProgress} from './survivor-progress';
 import {SURVIVAL_OPEN_MAP_TEST} from './survivor';
 import {sounds} from './sound';
 import {MONSTER_SOUND_EVENTS} from './monster-audio';
@@ -27,7 +27,7 @@ export function ChapterPicker({map,progress,onChange,onClose}: {
   onClose: () => void;
 }) {
   const [selected,setSelected] = useState(map);
-  const recommended=CHAPTER_PATH.find(id=>!progress.won.includes(id));
+  const recommended=recommendedChapter(progress);
   return <section className="survivor-panel survivor-chapters" role="dialog" aria-modal="true" aria-labelledby="chapter-picker-title">
     <GamePopupClose label="关闭章节选择" onClose={onClose}/>
     <h2 className="bronze-plaque" id="chapter-picker-title">选择章节</h2>

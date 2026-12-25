@@ -9,6 +9,7 @@ export class SurvivorGuideTracker{
  constructor(private storage?:Pick<Storage,'getItem'|'setItem'>){this.progress=readGuide(storage);}
  private save(){try{this.storage?.setItem(GUIDE_KEY,JSON.stringify(this.progress));}catch{/* The guide stays dismissible without browser storage. */}}
  reset(){this.progress=empty();this.run='';this.save();}
+ dismiss(step:keyof GuideProgress){this.progress[step]=true;this.save();}
  skip(){this.progress={move:true,pickup:true,choice:true};this.save();}
  observe(g:Game){
   if(!g.survivorMode||g.mode!=='normal'||g.phase==='lobby')return;

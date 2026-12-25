@@ -39,6 +39,7 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
  const [role,setRole]=useState<ClassId>(saved?.state.classId??'warrior');
  const [map,setMap]=useState<MapId>(saved?.state.mapId??'biche');
  const [difficulty,setDifficulty]=useState(saved?.state.survival.difficulty??'normal');
+ const [openSetup,setOpenSetup]=useState(false);
  const [confirm,setConfirm]=useState(false);
  const [starts,setStarts]=useState<Partial<Record<ClassId,SkillId>>>({});
  const root=useRef<HTMLDivElement>(null);
@@ -68,7 +69,7 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
   return()=>{unsub();readyListeners.delete(onReady);};
  },[]);
  const play=(mode:'keep'|'replace'|'resume',cp?:SurvivorSave)=>{
-  setConfirm(false);
+  setConfirm(false);setOpenSetup(false);
   if(cp){setDifficulty(cp.state.survival.difficulty);setStarts(v=>({...v,[cp.state.classId]:cp.state.skills[0].id as SkillId}));setRole(cp.state.classId);setMap(cp.state.mapId);}
   void begin(mode,role,map,starter,difficulty,cp);
  };
@@ -97,7 +98,7 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
   </section>}
   {error&&<p className="survivor-error" role="alert">{error}</p>}
   <div inert={stale||confirm} style={{display:'contents'}}>
-  {game.phase==='lobby'?<Camp difficulty={difficulty} onDifficulty={setDifficulty} role={role} map={map} starter={starter} progress={progress}
+  {game.phase==='lobby'?<Camp openSetup={openSetup} difficulty={difficulty} onDifficulty={setDifficulty} role={role} map={map} starter={starter} progress={progress}
    saved={saved} reserve={reserve} onRole={setRole} onMap={setMap}
    onStarter={id=>setStarts(v=>({...v,[role]:id}))} ready={resourcesReady}
    busy={busy||blocked} onStart={start} onResume={cp=>play('resume',cp)}/>:<>
@@ -107,7 +108,8 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
     <EncounterHud/><SurvivorGuide place="battle"/><SurvivorJoystick/>
     <div className="survivor-controls"><div>
      <ChapterChallenge wardUnlocked={progress.wardUnlocked} onOpen={()=>{game.pause();setShowChallenge(true);}}/>
-     {game.survival.chests.length>0&&<p>宝箱 {game.survival.chests.length} · 靠近拾取</p>}
+     {game.survival.chests.length>0?<p>宝箱 {game.survival.chests.length} · 靠近拾取</p>:
+       game.clock>=120&&game.clock<129&&game.enemies.some(e=>e.elite)&&<p>精英出现 · 击败后拾取宝箱</p>}
      {game.skills.some(s=>s.id==='teleport')&&<button onClick={()=>game.useManualSkill()}>瞬息移动</button>}
      <button className="bronze-potion" aria-label={`使用血瓶，剩余${potionCount}瓶`}
       disabled={!potionCount||game.player.hp<=0||game.player.hp>=game.maxHP||game.potions.cd>0} onClick={()=>game.useBloodPotion()}>
@@ -172,7 +174,8 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
 
      <details className="survivor-exit"><summary>放弃本局</summary><p>本局无法继续，已达成的章节进度保留。</p><button onClick={leave}>确认放弃</button></details>
    </section>}
-   {(game.phase==='won'||game.phase==='dead')&&<SurvivorResult progress={progress} clock={clock(game.clock)} onRetry={start} onLeave={leave}/>}
+   {(game.phase==='won'||game.phase==='dead')&&<SurvivorResult progress={progress} clock={clock(game.clock)} onRetry={start} onLeave={leave}
+     onSetup={id=>{setMap(id);setOpenSetup(true);void leave();}}/>}
   </>}</div>
  </div>;
 }

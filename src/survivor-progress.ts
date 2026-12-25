@@ -6,6 +6,10 @@ import {SKILL_IDS} from './spells';
 import {readSurvivorRecords} from './survivor-records';
 export const SURVIVOR_PROGRESS_KEY='mafa-survival-progress-v1';
 export const CHAPTER_PATH:readonly MapId[]=['biche','mine','woma','zuma','mengzhong','centipede','stone','shimu','bairimen','redmoon'];
+const suggestedRoute:readonly MapId[]=['biche','stone','centipede','woma','shimu','mengzhong','zuma','mine','bairimen','redmoon'];
+export function recommendedChapter(progress:SurvivorProgress){
+ return suggestedRoute.find(id=>!progress.won.includes(id));
+}
 const schema=z.object({version:z.literal(1),roleBest:z.partialRecord(z.enum(CLASS_IDS),z.number().finite().min(0).max(1200)).default({}),wardUnlocked:z.boolean().default(false),best:z.partialRecord(z.enum(MAP_IDS),z.number().finite().min(0).max(1200)),visited:z.array(z.enum(MAP_IDS)).max(10),won:z.array(z.enum(MAP_IDS)).max(10),evolved:z.array(z.enum(SKILL_IDS)).max(33)}).strict();
 export type SurvivorProgress=z.infer<typeof schema>;
 export const newSurvivorProgress=():SurvivorProgress=>({version:1,roleBest:{},wardUnlocked:false,best:{},visited:[],won:[],evolved:[]});

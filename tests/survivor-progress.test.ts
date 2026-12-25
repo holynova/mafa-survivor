@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {Game} from '../src/game';
-import {CHAPTER_PATH,chapterUnlocked,chapterGoal,newSurvivorProgress,readSurvivorProgress,updateSurvivorProgress,SURVIVOR_PROGRESS_KEY} from '../src/survivor-progress';
+import {CHAPTER_PATH,recommendedChapter,chapterUnlocked,chapterGoal,newSurvivorProgress,readSurvivorProgress,updateSurvivorProgress,SURVIVOR_PROGRESS_KEY} from '../src/survivor-progress';
 import {recordSurvival,SURVIVOR_RECORD_KEY} from '../src/survivor-records';
 const memory=()=>{const data=new Map<string,string>();return {data,getItem:(k:string)=>data.get(k)??null,setItem:(k:string,v:string)=>{data.set(k,v);}};};
 const run=()=>{const g=new Game();g.survivorMode=true;g.start('normal',176);return g;};
@@ -13,3 +13,11 @@ describe('permanent survivor chapter progress',()=>{
  it('records victory and evolution once and recovers from broken data',()=>{const g=run(),s=memory();s.setItem(SURVIVOR_PROGRESS_KEY,'{broken');expect(readSurvivorProgress(s)).toEqual(newSurvivorProgress());g.survival.evolved=['fireball'];g.clock=1200;g.finish(true);updateSurvivorProgress(g,s);updateSurvivorProgress(g,s);expect(readSurvivorProgress(s).won).toEqual(['biche']);expect(readSurvivorProgress(s).evolved).toEqual(['fireball']);});
 });
 it('uses cleave only for the new warrior while preserving original starting skill',()=>{const g=new Game();g.start('normal',176,'warrior');expect(g.skills[0].id).toBe('powerstrike');g.survivorMode=true;g.start('normal',176,'warrior');expect(g.skills[0].id).toBe('cleave');const cp=g.snapshotSurvival();const r=new Game();expect(r.resumeSurvival(cp)).toBe(true);expect(r.skills[0].id).toBe('cleave');});
+it('suggests an uncompleted chapter without gating any map',()=>{
+ const p=newSurvivorProgress();
+ expect(recommendedChapter(p)).toBe('biche');
+ p.won=['biche'];
+ expect(recommendedChapter(p)).toBe('stone');
+ p.won=[...CHAPTER_PATH];
+ expect(recommendedChapter(p)).toBeUndefined();
+});

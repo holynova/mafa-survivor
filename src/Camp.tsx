@@ -3,7 +3,8 @@ import {CLASSES,type ClassId} from './classes';
 import {MAPS,getSkill,type MapId} from './content';
 import {type SkillId} from './spells';
 import {type SurvivorSave} from './survivor-save';
-import {CHAPTER_PATH,type SurvivorProgress} from './survivor-progress';
+import {EVOLUTIONS} from './survivor-evolutions';
+import {CHAPTER_PATH,recommendedChapter,type SurvivorProgress} from './survivor-progress';
 import {readSurvivorRecords} from './survivor-records';
 import {SURVIVOR_STARTS,START_DESCRIPTIONS,survivorStartGuide,availableSurvivorStarts} from './survivor-starts';
 import {ChapterPicker,ChapterThumbnail} from './SurvivorBronze';
@@ -32,7 +33,7 @@ function Hero({id}:{id:ClassId}){
 }
 type Screen='home'|'setup'|'map'|'settings'|'book'|'records'|'slots';
 type Props={
- role:ClassId;map:MapId;starter:SkillId;progress:SurvivorProgress;
+ openSetup:boolean;role:ClassId;map:MapId;starter:SkillId;progress:SurvivorProgress;
  saved:SurvivorSave|null; reserve:SurvivorSave|null;
  onRole:(id:ClassId)=>void;onMap:(id:MapId)=>void;onStarter:(id:SkillId)=>void;
  difficulty:Difficulty;onDifficulty:(difficulty:Difficulty)=>void;
@@ -50,12 +51,14 @@ function Adventure({cp}:{cp:SurvivorSave}){
 }
 export function Camp(p:Props){
  const {role,map,starter,progress,saved,reserve}=p;
- const [page,show]=useState<Screen>('home');
+ const [page,show]=useState<Screen>(p.openSetup?'setup':'home');
  const [bookRole,view]=useState(role);
  const home=()=>{
   if(saved){p.onRole(saved.state.classId);p.onMap(saved.state.mapId);}
   show('home');
  };
+ const next=recommendedChapter(progress);
+ const recipes=Object.keys(EVOLUTIONS) as SkillId[];
  const history=()=>{try{return readSurvivorRecords(localStorage);}catch{return [];}};
  if(page==='map')return <ChapterPicker map={map} progress={progress} onChange={id=>{p.onMap(id);show('setup');}} onClose={()=>show('setup')}/>;
  const subtitle={home:'',setup:'整装出发',settings:'游戏设置',records:'征战录',book:'技能图鉴',slots:'我的存档'}[page];
@@ -107,13 +110,23 @@ export function Camp(p:Props){
     <p>{survivorStartGuide(bookRole,bookRole===role?starter:undefined).text}</p>
     <SurvivorGrowthBook classId={bookRole} key={bookRole}/>
     <h3>生存法则</h3><p>拖动走位，自动攻击。电脑可用 WASD 或方向键移动，按 Q 喝药。升级时优先强化一到两项主攻。</p>
-    <p>最多携带六项技能和六件护符。技能升到八级，集齐对应护符后拾取可进化的宝箱。</p>
+    <p>最多携带六项技能和六件护符。技能升到八级，带上对应护符后拾取金色宝箱。击败第八分钟起登场的精英有机会获得金色宝箱。</p>
     <p>18 分钟时最终首领登场。生存满 20 分钟且击败首领即可通关。若尚未击败，最多加时 2 分钟。</p>
     <p>完成一次悬赏可解锁守阵。战士击杀回复 0.5 点生命，与装备回复共用每秒 5 点上限。</p>
    </>}
    {page==='records'&&<>
-    <h3>章节通关 · {progress.won.length}/10</h3>
+    <h3>章节通关 · {progress.won.length}/{CHAPTER_PATH.length}</h3>
+    {next?<button className="camp-location" onClick={()=>{p.onMap(next);show('setup');}}>
+     <ChapterThumbnail map={next}/><span>推荐 · {MAPS[next].name}<small>前往整装，选择出战职业</small></span><b>›</b>
+    </button>:<p>十章全部通关。试试用不同职业集齐进化。</p>}
     {CHAPTER_PATH.map(id=><div className="camp-line" key={id}><span>{MAPS[id].name}</span><span>{progress.won.includes(id)?'已通关':progress.best[id]?'最佳 '+time(progress.best[id]!):'未挑战'}</span></div>)}
+    <h3>职业挑战 · 生存五分钟</h3>
+    {roles.map(id=><div className="camp-line" key={id}>
+     <span>{CLASSES[id].name} · {time(progress.roleBest[id]??0)}</span>
+     <span>{getSkill(SURVIVOR_STARTS[id][1]).name}{(progress.roleBest[id]??0)>=300?'已解锁':'待解锁'}</span>
+    </div>)}
+    <h3>进化收藏 · {recipes.filter(id=>progress.evolved.includes(id)).length}/{recipes.length}</h3>
+    {recipes.map(id=><div className="camp-line" key={id}><span>{getSkill(id).name} → {EVOLUTIONS[id]!.name}</span><span>{progress.evolved.includes(id)?'已达成':'未达成'}</span></div>)}
     <h3>近期战绩</h3>{history().length?history().slice(0,5).map(r=><p key={r.runId}>{difficultyRules[r.difficulty].name} · {CLASSES[r.classId].name} · {MAPS[r.mapId].name} · {time(r.seconds)} · {r.won?'通关':'未通关'}</p>):<p>完成首次冒险后在这里查看战绩。</p>}
     <ShareCardButton/>
    </>}

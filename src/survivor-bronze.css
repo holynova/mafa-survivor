@@ -568,3 +568,22 @@
 .survivor-bronze .slot-replace {color:#ffbc9e}
 .survivor-bronze .survivor-error {position:absolute;z-index:101;inset:12px 12px auto;background:#401c14;color:#ffe5bc;padding:12px}
 .survivor-bronze .resume-current {height:auto;min-height:68px;font-size:16px}
+.survivor-bronze .survivor-guide>div {display:flex;flex-direction:column;align-items:stretch}
+.survivor-bronze .survivor-guide .skip-guide {border:0;background:none;color:#d3bf9a;font-size:13px;padding:0;min-height:40px}
+.survivor-bronze .survivor-guide p {font-size:14px}
+.result-focus {border-block:1px solid #856b40;padding:12px 0}
+.result-focus strong {color:#ffdc91;font-size:18px}
+.result-focus p {margin:6px 0 0;line-height:1.6}
+.result-progress {text-align:center;font-size:13px}
+.survivor-bronze .survivor-result .bronze-return {min-height:44px}
+@media(max-height:650px) {
+ .survivor-bronze .survivor-result .bronze-plaque {height:62px;font-size:25px;margin-bottom:6px}
+ .survivor-result .bronze-result-time {margin:4px 0}
+ .result-focus {padding:7px 0}
+ .survivor-bronze .survivor-guide:not(.is-inline) {padding:4px 8px}
+ .survivor-guide:not(.is-inline)>div {flex-direction:row}
+}
+@media(min-width:530px) and (max-height:500px) {
+ .survivor-bronze .survivor-guide:not(.is-inline) {right:auto;top:56px;width:calc(50% - 58px);flex-wrap:wrap;gap:4px}
+ .survivor-guide:not(.is-inline) p {min-width:148px}
+}

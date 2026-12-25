@@ -7,3 +7,15 @@ it('does not complete choice for a pause resume or contaminate ordinary progress
 it('persists skip, allows replay, and tolerates malformed or blocked storage',()=>{let value='';const storage={getItem:()=>value,setItem:(_k:string,v:string)=>{value=v;}};const t=new SurvivorGuideTracker(storage);t.skip();expect(new SurvivorGuideTracker(storage).step('battle')).toBeNull();t.reset();expect(new SurvivorGuideTracker(storage).step('battle')).toBe('move');expect(readGuide({getItem:()=>'{'})).toEqual({move:false,pickup:false,choice:false});expect(()=>new SurvivorGuideTracker({getItem:()=>null,setItem:()=>{throw Error('blocked');}}).skip()).not.toThrow();});
 
 it('remembers movement input across the UI sampling gap when a short drag ends',()=>{const g=run(),t=new SurvivorGuideTracker();t.observe(g);g.touchInput.y=1;g.player.y+=18;t.observe(g);g.touchInput.y=0;g.player.y+=10;t.observe(g);expect(t.progress.move).toBe(true);});
+
+it('dismisses one instruction without skipping the next lesson',()=>{
+ let raw='';
+ const storage={getItem:()=>raw,setItem:(_:string,v:string)=>{raw=v;}};
+ const t=new SurvivorGuideTracker(storage);
+ t.dismiss('move');
+ expect(new SurvivorGuideTracker(storage).step('battle')).toBe('pickup');
+ t.dismiss('pickup');
+ expect(t.step('upgrade')).toBe('choice');
+ t.skip();
+ expect(new SurvivorGuideTracker(storage).step('upgrade')).toBeNull();
+});
