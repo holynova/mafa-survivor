@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {CLASSES,type ClassId} from './classes';
 import {MAPS,getSkill,type MapId} from './content';
 import {type SkillId} from './spells';
@@ -31,10 +31,10 @@ function Hero({id}:{id:ClassId}){
   </div>)}
  </div>;
 }
-type Screen='home'|'setup'|'map'|'settings'|'book'|'records'|'slots';
+type Screen='home'|'setup'|'map'|'settings'|'book'|'records';
 type Props={
  openSetup:boolean;role:ClassId;map:MapId;starter:SkillId;progress:SurvivorProgress;
- saved:SurvivorSave|null; reserve:SurvivorSave|null;
+ saved:SurvivorSave|null; hasLegacyRun?:boolean;
  onRole:(id:ClassId)=>void;onMap:(id:MapId)=>void;onStarter:(id:SkillId)=>void;
  difficulty:Difficulty;onDifficulty:(difficulty:Difficulty)=>void;
  ready:boolean;busy:boolean;onStart:()=>void;onResume:(cp:SurvivorSave)=>void;
@@ -50,19 +50,23 @@ function Adventure({cp}:{cp:SurvivorSave}){
  </div>;
 }
 export function Camp(p:Props){
- const {role,map,starter,progress,saved,reserve}=p;
+ const {role,map,starter,progress,saved}=p;
  const [page,show]=useState<Screen>(p.openSetup?'setup':'home');
  const [bookRole,view]=useState(role);
- const home=()=>{
-  if(saved){p.onRole(saved.state.classId);p.onMap(saved.state.mapId);}
-  show('home');
- };
+ const home=()=>show('home');
  const next=recommendedChapter(progress);
  const recipes=Object.keys(EVOLUTIONS) as SkillId[];
  const history=()=>{try{return readSurvivorRecords(localStorage);}catch{return [];}};
+ // An idle lobby follows the active page without changing an open loadout.
+ useEffect(()=>{
+  if(page==='home'&&saved){
+   p.onRole(saved.state.classId);
+   p.onMap(saved.state.mapId);
+   p.onDifficulty(saved.state.survival.difficulty);
+  }
+ },[page,saved?.state.runId]);
  if(page==='map')return <ChapterPicker map={map} progress={progress} onChange={id=>{p.onMap(id);show('setup');}} onClose={()=>show('setup')}/>;
- const subtitle={home:'',setup:'整装出发',settings:'游戏设置',records:'征战录',book:'技能图鉴',slots:'我的存档'}[page];
- const resume=(cp:SurvivorSave,label:string)=><button className={'survivor-primary '+(cp===saved?'resume-current':'resume-reserve')} disabled={p.busy} onClick={()=>p.onResume(cp)}>{label}</button>;
+ const subtitle={home:'',setup:'整装出发',settings:'游戏设置',records:'征战录',book:'技能图鉴'}[page];
  return <main className={'camp camp-'+page} key={page}>
   {page==='home'?<>
    <div className="camp-scene">
@@ -71,9 +75,9 @@ export function Camp(p:Props){
     <div className="camp-party">{roles.map(id=><Hero key={id} id={id}/>)}</div>
    </div>
    <div className="camp-actions">
-    {saved?<><Adventure cp={saved}/>{resume(saved,'继续冒险')}</>:<p className="camp-goal">守住二十分钟，击败最终首领</p>}
-    <button className={saved?'survivor-secondary':'survivor-primary'} onClick={()=>show('setup')}>{saved?'开始新的冒险':'开始冒险'}</button>
-    {saved&&<button className="camp-link" onClick={()=>show('slots')}>管理存档 · {reserve?2:1}/2</button>}
+    {saved?<><Adventure cp={saved}/>{p.hasLegacyRun&&<small>本局结束后，还可继续旧版保留的冒险。</small>}
+     <button className="survivor-primary resume-current" disabled={p.busy} onClick={()=>p.onResume(saved)}>继续冒险</button></>:<p className="camp-goal">守住二十分钟，击败最终首领</p>}
+    <button className={saved?'survivor-secondary':'survivor-primary'} onClick={()=>show('setup')}>{saved?'重新开始':'开始冒险'}</button>
     <nav>{([['book','技能图鉴'],['records','征战录'],['settings','设置']] as const).map(([id,text])=><button key={id} onClick={()=>show(id)}>{text}</button>)}</nav>
     <AssetProgress classId={role} mapId={map}/>
    </div>
@@ -103,11 +107,6 @@ export function Camp(p:Props){
     <AssetProgress classId={role} mapId={map}/>
     <button className="survivor-primary camp-go" disabled={p.busy||!p.ready} onClick={p.onStart}>{p.ready?'出战':'准备战场…'}</button>
     </div>
-   </>}
-   {page==='slots'&&saved&&<>
-    <h3>当前冒险</h3><Adventure cp={saved}/>{resume(saved,'继续冒险')}
-    <h3>保留的冒险</h3>{reserve?<><Adventure cp={reserve}/>{resume(reserve,'继续保留局')}<p>继续保留局会交换两局的位置。</p></>:<p>空位。开始新冒险时可在这里保留当前进度。</p>}
-    <p>自动保存到此浏览器。清除网站数据会删除存档。</p>
    </>}
    {page==='book'&&<>
     <div className="survivor-tabs">{roles.map(id=><button key={id} aria-pressed={bookRole===id} onClick={()=>view(id)}>{CLASSES[id].name}</button>)}</div>

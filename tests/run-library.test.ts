@@ -8,43 +8,63 @@ function run(role:'warrior'|'wizard'|'taoist'){
 function storage(raw:string|null=null){
  return {getItem:()=>raw,setItem:(_key:string,value:string)=>{raw=value;}};
 }
-it('migrates the existing run, swaps two adventures and removes only the finished run',()=>{
- const a=run('wizard'), b=run('warrior'), db=storage(JSON.stringify(a));
+it('restarts with only one adventure and leaves no run after settlement',()=>{
+ const a=run('wizard'),b=run('warrior'),db=storage(JSON.stringify(a));
  const lib=new RunLibrary(db);
- expect(lib.slots.current?.state.runId).toBe(a.state.runId);
- lib.begin(b,'keep');
- const refreshed=new RunLibrary(db);
- expect(refreshed.slots.reserve?.state.runId).toBe(a.state.runId);
- refreshed.begin(a,'resume');
- expect(refreshed.slots.reserve?.state.runId).toBe(b.state.runId);
- refreshed.close(a.state.runId);
- expect(new RunLibrary(db).slots.current?.state.runId).toBe(b.state.runId);
+ expect(lib.current?.state.runId).toBe(a.state.runId);
+ lib.begin(b);
+ expect(new RunLibrary(db).hasLegacyRun).toBe(false);
+ lib.close(b.state.runId);
+ expect(new RunLibrary(db).current).toBeNull();
 });
-it('preserves both slots when replacement fails or the wrong slot is chosen',()=>{
- const a=run('wizard'),b=run('warrior'),c=run('taoist'),db=storage();
- const lib=new RunLibrary(db);lib.begin(a,'keep');lib.begin(b,'keep');
- expect(()=>lib.begin(c,'keep')).toThrow();
+it('preserves a legacy second run through restart, then promotes it exactly once',()=>{
+ const a=run('wizard'),b=run('warrior'),c=run('taoist');
+ const db=storage(JSON.stringify({version:2,current:a,reserve:b}));
+ const lib=new RunLibrary(db);
+ lib.begin(c);
+ const reloaded=new RunLibrary(db);
+ expect(reloaded.hasLegacyRun).toBe(true);
+ reloaded.close(c.state.runId);
+ expect(reloaded.current?.state.runId).toBe(b.state.runId);
+ expect(reloaded.hasLegacyRun).toBe(false);
+ reloaded.close(b.state.runId);
+ expect(new RunLibrary(db).current).toBeNull();
+});
+it('keeps the previous run if a replacement cannot be written',()=>{
+ const a=run('wizard'),db=storage(JSON.stringify(a)),lib=new RunLibrary(db);
  db.setItem=()=>{throw Error('quota')};
- expect(()=>lib.begin(c,'replace')).toThrow('quota');
- expect(new RunLibrary(db).slots).toEqual(lib.slots);
- expect(lib.slots.current?.state.runId).toBe(b.state.runId);
+ expect(()=>lib.begin(run('warrior'))).toThrow('quota');
+ expect(lib.current?.state.runId).toBe(a.state.runId);
+ expect(lib.refresh()).toBe(false);
 });
-it('rejects old pages on save and on completion, even for the same run',()=>{
- const a=run('wizard'),db=storage(),old=new RunLibrary(db);old.begin(a,'keep');
- const newer=new RunLibrary(db);newer.begin(a,'resume');
+it('blocks old saves and settlements even for the same run until read again',()=>{
+ const a=run('wizard'),db=storage(),old=new RunLibrary(db);old.begin(a);
+ const newer=new RunLibrary(db);newer.begin(a);
  expect(()=>old.save(a)).toThrow(StaleRun);
- newer.begin(run('taoist'),'keep');
  expect(()=>old.close(a.state.runId)).toThrow(StaleRun);
- expect(new RunLibrary(db).slots.current?.state.classId).toBe('taoist');
+ expect(old.refresh()).toBe(true);
+ expect(old.refresh()).toBe(false);
+ newer.begin(run('taoist'));
+ expect(old.refresh()).toBe(true);
+ expect(old.current?.state.classId).toBe('taoist');
+ expect(()=>old.save(a)).toThrow(StaleRun);
 });
-it('recovers from an invalid active record without replacing a good reserve',()=>{
+it('recovers a valid legacy reserve without creating a duplicate',()=>{
  const a=run('warrior'),db=storage(JSON.stringify({version:2,current:{},reserve:a}));
- const lib=new RunLibrary(db);expect(lib.slots.current?.state.runId).toBe(a.state.runId);
- expect(lib.damaged).toBe(true);
-});
-it('allows a new game to preserve the one readable slot after recovery',()=>{
- const previous=run('taoist'),db=storage(JSON.stringify({version:2,current:{},reserve:previous}));
  const lib=new RunLibrary(db);
- lib.begin(run('wizard'),'keep');
- expect(new RunLibrary(db).slots.reserve?.state.runId).toBe(previous.state.runId);
+ expect(lib.current?.state.runId).toBe(a.state.runId);
+ expect(lib.damaged).toBe(true);
+ expect(lib.hasLegacyRun).toBe(false);
+ lib.begin(a);lib.close(a.state.runId);
+ expect(lib.current).toBeNull();
+});
+it('does not publish an unchanged paused snapshot but saves edits',()=>{
+ const a=run('warrior');a.state.phase='paused';
+ const db=storage(),lib=new RunLibrary(db);lib.begin(a);
+ const before=db.getItem();
+ lib.save({...a,savedAt:a.savedAt+100});
+ expect(db.getItem()).toBe(before);
+ const edit=structuredClone(a);edit.state.skills[0].rank++;
+ lib.save(edit);
+ expect(db.getItem()).not.toBe(before);
 });

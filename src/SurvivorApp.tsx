@@ -35,12 +35,13 @@ import './survivor-bronze.css';
 import {Camp} from './Camp';
 const clock=(n:number)=>`${Math.floor(n/60).toString().padStart(2,'0')}:${Math.floor(n%60).toString().padStart(2,'0')}`;
 export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,setReady]=useState(isReady());
- const {saved,reserve,progress,busy,stale,begin,error,damaged,blocked,leave,saveAndLeave}=useAdventure(update);
+ const {saved,hasLegacyRun,progress,busy,begin,error,damaged,blocked,leave,saveAndLeave}=useAdventure(update);
  const [role,setRole]=useState<ClassId>(saved?.state.classId??'warrior');
  const [map,setMap]=useState<MapId>(saved?.state.mapId??'biche');
  const [difficulty,setDifficulty]=useState(saved?.state.survival.difficulty??'normal');
  const [openSetup,setOpenSetup]=useState(false);
  const [confirm,setConfirm]=useState(false);
+ useEffect(()=>setConfirm(false),[saved?.state.runId,damaged]);
  const [starts,setStarts]=useState<Partial<Record<ClassId,SkillId>>>({});
  const root=useRef<HTMLDivElement>(null);
  const [showChallenge,setShowChallenge]=useState(false);
@@ -68,12 +69,12 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
   const onReady=()=>setReady(true);readyListeners.add(onReady);if(isReady()) onReady();
   return()=>{unsub();readyListeners.delete(onReady);};
  },[]);
- const play=(mode:'keep'|'replace'|'resume',cp?:SurvivorSave)=>{
+ const play=(cp?:SurvivorSave)=>{
   setConfirm(false);setOpenSetup(false);
   if(cp){setDifficulty(cp.state.survival.difficulty);setStarts(v=>({...v,[cp.state.classId]:cp.state.skills[0].id as SkillId}));setRole(cp.state.classId);setMap(cp.state.mapId);}
-  void begin(mode,role,map,starter,difficulty,cp);
+  void begin(role,map,starter,difficulty,cp);
  };
- const start=()=>saved||damaged?setConfirm(true):play('keep');
+ const start=()=>saved||damaged?setConfirm(true):play();
  const summary=(cp:SurvivorSave)=>CLASSES[cp.state.classId].name+' · 等级 '+cp.state.level+' · '+MAPS[cp.state.mapId].name+' · '+clock(cp.state.clock);
  const recentEvolution=game.survival.evolved.at(-1);
  const selectingEvolution=game.phase==='upgrade'&&game.choices.some(c=>c.id.startsWith('evo:'));
@@ -86,22 +87,19 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
  return <div ref={root} className="survivor-ui survivor-bronze" data-text-size={visualPreferences.textSize} data-phase={game.phase}
   data-building={game.phase==='paused'&&!!skillPanel} data-graybox={isGraybox}>
   {!inLobby&&<AssetProgress classId={game.classId} mapId={game.mapId} inBattle/>}
-  {stale&&<section role="alertdialog" className="survivor-panel slot-prompt"><h2>存档已在另一页面更新</h2><p>本页已停止保存。载入最新进度后可继续。</p><button className="survivor-primary" onClick={()=>location.reload()}>载入最新进度</button></section>}
-  {confirm&&<section role="dialog" aria-modal="true" className="survivor-panel slot-prompt">
-   <h2>开始新的冒险？</h2>
-   {saved&&<p>当前冒险 · {summary(saved)}</p>}
-   {reserve&&<p>保留位已使用 · {summary(reserve)}</p>}
-   <p>{damaged?'部分存档无法读取。可用的冒险列在上方。替换后无法恢复，永久进度保留。':'替换后无法恢复这局。已解锁内容和战绩会保留。'}</p>
-   {saved&&!reserve&&<button className="survivor-primary" onClick={()=>play('keep')}>保留当前冒险并出战</button>}
-   <button className="survivor-secondary" onClick={()=>setConfirm(false)}>取消</button>
-   <button className="slot-replace" onClick={()=>play('replace')}>{saved?'替换当前冒险并出战':'替换损坏记录并出战'}</button>
+  {confirm&&<section role="dialog" aria-modal="true" aria-labelledby="restart-title" className="survivor-panel restart-prompt">
+   <h2 id="restart-title">{saved?'重新开始？':'开始冒险？'}</h2>
+   {saved&&<p>{summary(saved)}</p>}
+   <p>{saved?'出战将结束当前冒险。':'上次的冒险无法读取，出战后将覆盖损坏的记录。'}解锁和战绩保留。</p>
+   <button className="survivor-primary" autoFocus onClick={()=>setConfirm(false)}>取消</button>
+   <button className="survivor-secondary" onClick={()=>play()}>确认出战</button>
   </section>}
   {error&&<p className="survivor-error" role="alert">{error}</p>}
-  <div inert={stale||confirm} style={{display:'contents'}}>
+  <div inert={confirm} style={{display:'contents'}}>
   {game.phase==='lobby'?<Camp openSetup={openSetup} difficulty={difficulty} onDifficulty={setDifficulty} role={role} map={map} starter={starter} progress={progress}
-   saved={saved} reserve={reserve} onRole={setRole} onMap={setMap}
+   saved={saved} hasLegacyRun={hasLegacyRun} onRole={setRole} onMap={setMap}
    onStarter={id=>setStarts(v=>({...v,[role]:id}))} ready={resourcesReady}
-   busy={busy||blocked} onStart={start} onResume={cp=>play('resume',cp)}/>:<>
+   busy={busy||blocked} onStart={start} onResume={play}/>:<>
    {(game.phase==='battle'||game.phase==='paused'||game.phase==='upgrade')&&
     <SurvivorHud onSkillClick={openSkills} interactive={game.phase==='battle'}/>}
    {game.phase==='battle'&&<>
