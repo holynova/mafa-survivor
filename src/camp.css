@@ -315,3 +315,8 @@
   .survivor-result-actions {grid-area:1/2; align-self:center; padding-top:44px}
   .survivor-result .survivor-result-summary .bronze-plaque {max-width:260px}
 }
+
+.camp-manual-gear { display:flex; order:1; gap:6px; align-items:center; cursor:pointer; font:600 14px/1.3 system-ui; padding:8px 3px; margin:-8px 0; color:#f2d7a2; }
+.camp-manual-gear input { width:17px; height:17px; margin:0; padding:0; appearance:none; border:1px solid #c49a54; background:#130e08; box-shadow:inset 0 0 0 2px #302214; display:grid; place-items:center; cursor:pointer; }
+
+.camp-manual-gear input:checked:before {content:'✓'; color:#ffdc88; font:bold 15px/1 system-ui}

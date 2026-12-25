@@ -11,12 +11,23 @@ const gear=(slot:Slot)=>game.equipment[slot] ? getItem(game.equipment[slot]!.ite
 
 function EquipmentReadout({label,item,after=false}: {label:string;item:Item;after?:boolean}) {
   const stats=item.slot==='weapon'?primaryRange(game.classId,item.stats):null;
-  const values=stats ? `${stats.label} ${stats.min}–${stats.max}` : Object.entries(item.stats)
-    .map(([key,value])=>`${STAT_NAMES[key as keyof typeof STAT_NAMES]??key} +${value}`).join(' · ');
+  const prefix=game.classId==='wizard'?'mc':game.classId==='warrior'?'dc':'sc';
+  const values:string[]=[];
+  const {stats:bonuses}=item;
+  for(const key of ['dc','mc','sc','def','mdef'] as const){
+    if(stats&&key===prefix)continue;
+    const min=bonuses[`${key}_min`]??0,max=bonuses[`${key}_max`]??0;
+    if(min||max)values.push(STAT_NAMES[`${key}_min`].replace('下限','')+' '+min+'–'+max);
+  }
+  for(const [key,value] of Object.entries(bonuses)){
+    if(!value||/_(min|max)$/.test(key)||stats&&prefix==='mc'&&key==='mc_flat')continue;
+    values.push((STAT_NAMES[key as keyof typeof STAT_NAMES]??key)+' '+(value>0?'+':'')+value);
+  }
+  if(stats)values.unshift(stats.label+' '+stats.min+'–'+stats.max);
   return <div className="bronze-gear-readout" data-after={after}>
     <span className="bronze-item-slot"><SurvivorArt name={item.icon}/></span>
     <div><small>{label}</small><strong>{item.name}</strong>
-      <p>{values || `${item.tier} 阶`}</p></div>
+      <p>{values.join(' · ') || `${item.tier} 阶`}</p></div>
   </div>;
 }
 

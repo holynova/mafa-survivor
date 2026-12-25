@@ -84,7 +84,7 @@ export function useAdventure(update:()=>void){
    else await exclusive(write);
   }catch(e){if(active.current===session)fault(e);}
  };
- const begin=async(role:ClassId,map:MapId,starter:SkillId,difficulty:Difficulty,cp?:SurvivorSave)=>{
+ const begin=async(role:ClassId,map:MapId,starter:SkillId,difficulty:Difficulty,cp?:SurvivorSave,manualGear=false)=>{
   if(busy||!library||active.current)return;
   setBusy(true);setError('');
   void sounds.unlock();
@@ -105,6 +105,7 @@ export function useAdventure(update:()=>void){
      game.unlockedMaps.add(map);
      game.start('normal',Date.now()>>>0,role,false,map,starter);
      game.survival.difficulty=difficulty;
+     game.survival.manualGear=manualGear;
     }
     const first=game.snapshotSurvival();
     if(!first)throw Error('missing checkpoint');

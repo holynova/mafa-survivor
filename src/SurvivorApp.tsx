@@ -42,6 +42,7 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
  const {saved,hasLegacyRun,progress,busy,begin,error,damaged,blocked,leave,saveAndLeave}=useAdventure(update);
  const [role,setRole]=useState<ClassId>(saved?.state.classId??'warrior');
  const [map,setMap]=useState<MapId>(saved?.state.mapId??'biche');
+ const [manualGear,setManualGear]=useState(saved?.state.survival.manualGear??false);
  const [difficulty,setDifficulty]=useState(saved?.state.survival.difficulty??'normal');
  const [openSetup,setOpenSetup]=useState(false);
  const [confirm,setConfirm]=useState(false);
@@ -66,6 +67,7 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
  const [skillPanel,setSkillPanel]=useState<{tab:'skills'|'equipment';skill:SkillId|null}>();
  useEffect(()=>{
   const unsub=game.subscribe(()=>{
+   if(game.phase==='paused')setManualGear(game.survival.manualGear);
    if(game.phase!=='paused'){setSkillPanel(undefined);setShowChallenge(false);}
    if(game.phase!=='upgrade')setUpgradeHidden(false);
    update();
@@ -75,8 +77,8 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
  },[]);
  const play=(cp?:SurvivorSave)=>{
   setConfirm(false);setOpenSetup(false);
-  if(cp){setDifficulty(cp.state.survival.difficulty);setStarts(v=>({...v,[cp.state.classId]:cp.state.skills[0].id as SkillId}));setRole(cp.state.classId);setMap(cp.state.mapId);}
-  void begin(role,map,starter,difficulty,cp);
+  if(cp){setManualGear(cp.state.survival.manualGear);setDifficulty(cp.state.survival.difficulty);setStarts(v=>({...v,[cp.state.classId]:cp.state.skills[0].id as SkillId}));setRole(cp.state.classId);setMap(cp.state.mapId);}
+  void begin(role,map,starter,difficulty,cp,manualGear);
  };
  const start=()=>saved||damaged?setConfirm(true):play();
  const summary=(cp:SurvivorSave)=>CLASSES[cp.state.classId].name+' · 等级 '+cp.state.level+' · '+MAPS[cp.state.mapId].name+' · '+clock(cp.state.clock);
@@ -100,7 +102,7 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
   </section>}
   {error&&<p className="survivor-error" role="alert">{error}</p>}
   <div inert={confirm} style={{display:'contents'}}>
-  {game.phase==='lobby'?<Camp openSetup={openSetup} difficulty={difficulty} onDifficulty={setDifficulty} role={role} map={map} starter={starter} progress={progress}
+  {game.phase==='lobby'?<Camp manualGear={manualGear} onManualGear={setManualGear} openSetup={openSetup} difficulty={difficulty} onDifficulty={setDifficulty} role={role} map={map} starter={starter} progress={progress}
    saved={saved} hasLegacyRun={hasLegacyRun} onRole={setRole} onMap={setMap}
    onStarter={id=>setStarts(v=>({...v,[role]:id}))} ready={resourcesReady}
    busy={busy||blocked} onStart={start} onResume={play}/>:<>

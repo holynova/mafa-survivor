@@ -31,6 +31,7 @@ type Props={
  openSetup:boolean;role:ClassId;map:MapId;starter:SkillId;progress:SurvivorProgress;
  saved:SurvivorSave|null; hasLegacyRun?:boolean;
  onRole:(id:ClassId)=>void;onMap:(id:MapId)=>void;onStarter:(id:SkillId)=>void;
+ manualGear:boolean;onManualGear:(value:boolean)=>void;
  difficulty:Difficulty;onDifficulty:(difficulty:Difficulty)=>void;
  ready:boolean;busy:boolean;onStart:()=>void;onResume:(cp:SurvivorSave)=>void;
 };
@@ -95,11 +96,13 @@ export function Camp(p:Props){
     <div className="camp-destination">
     <h3>出征地点</h3>
     <button className="camp-location" onClick={()=>show('map')}><ChapterThumbnail map={map}/><span>{MAPS[map].name}<small>{chapterHint[map]}</small></span><b>换章节 ›</b></button>
-    <h3>难度</h3>
+    <h3>难度<label className="camp-manual-gear">
+      <input type="checkbox" checked={p.manualGear} onChange={event=>p.onManualGear(event.target.checked)}/>手动换装
+    </label></h3>
     <div className="survivor-tabs" role="group" aria-label="难度">
      {DIFFICULTIES.map(d=><button key={d} aria-pressed={d===p.difficulty} onClick={()=>p.onDifficulty(d)}>{difficultyRules[d].name}</button>)}
     </div>
-    <p className="camp-trait">{p.difficulty==='normal'?'标准敌人强度':p.difficulty==='story'?'敌人生命减少 20%，攻击降低 35%':'敌人生命增加 12%，攻击提高 20%'} · 解锁进度共享</p>
+    <p className="camp-trait">{p.difficulty==='normal'?'标准敌人强度':p.difficulty==='story'?'敌人生命减少 20%，攻击降低 35%':'敌人生命增加 12%，攻击提高 20%'} · {p.manualGear?'替换件放入背包':'自动换装'}</p>
     <AssetProgress classId={role} mapId={map}/>
     <button className="survivor-primary camp-go" disabled={p.busy||!p.ready} onClick={p.onStart}>{p.ready?'出战':'准备战场…'}</button>
     </div>
@@ -110,7 +113,8 @@ export function Camp(p:Props){
     <SurvivorGrowthBook expanded classId={bookRole} key={bookRole}/>
     <h3>生存法则</h3><p>拖动走位，自动攻击。电脑可用 WASD 或方向键移动，按 Q 喝药。升级时优先强化一到两项主攻。</p>
     <p>最多携带六项技能和六件护符。技能升到八级，带上对应护符后拾取金色宝箱。击败第 4 分钟起登场的精英有机会获得金色宝箱。</p>
-    <p>8 分 30 秒最终首领登场。击败它并生存至 10 分钟即可通关，到时未击败则挑战失败。</p>
+    <p>8 分 30 秒最终首领登场。击败它并生存至 10 分钟即可通关，到时未击败则挑战失败。本人或召唤物近身时，对最终首领的伤害提高 25%。神兽进入喷火射程也能触发。</p>
+    <p>勾选手动换装后，空位自动穿戴，替换件进入六格背包。点背包暂停比较，旧装备可换回或回收。</p>
     <p>完成一次悬赏可解锁守阵。战士击杀回复 0.5 点生命，与装备回复共用每秒 5 点上限。</p>
    </>}
    {page==='records'&&<>
