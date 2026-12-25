@@ -9,6 +9,13 @@ export const CHAPTER_ENCOUNTERS:Partial<Record<MapId,readonly EncounterStage[]>>
   {at:720,name:'勇士压阵',weights:{scarecrow:1,cat:1,rakecat:1,orc:3,orcWarrior:5,spider:2}},
   {at:1080,name:'首领决战',weights:{scarecrow:2,cat:1,rakecat:1,orc:3,orcWarrior:3,spider:1}},
  ],
+ mine:[
+  {at:0,name:'骷髅巡道',weights:{skeleton:5,caveMaggot:2,zombie:1,skeletonWarrior:0,skeletonArcher:0}},
+  {at:120,name:'战士冲阵',weights:{skeleton:4,caveMaggot:2,zombie:2,skeletonWarrior:1,skeletonArcher:1}},
+  {at:360,name:'尸群围猎',weights:{skeleton:3,caveMaggot:2,zombie:3,skeletonWarrior:2,skeletonArcher:1}},
+  {at:720,name:'弓手合围',weights:{skeleton:2,caveMaggot:1,zombie:3,skeletonWarrior:3,skeletonArcher:2}},
+  {at:1080,name:'尸王决战',weights:{skeleton:3,caveMaggot:1,zombie:3,skeletonWarrior:2,skeletonArcher:1}},
+ ],
  shimu:[
   {at:0,name:'红猪探路',weights:{redBoar:5,blackBoar:1,scorpionSnake:0,evilSnake:0}},
   {at:120,name:'黑猪堵路',weights:{redBoar:3,blackBoar:4,scorpionSnake:1,evilSnake:1}},
@@ -28,7 +35,8 @@ export function encounterStage(map:MapId,seconds:number){return CHAPTER_ENCOUNTE
 export function chapterMonsterWeight(map:MapId,seconds:number,kind:string){return encounterStage(map,seconds)?.weights[kind]??1;}
 /** Narrow routes and multi-shot snakes need a lower firing-line population. */
 export function chapterRangedLimit(map:MapId|undefined,seconds:number,base:number){
- if(map==='shimu'||map==='bairimen')return Math.min(base,seconds<360?3:seconds<720?5:8);
+ if(map==='zuma')return Math.min(base,seconds<720?6:10);
+ if(map==='mine'||map==='shimu'||map==='bairimen')return Math.min(base,seconds<360?3:seconds<720?5:8);
  if(map==='biche')return Math.min(base,12);
  return base;
 }

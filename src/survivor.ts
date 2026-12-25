@@ -33,8 +33,9 @@ export const CHARMS=[
  {id:'swift',name:'疾行靴',stat:'move_speed',value:4},
  {id:'recovery',name:'回春戒指',stat:'hp_regen',value:.5},
 ] as const;
-export function newSurvival(){return {challenge:newChapterChallenge(),spawnAt:0,eliteAt:120,bossAt:300,finalBossId:0,finalBossDefeated:false,overtimeEndsAt:0,timedOut:false,respecs:2,supplyBosses:[] as number[],suppliesBought:0,equipmentPreference:'offense' as EquipmentPreference,equipmentLocks:[] as Slot[],seenSkills:[] as SkillId[],mainSkills:[] as SkillId[],focusMisses:{} as Partial<Record<SkillId,number>>,eliteDefeats:0,rerolls:3,charms:{} as Record<string,number>,evolved:[] as SkillId[],evoReadyAt:{} as Partial<Record<SkillId,number>>,chests:[] as {id:number;x:number;y:number;eligible:boolean}[],nextChest:1,choiceChest:false,toast:'',end:false};}
-/** Rank 1–6 retain verified effects; the last two ranks specialize by skill role. */
+import {difficultyRules,type Difficulty} from './survivor-difficulty';
+export function newSurvival(){return {difficulty:'normal' as Difficulty,challenge:newChapterChallenge(),spawnAt:0,eliteAt:120,bossAt:300,finalBossId:0,finalBossDefeated:false,overtimeEndsAt:0,timedOut:false,respecs:2,supplyBosses:[] as number[],suppliesBought:0,equipmentPreference:'offense' as EquipmentPreference,equipmentLocks:[] as Slot[],seenSkills:[] as SkillId[],mainSkills:[] as SkillId[],focusMisses:{} as Partial<Record<SkillId,number>>,eliteDefeats:0,rerolls:3,charms:{} as Record<string,number>,evolved:[] as SkillId[],evoReadyAt:{} as Partial<Record<SkillId,number>>,chests:[] as {id:number;x:number;y:number;eligible:boolean}[],nextChest:1,choiceChest:false,toast:'',end:false};}
+/** The three starters unlock a combat effect at rank four in addition to the shared stat growth. */
 export const survivalLateGrowth=(id:SkillId)=>SURVIVAL_LATE_GROWTH[id];
 export function survivalDescription(id:SkillId){
  const descriptions:Partial<Record<SkillId,string>>={
@@ -51,7 +52,9 @@ export function survivalDescription(id:SkillId){
 }
 export function survivalGrowth(id:SkillId){return [...SKILL_GROWTH[id],...survivalLateGrowth(id)].map((step,index)=>{
  const labels:Partial<Record<SkillId,Record<number,string>>>={
-  cleave:{0:'正面180°；半径70px；单个近敌即可触发，优先覆盖敌群'},
+  cleave:{0:'正面180°；半径70px；单个近敌即可触发，优先覆盖敌群',3:'回斩身后敌人，造成一半伤害，冷却缩短10%'},
+  fireball:{3:'火星溅射附近一名敌人（45%威力），冷却缩短8%，弹速提高20%'},
+  talisman:{3:'火符命中首领时威力提高50%，冷却缩短8%，弹速提高15%'},
   poison:{0:`1目标；持续6秒；基础冷却${SURVIVOR_POISON_COOLDOWN}秒；红毒减防15%`},
   invisible:{0:'隐身6秒；生命低于60%且近处有敌触发；移动/自动攻击不解除'},
   groupInvisible:{0:'自身及72px内友方隐身5秒；近敌触发，单人可用，行动不解除'},
@@ -83,9 +86,13 @@ export function tuneSurvivalEnemy(g:Game,e:Enemy,tier:'normal'|'elite'|'boss'){
   ? bossHealth * (.7 + g.clock / 1200) / Math.sqrt(pressure)
   : (tier === 'normal' ? .65 : 1) / pressure;
  const threat=survivalThreatScale(g.clock,tier);
- // Give harder chapters time to earn their opening upgrades before reaching double HP.
- const ordinaryHP=CHAPTER_PRESSURE[g.mapId]>=2.8?1.05+.95*Math.min(1,g.clock/180):2;
+ // The mine's narrow lanes and charging skeletons arrive before defensive gear.
+ const ordinaryHP=g.mapId==='mine' ? .95+.65*Math.min(1,g.clock/360)
+   : g.mapId==='biche' ? 2 : 1.05+.95*Math.min(1,g.clock/180);
  e.hp=e.maxHp=Math.max(8,e.maxHp*hp*threat.hp)*(tier==='normal'?ordinaryHP:1);
+ const difficulty=difficultyRules[g.survival.difficulty];
+ e.hp=e.maxHp=e.maxHp*difficulty.hp;
+ e.damage*=difficulty.damage;
  e.speed*=threat.speed;
  e.damage*=(tier==='normal'?.7:1)/Math.sqrt(pressure)*threat.damage;
  e.defense=(e.defense??0)/pressure;e.magicDefense=(e.magicDefense??0)/pressure;

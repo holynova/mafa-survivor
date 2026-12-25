@@ -1,3 +1,4 @@
+import {shockWindup} from './boss-timing';
 import {canStartMajorAttack} from './attack-budget';
 import type { Enemy, Game } from "./game";
 import type { Point } from "./world";
@@ -11,7 +12,7 @@ export function inShockLane(point: Point, origin: Point, target: Point, width = 
 }
 function warning(g: Game, e: Enemy, victim: Point, remaining: number) {
   const dx = victim.x - e.x, dy = victim.y - e.y, d = Math.max(1, Math.hypot(dx, dy));
-  e.shock = { origin: {x:e.x,y:e.y}, target: {x:e.x+dx/d*440,y:e.y+dy/d*440}, at:g.clock+0.8, remaining };
+  e.shock = { origin: {x:e.x,y:e.y}, target: {x:e.x+dx/d*440,y:e.y+dy/d*440}, at:g.clock+shockWindup(e.kind,g.survivorMode), remaining };
   g.monsterSound(e,"attack");
   e.dir = g.direction(dx,dy);
 }
@@ -54,7 +55,10 @@ export function updateTempleEnemy(g: Game, e: Enemy, dt: number, victim: Point &
     return true;
   }
   if(e.shockCD===0 && canStartMajorAttack(g,e) && victim.visible && Math.hypot(victim.x-e.x,victim.y-e.y)<430) {
-    warning(g,e,victim,e.kind==="womaLord" ? 2 : e.bossPhase===2 ? 4 : 3);
+    // The first recovery marks a completed volley, even after a late first contact or a reload.
+    const opening=g.survivorMode&&e.kind==="zumaLord"&&e.staggerUntil===undefined;
+    const volley=e.kind==="womaLord" ? 2 : (e.bossPhase===2 ? 4 : 3)-Number(g.survivorMode);
+    warning(g,e,victim,opening?1:volley);
     e.shockCD=e.bossPhase===2 ? 7 : 10;return true;
   }
   return false;

@@ -11,6 +11,7 @@ import {survivorGuide} from './survivor-guide';
 import {sounds} from './sound';
 import type {ClassId} from './classes';
 import type {MapId} from './content';
+import type {Difficulty} from './survivor-difficulty';
 import type {SkillId} from './spells';
 
 function load(){
@@ -68,7 +69,7 @@ export function useAdventure(update:()=>void){
    });
   }catch(e){fault(e);}
  };
- const begin=async(mode:StartMode,role:ClassId,map:MapId,starter:SkillId,cp?:SurvivorSave)=>{
+ const begin=async(mode:StartMode,role:ClassId,map:MapId,starter:SkillId,difficulty:Difficulty,cp?:SurvivorSave)=>{
   if(busy||!library)return;
   setBusy(true);setError('');
   void sounds.unlock();
@@ -83,6 +84,7 @@ export function useAdventure(update:()=>void){
      game.survivorMode=true;
      game.unlockedMaps.add(map);
      game.start('normal',Date.now()>>>0,role,false,map,starter);
+     game.survival.difficulty=difficulty;
     }
     const first=game.snapshotSurvival();
     if(!first)throw Error('missing checkpoint');

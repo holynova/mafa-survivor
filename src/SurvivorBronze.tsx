@@ -39,7 +39,7 @@ export function ChapterPicker({map,progress,onChange,onClose}: {
         </span>
       </button>)}
     </div>
-    <p className="camp-threat">{MAPS[selected].theme.split('。')[0]}<br/>
+    <p className="camp-threat">{selected==='mine'?'狭道进阶 · ':''}{MAPS[selected].theme.split('。')[0]}<br/>
       {progress.best[selected]?'最佳生存 '+Math.floor(progress.best[selected]!/60)+' 分 '+Math.floor(progress.best[selected]!%60)+' 秒':'尚无生存记录'}</p>
     {!SURVIVAL_OPEN_MAP_TEST&&<p className="survivor-goal">{chapterGoal(progress,selected)}</p>}
     <button className="survivor-primary" onClick={()=>onChange(selected)}>确认</button>

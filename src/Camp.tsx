@@ -17,6 +17,7 @@ import {ShareCardButton} from './ShareCard';
 import {isGraybox,releaseVersion,repositoryUrl} from './release';
 import title from './assets/bronze/lobby-title.webp';
 import poses from './hero-poses.json';
+import {DIFFICULTIES,difficultyRules,type Difficulty} from './survivor-difficulty';
 import './camp.css';
 
 const roles:ClassId[]=['warrior','wizard','taoist'];
@@ -34,6 +35,7 @@ type Props={
  role:ClassId;map:MapId;starter:SkillId;progress:SurvivorProgress;
  saved:SurvivorSave|null; reserve:SurvivorSave|null;
  onRole:(id:ClassId)=>void;onMap:(id:MapId)=>void;onStarter:(id:SkillId)=>void;
+ difficulty:Difficulty;onDifficulty:(difficulty:Difficulty)=>void;
  ready:boolean;busy:boolean;onStart:()=>void;onResume:(cp:SurvivorSave)=>void;
 };
 function Adventure({cp}:{cp:SurvivorSave}){
@@ -41,7 +43,7 @@ function Adventure({cp}:{cp:SurvivorSave}){
  return <div className="camp-save">
   <ChapterThumbnail map={s.mapId}/>
   <div><strong>{CLASSES[s.classId].name} · 等级 {s.level} · {time(s.clock)}</strong>
-   <small>{MAPS[s.mapId].name} · {getSkill(s.skills[0].id as SkillId).name} {s.skills[0].rank}级</small>
+   <small>{difficultyRules[s.survival.difficulty].name} · {MAPS[s.mapId].name} · {getSkill(s.skills[0].id as SkillId).name} {s.skills[0].rank}级</small>
    <small>{new Date(cp.savedAt).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} 已保存</small>
   </div>
  </div>;
@@ -88,6 +90,10 @@ export function Camp(p:Props){
     })}</div>
     <h3>出征地点</h3>
     <button className="camp-location" onClick={()=>show('map')}><ChapterThumbnail map={map}/><span>{MAPS[map].name}<small>{MAPS[map].theme.split("。")[0]}</small></span><b>›</b></button>
+    <div className="survivor-tabs" role="group" aria-label="难度">
+     {DIFFICULTIES.map(d=><button key={d} aria-pressed={d===p.difficulty} onClick={()=>p.onDifficulty(d)}>{difficultyRules[d].name}</button>)}
+    </div>
+    <p className="camp-trait">{p.difficulty==='normal'?'标准敌人强度':p.difficulty==='story'?'敌人生命减少 20%，攻击降低 35%':'敌人生命增加 12%，攻击提高 20%'} · 各难度共享解锁</p>
     <AssetProgress classId={role} mapId={map}/>
     <button className="survivor-primary camp-go" disabled={p.busy||!p.ready} onClick={p.onStart}>{p.ready?'出战':'准备战场…'}</button>
    </>}
@@ -108,7 +114,7 @@ export function Camp(p:Props){
    {page==='records'&&<>
     <h3>章节通关 · {progress.won.length}/10</h3>
     {CHAPTER_PATH.map(id=><div className="camp-line" key={id}><span>{MAPS[id].name}</span><span>{progress.won.includes(id)?'已通关':progress.best[id]?'最佳 '+time(progress.best[id]!):'未挑战'}</span></div>)}
-    <h3>近期战绩</h3>{history().length?history().slice(0,5).map(r=><p key={r.runId}>{CLASSES[r.classId].name} · {MAPS[r.mapId].name} · {time(r.seconds)} · {r.won?'通关':'未通关'}</p>):<p>完成首次冒险后在这里查看战绩。</p>}
+    <h3>近期战绩</h3>{history().length?history().slice(0,5).map(r=><p key={r.runId}>{difficultyRules[r.difficulty].name} · {CLASSES[r.classId].name} · {MAPS[r.mapId].name} · {time(r.seconds)} · {r.won?'通关':'未通关'}</p>):<p>完成首次冒险后在这里查看战绩。</p>}
     <ShareCardButton/>
    </>}
    {page==='settings'&&<><AudioSettings/><ControlSettings/><VisualSettings/>

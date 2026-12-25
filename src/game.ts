@@ -1,5 +1,6 @@
 import {resolveSurvivorStart,survivorStartGuide} from './survivor-starts';
 import {SurvivorTelemetry} from "./survivor-telemetry";
+import {stompWindup,stompRecovery} from './boss-timing';
 import {canStartMajorAttack} from './attack-budget';
 import {survivorExpNeeded} from './survivor-pacing';
 import {snapshotSurvival,parseSurvivalSave} from './survivor-save';
@@ -1059,7 +1060,18 @@ export class Game {
           p.hitChance === undefined ||
           this.rng.next() * 100 < clamp(p.hitChance - (e.agility ?? 0), 55, 100)
         ) {
-          this.hit(e, p.damage, p.skill ?? "fireball", "magic");
+          const awakened = this.survivorMode && this.skills.some(s => s.id === p.skill && s.rank >= 4);
+          const empowered = awakened && p.skill === "talisman" && isBossKind(e.kind);
+          this.hit(e, empowered ? 1.5 * p.damage : p.damage, p.skill ?? "fireball", "magic");
+          // Evolution replaces one spark with a wider, stronger burst against the entire group.
+          if (awakened && p.skill === "fireball" && !this.survival.evolved.includes("fireball")) {
+            const other = this.hash.nearby(e.x, e.y, 85)
+              .find(o => o.id !== e.id && o.hp > 0 && this.attackLineClear(e, o));
+            if (other) {
+              this.effect("explosion", other.x, other.y, 32, .3);
+              this.hit(other, Math.round(p.damage * .45), "fireball", "magic");
+            }
+          }
           if (p.skill === "talisman")
             this.effect("talismanHit", e.x, e.y, 0, 0.5);
         }
@@ -1248,12 +1260,12 @@ export class Game {
           this.hurt(e.damage * 1.4, "physical",false,`${e.kind}:stomp`);
         for (const pet of this.pets) if (pet.hp > 0 && Math.hypot(pet.x - origin.x, pet.y - origin.y) < 130 && this.attackLineClear(origin,pet))
           this.hurtPet(pet, e.damage * 1.4, "physical");
-        e.stompAt = undefined; e.stompOrigin = undefined; e.attackCD = 1;
+        e.stompAt = undefined; e.stompOrigin = undefined; e.attackCD = stompRecovery(e.kind, this.survivorMode);
       }
       return true;
     }
     if (e.stompCD === 0 && canStartMajorAttack(this,e) && [this.player, ...this.pets].some((p) => p.hp > 0 && Math.hypot(p.x - e.x, p.y - e.y) < 190)) {
-      e.stompAt = this.clock + 1;
+      e.stompAt = this.clock + stompWindup(e.kind, this.survivorMode);
       this.monsterSound(e,"attack");
       e.stompOrigin = { x: e.x, y: e.y };
       e.stompCD = e.bossPhase === 2 ? 6 : 9;
@@ -1633,12 +1645,15 @@ export class Game {
     const hits=hitsFor(aim);
     if (hits.length < minimum) return false;
     if(cleaveDir!==undefined)this.player.dir=cleaveDir;
-    for (const e of hits)
+    const returnStroke = this.survivorMode && s.id === "cleave" && s.rank >= 4;
+    if (returnStroke && hits.length < near.length)
+      this.effect("cleave", this.player.x, this.player.y, radius, .35, (this.player.dir + 4) % 8);
+    for (const e of returnStroke ? near : hits)
       if (this.physicalHit(e, s.accuracy))
         this.hit(
           e,
           incomingDamage(
-            this.physicalDamage(s.id === "thrust" ? 10 : 6, s.power),
+            this.physicalDamage(s.id === "thrust" ? 10 : 6, s.power) * (returnStroke && !hits.includes(e) ? .5 : 1),
             this.enemyDefense(e, "physical"),
             0,
           ),
@@ -1980,7 +1995,7 @@ export class Game {
           height: 22,
           vx: (dx / l) * speed,
           vy: (dy / l) * speed,
-          damage: this.magicDamage(s.id === "fireball" ? 7 : 22, s),
+          damage: this.magicDamage(s.id === "fireball" ? (this.survivorMode ? 10 : 7) : 22, s),
           life: 2,
           dir:
             (((Math.round(Math.atan2(dy, dx) / (Math.PI / 8)) + 4) % 16) + 16) %

@@ -11,6 +11,12 @@ export function focusedChoices(g:Game,shuffled:Upgrade[]):Upgrade[]{
  for(const id of eligible)if((g.survival.focusMisses[id]??0)>=2)add(shuffled.find(c=>c.skill===id));
  // Keep the existing owned-skill guarantee, even when the main slots track unlearned skills.
  add(shuffled.find(c=>c.skill&&g.skills.some(s=>s.id===c.skill)));
+ for(const id of mains) {
+  const recipe=EVOLUTIONS[id];
+  if(recipe && !g.survival.charms[recipe.charm] && g.skills.some(s=>s.id===id&&s.rank===8)) {
+   add(shuffled.find(c=>c.id==='p:'+recipe.charm));
+  }
+ }
  for(const choice of shuffled)add(choice);
  for(const id of mains)g.survival.focusMisses[id]=!eligible.includes(id)||selected.some(c=>c.skill===id)?0:Math.min(2,(g.survival.focusMisses[id]??0)+1);
  return selected;

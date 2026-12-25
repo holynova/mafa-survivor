@@ -38,6 +38,7 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
  const {saved,reserve,progress,busy,stale,begin,error,damaged,blocked,leave,saveAndLeave}=useAdventure(update);
  const [role,setRole]=useState<ClassId>(saved?.state.classId??'warrior');
  const [map,setMap]=useState<MapId>(saved?.state.mapId??'biche');
+ const [difficulty,setDifficulty]=useState(saved?.state.survival.difficulty??'normal');
  const [confirm,setConfirm]=useState(false);
  const [starts,setStarts]=useState<Partial<Record<ClassId,SkillId>>>({});
  const root=useRef<HTMLDivElement>(null);
@@ -68,8 +69,8 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
  },[]);
  const play=(mode:'keep'|'replace'|'resume',cp?:SurvivorSave)=>{
   setConfirm(false);
-  if(cp){setRole(cp.state.classId);setMap(cp.state.mapId);}
-  void begin(mode,role,map,starter,cp);
+  if(cp){setDifficulty(cp.state.survival.difficulty);setStarts(v=>({...v,[cp.state.classId]:cp.state.skills[0].id as SkillId}));setRole(cp.state.classId);setMap(cp.state.mapId);}
+  void begin(mode,role,map,starter,difficulty,cp);
  };
  const start=()=>saved||damaged?setConfirm(true):play('keep');
  const summary=(cp:SurvivorSave)=>CLASSES[cp.state.classId].name+' · 等级 '+cp.state.level+' · '+MAPS[cp.state.mapId].name+' · '+clock(cp.state.clock);
@@ -96,7 +97,7 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
   </section>}
   {error&&<p className="survivor-error" role="alert">{error}</p>}
   <div inert={stale||confirm} style={{display:'contents'}}>
-  {game.phase==='lobby'?<Camp role={role} map={map} starter={starter} progress={progress}
+  {game.phase==='lobby'?<Camp difficulty={difficulty} onDifficulty={setDifficulty} role={role} map={map} starter={starter} progress={progress}
    saved={saved} reserve={reserve} onRole={setRole} onMap={setMap}
    onStarter={id=>setStarts(v=>({...v,[role]:id}))} ready={resourcesReady}
    busy={busy||blocked} onStart={start} onResume={cp=>play('resume',cp)}/>:<>
