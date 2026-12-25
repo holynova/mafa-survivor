@@ -3,7 +3,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_PATH || 'playwright');
 const assert=require('node:assert/strict');
 const {mkdirSync}=require('node:fs');
 const url=process.env.MAFA_URL || 'http://127.0.0.1:5178/?survivor';
-const out='.artifacts/legend';
+const out='.artifacts/mir';
 mkdirSync(out,{recursive:true});
 
 async function check(browser,width,height){
@@ -15,7 +15,7 @@ async function check(browser,width,height){
   p.on('pageerror',error=>errors.push(error.message));
   p.on('request',r=>{
    const path=new URL(r.url()).pathname;
-   if(path.includes('/assets/legend/'))images.add(path.split('/').pop());
+   if(path.includes('/src/assets/'))images.add(path.split('/').pop());
   });
   const byName=name=>p.getByRole('button',{name,exact:true});
   const shot=async name=>{
@@ -25,9 +25,11 @@ async function check(browser,width,height){
   };
   await p.goto(url);
   await byName('开始冒险').waitFor();
-  await p.locator('h1 img').evaluate(img=>img.decode());
+  assert.equal(await p.locator('h1').innerText(),'玛法幸存者');
+  assert.equal(await p.locator('.camp-party .camp-hero').count(),3);
+  await p.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('party.webp')&&e.responseEnd));
   await shot('home');
-  assert.deepEqual([...images].sort(),[width<height?'heroes-tall.webp':'heroes.webp','title.webp']);
+  assert.deepEqual([...images].sort(),['courtyard.webp','party.webp','wood.webp']);
   await byName('开始冒险').click();
   await p.locator('.camp-go:enabled').waitFor();
   await shot('setup');
@@ -47,6 +49,7 @@ async function check(browser,width,height){
   await p.waitForFunction(x=>window.__MAFA__.player.x>x+8,start);
   await p.keyboard.up('d');
   await shot('game');
+  assert.deepEqual(await p.locator('.mir-native-orb img').evaluateAll(els=>els.map(el=>el.naturalWidth)),[36,36]);
   await byName('暂停游戏').click();
   await shot('pause');
   await byName('保存并回大厅').click();
@@ -56,11 +59,13 @@ async function check(browser,width,height){
   const tiles=new Set();
   for(const role of ['战士','道士','法师']){
    await p.locator('.camp-book .survivor-tabs').getByRole('button',{name:role}).click();
-   const positions=await p.locator('.survivor-skill-picker .mir-skill-icon').evaluateAll(els=>
-    els.map(el=>getComputedStyle(el).backgroundImage==='none'?'':el.style.backgroundPosition));
-   for(const position of positions){assert(position);tiles.add(position);}
+   const positions=await p.locator('.survivor-skill-picker .mir-skill-icon').evaluateAll(async els=>
+    Promise.all(els.map(async el=>{await el.decode();return el.naturalWidth&&new URL(el.src).pathname;})));
+   for(const position of positions){assert(position.includes('/ui/skills/'));tiles.add(position);}
+   const missing=p.locator('.survivor-skill-picker .mir-skill-fallback');
+   assert.deepEqual(await missing.allTextContents(),role==='道士'?['启']:[]);
   }
-  assert.equal(tiles.size,33);
+  assert.equal(tiles.size,32);
   await shot('book');
   await byName('‹ 大厅').click();
   await byName('继续冒险').click();
@@ -79,9 +84,17 @@ async function check(browser,width,height){
   await shot('cards');
   const reroll=await p.locator('.bronze-reroll').boundingBox();
   assert(reroll.y+reroll.height<=height,'reroll outside viewport');
-  const kinds=await p.locator('.survivor-choice > :first-child').evaluateAll(els=>els.map(e=>getComputedStyle(e).backgroundImage));
-  assert.equal(kinds.length,3);
-  assert(kinds.every(k=>k.includes('.webp')));
+  assert.equal(await p.locator('.survivor-choice > img.mir-skill-icon').count(),2);
+  await p.waitForFunction(()=> {
+    const ctx=document.querySelector('.survivor-choice .mir-passive-icon canvas')?.getContext('2d');
+    return ctx&&ctx.getImageData(0,0,48,48).data.some((v,i)=>i%4===3&&v>0);
+  });
+  await p.evaluate(async()=>{
+   const g=window.__MAFA__,{survivalChoices}=await import('/src/survivor.ts');
+   const boot=Array.from({length:50},()=>survivalChoices(g)).flat().find(c=>c.id==='p:swift');
+   g.choices[2]=boot;g.emit();
+  });
+  await p.getByText('靴',{exact:true}).waitFor();
   await p.locator('.survivor-choice').first().click();
   await p.locator('.bronze-pause-button').waitFor();
   assert.equal(await p.evaluate(()=>window.__MAFA__.skills[0].rank),2);

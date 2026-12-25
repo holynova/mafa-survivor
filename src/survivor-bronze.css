@@ -1,5 +1,6 @@
 .survivor-bronze {
-  --bronze-panel:radial-gradient(ellipse at 50% 0,#432d1b66,transparent 55%),linear-gradient(#191612,#0f0e0d);
+  --inventory-wood:url('./assets/native/wood.webp');
+  --bronze-panel:linear-gradient(#1e1108ef,#0f0a06f7),var(--inventory-wood) repeat;
   --bronze-ink:#f8e7bc;
   --bronze-muted:#d1bb8d;
   --bronze-line:#8b7047;
@@ -16,9 +17,9 @@
 .survivor-bronze :is(button,summary) { -webkit-tap-highlight-color:transparent; }
 .survivor-bronze button {
   border:1px solid #80623b;
-  background:linear-gradient(#392d20,#241c15);
+  background:linear-gradient(#382414cd,#160b05ed),var(--inventory-wood) repeat;
   box-shadow:inset 0 1px #ffde9a20,0 2px 5px #0003;
-  border-radius:3px;
+  border-radius:0;
   color:var(--bronze-ink);
   padding:0 8px;
   font-weight:600;
@@ -55,13 +56,12 @@
 .survivor-bronze .survivor-panel p { color:var(--bronze-muted); }
 .survivor-bronze .survivor-primary,
 .survivor-bronze .survivor-tabs button[aria-pressed=true] {
-  border:1px solid #ffdf93;
-  background:linear-gradient(105deg,#ab652b33,transparent 40%,#fff3bc44 51%,transparent 66%,#ab652b33),
-             linear-gradient(#ffe2a1,#eec06f 47%,#e4ad5a 51%,#c98a42);
-  box-shadow:inset 0 0 0 2px #77401c,inset 0 0 0 3px #ffe294,inset 0 2px 10px #fff6c4,0 3px 12px #05030180;
-  text-shadow:0 1px #fff0ad88;
+  border:1px solid #d7af5c;
+  background:linear-gradient(#751808ab,#390601c9),var(--inventory-wood) repeat;
+  box-shadow:inset 0 0 0 2px #210a04,inset 0 0 0 3px #9c5528,inset 0 5px 10px #f1742636;
+  text-shadow:1px 1px 2px black;
   font-family:var(--bronze-title);
-  color:#1d130a;
+  color:#ffdc75;
   font-weight:800;
 }
 .survivor-bronze .survivor-primary {
@@ -136,7 +136,7 @@
   align-content:stretch;
   padding:0;
   box-sizing:border-box;
-  max-width:700px;
+  max-width:550px;
   margin:auto;
   background:none;
   font-family:var(--bronze-title);
@@ -172,11 +172,22 @@
   grid-area:1 / 2;
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
-  justify-items:stretch;
+  justify-items:center;
   gap:5px;
 }
 .survivor-bronze .mir-survival-hud[data-skills="5"] .mir-skill-dock {grid-template-columns:repeat(5,minmax(0,1fr));}
 .survivor-bronze .mir-survival-hud[data-skills="6"] .mir-skill-dock {grid-template-columns:repeat(6,minmax(0,1fr));}
+.mir-free-slot {
+  display:block; box-sizing:border-box; width:100%; max-width:64px; aspect-ratio:1;
+  background:linear-gradient(#0005,#0006),var(--inventory-wood);
+  border:1px solid #584027; box-shadow:inset 0 0 0 2px #100701;
+}
+@media(max-width:499px) {
+  .mir-free-slot:nth-child(n+5) {display:none}
+}
+@media(min-width:500px) {
+  .survivor-bronze .mir-survival-hud[data-skills] .mir-skill-dock {grid-template-columns:repeat(6,minmax(0,1fr))}
+}
 .survivor-bronze .mir-skill-slot,
 .survivor-bronze .bronze-item-slot {
   width:100%;
@@ -391,10 +402,8 @@
 }
 @media (orientation:landscape) and (max-height:500px) {
   .survivor-bronze { --survivor-hud-height:80px; --bronze-orb:58px; --bronze-bottom:max(8px,env(safe-area-inset-bottom)); }
-  .survivor-bronze .mir-survival-hud { max-width:545px; grid-template-rows:58px 18px; }
-  .survivor-bronze .mir-skill-dock { grid-template-columns:repeat(4,44px); justify-content:start; }
-  .survivor-bronze .mir-survival-hud[data-skills="5"] .mir-skill-dock { grid-template-columns:repeat(5,44px); }
-  .survivor-bronze .mir-survival-hud[data-skills="6"] .mir-skill-dock { grid-template-columns:repeat(6,44px); }
+  .survivor-bronze .mir-survival-hud { max-width:370px; grid-template-rows:58px 18px; }
+  .survivor-bronze .mir-survival-hud[data-skills] .mir-skill-dock {grid-template-columns:repeat(6,minmax(0,44px)); justify-content:center}
   .survivor-bronze .mir-vital>span { font-size:12px; }
   .survivor-bronze .survivor-upgrade { max-width:730px; }
   .survivor-bronze .survivor-upgrade .survivor-choices { grid-template-columns:repeat(3,minmax(0,1fr)); }
@@ -404,14 +413,6 @@
 
 .bronze-toggle > span:first-child,
 .bronze-result-ledger dt { display:flex; align-items:center; gap:9px; }
-.bronze-toggle > span:first-child::before,
-.bronze-result-ledger dt::before {
-  content:""; width:24px; height:23px; flex:0 0 24px; background-position:center; background-size:contain; background-repeat:no-repeat;
-}
-.bronze-toggle[data-icon=sound] > span:first-child::before {background-image:url('./assets/bronze/icon-sound.webp');}
-.bronze-toggle[data-icon=numbers] > span:first-child::before {background-image:url('./assets/bronze/icon-numbers.webp');}
-.bronze-result-ledger dt::before {background-image:url('./assets/legend/charms.webp'); background-size:400% 300%; background-position:66.6667% 100%; mix-blend-mode:screen}
-.bronze-result-ledger > div:nth-child(2) dt::before {background-position:100% 100%}
 .survivor-bronze .mir-survival-hud[data-skills="6"] .mir-skill-dock { gap:2px; }
 .survivor-bronze .survivor-upgrade .bronze-reroll { min-height:51px; margin-top:18px; }
 .survivor-bronze .survivor-result .bronze-result-section {
@@ -530,7 +531,7 @@
 }
 .survivor-bronze .bronze-empty-slot {font-size:13px; color:#d7c2a0}
 .survivor-bronze .survivor-choice .mir-passive-icon {
-  border-color:#80b5a1; border-radius:4px; background-image:url('./assets/legend/charms.webp'); background-size:400% 300%;
+  border-color:#80b5a1; border-radius:0; background:#100905;
 }
 .survivor-bronze .survivor-choice[data-kind=charm] {background:linear-gradient(110deg,#203c3490,#141a17); border-color:#648a74}
 .survivor-bronze .survivor-choice[data-kind=charm] strong {color:#c3edcc}
@@ -550,28 +551,34 @@
 }
 .survivor-bronze .bronze-hud-top .bronze-battle-location {border-left:2px solid #fad593; padding:4px 9px; background:linear-gradient(90deg,#120c08c9,transparent)}
 .survivor-bronze .bronze-battle-location strong {font-family:var(--bronze-title); letter-spacing:.04em}
-.survivor-bronze .bronze-pause-button,#root .survivor-bronze button.game-popup-close {
+.survivor-bronze .bronze-pause-button {
   border:1px solid #a68553; border-radius:50%; background:#17130ee6; box-shadow:inset 0 0 0 3px #21170c,inset 0 0 0 4px #98774a66;
 }
 .survivor-bronze .bronze-pause-button:after {content:""; display:block; margin:auto; width:6px; height:16px; border-inline:4px solid #ffe1a0}
-#root .survivor-bronze .game-popup-close>* {display:none}
-#root .survivor-bronze .game-popup-close:before,#root .survivor-bronze .game-popup-close:after {
-  content:''; position:absolute; width:18px; height:2px; background:#ffe2a8; transform:rotate(45deg);
+.survivor-bronze[data-graybox=false] :is(.survivor-panel,.camp:not(.camp-home)) {
+  border:1px solid #70512f; border-image:var(--mir-panel) 14 14 15 / 10px; border-radius:0;
 }
-#root .survivor-bronze .game-popup-close:after {transform:rotate(-45deg)}
-.survivor-bronze .mir-vital {
-  border-radius:50%; background:#220c0b; box-sizing:border-box; border:3px solid #25110c;
-  box-shadow:0 0 0 1px #f2cf81,0 0 0 3px #563616,0 0 0 4px #261705,0 4px 9px #000;
+/* The left 142×133 region of board.png. Scale both fluid masks with its sockets. */
+.mir-native-orb {
+  position:absolute; inset:0; background:var(--mir-board) left top/563.38% 100% no-repeat;
+  image-rendering:auto;
 }
-.survivor-bronze .mir-vital:after {
-  content:''; position:absolute; inset:0; border-radius:50%;
-  background:radial-gradient(ellipse 27% 12% at 40% 14%,#ffe5beaa,transparent),
-    radial-gradient(ellipse at center,#2b00004a 20%,transparent 46%,#26040588 67%,#ffb89188 70%);
-  box-shadow:inset 2px 2px 4px #ffbe8e80,inset -2px -3px 5px #230404;
+.mir-native-orb img {position:absolute; top:5.26%; left:23.24%; width:25.35%; height:66.17%}
+.mir-native-orb img+img {left:51.41%}
+.survivor-bronze .mir-vital>span {bottom:5%; z-index:1; font:700 13px/1 system-ui; color:white; text-shadow:0 1px 2px black}
+.survivor-bronze .mir-skill-dock {
+  background:#0b0704db; border:1px solid #8b7047; border-image:var(--mir-chat) 13 8 32 9 / 7px 5px 11px;
+  padding:9px 8px 12px; box-sizing:border-box;
 }
-.survivor-bronze .mir-vital>span {bottom:39%; z-index:1; font:700 14px/1 system-ui; color:white; text-shadow:0 1px 3px #180202,0 0 4px #000}
-.survivor-bronze .mir-skill-dock {padding-left:8px; box-sizing:border-box}
-.survivor-bronze .mir-skill-slot {padding:2px; border-color:#d2ac68; border-radius:5px}
+@media(max-width:389px) {
+  .survivor-bronze .mir-survival-hud:is([data-skills="5"],[data-skills="6"]) .mir-skill-dock {
+    padding:0; background:none; border:0;
+  }
+}
+@media(orientation:landscape) and (max-height:500px) {
+  .survivor-bronze .mir-skill-dock {padding-block:6px 8px}
+}
+.survivor-bronze .mir-skill-slot {padding:2px; border-color:#d2ac68; border-radius:0}
 .survivor-bronze .mir-skill-slot.is-evolved {box-shadow:0 0 7px #ff942f,inset 0 0 0 2px #c17b32}
 .survivor-bronze .mir-experience {font:600 13px/1 system-ui; border-color:#967440; background:#100d09ed; border-radius:3px}
 .survivor-bronze .mir-experience progress {height:9px; padding:1px; border-color:#76542e}

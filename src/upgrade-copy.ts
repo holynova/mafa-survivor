@@ -3,9 +3,10 @@ import type {SkillId} from './spells';
 import {CHARMS} from './survivor';
 import {evolutionReadiness} from './survivor-evolutions';
 
-// Fixed tile numbers on the four-column sheet, independent of drop order.
-export const charmArt:Record<typeof CHARMS[number]['id'],number>={
- flame:0,edge:1,spirit:2,haste:3,area:4,life:5,magnet:6,eagle:7,swift:8,recovery:9,
+// Existing inventory illustrations by item type. No boot sprite in this atlas.
+export const charmArt:Record<typeof CHARMS[number]['id'],string|null>={
+ flame:'蛇眼戒指',edge:'六角戒指',spirit:'白金项链',haste:'金项链',area:'放大镜',
+ life:'铁手镯',magnet:'生命项链',eagle:'玻璃戒指',swift:null,recovery:'魅力戒指',
 };
 const introductions:Partial<Record<SkillId,string>>={
  dash:'向前突围，推开挡路的小怪',cleave:'挥刀扫过正面，优先攻击密集的敌群',

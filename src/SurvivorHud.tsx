@@ -2,14 +2,13 @@ import './survivor-battle.css';
 import {MAPS} from './content';
 import {skillStatus} from './skill-status';
 import {game,type Skill} from './game';
-import {getSkill,SKILL_IDS,type SkillId} from './spells';
-import {isGraybox} from './release';
+import {getSkill,type SkillId} from './spells';
+import {assetUrl,isGraybox} from './release';
 import {SURVIVAL_SECONDS,FINAL_OVERTIME_SECONDS} from './survivor';
 import {skillCooldown} from './skill-metrics';
-export function SkillIcon({id}:{id:SkillId|'potion'}){
- if(isGraybox)return <span className="mir-skill-fallback">{id==='potion'?'血瓶':getSkill(id).name.slice(0,1)}</span>;
- const tile=id==='potion'?33:SKILL_IDS.indexOf(id);
- return <span className="mir-skill-icon" aria-hidden="true" style={{backgroundPosition:`${tile%6*20}% ${Math.floor(tile/6)*20}%`}}/>;
+export function SkillIcon({id}:{id:SkillId}){
+ if(isGraybox||id==='reveal')return <span aria-hidden="true" className="mir-skill-fallback">{id==='reveal'?'启':getSkill(id).name[0]}</span>;
+ return <img className="mir-skill-icon" src={assetUrl('ui/skills/'+id+'.png')} alt="" draggable={false}/>;
 }
 export function skillCooldownView(skill:Skill,globalCDR:number,survivorMode=false){const total=skillCooldown(skill,globalCDR,survivorMode);return {remaining:Math.max(0,skill.cd),ratio:total>0?Math.max(0,Math.min(1,skill.cd/total)):0};}
 const clockText=(seconds:number)=>[Math.floor(seconds/60),Math.floor(seconds%60)]
@@ -41,7 +40,11 @@ export function SurvivorHud({onSkillClick,interactive}: {onSkillClick:(id:SkillI
   </header>
   <footer className="mir-survival-hud" aria-hidden={!interactive} inert={!interactive} data-skills={game.skills.length} data-critical={hp>0&&hp<=.3}>
    <div className="mir-vital" role="img" aria-label={`生命 ${Math.ceil(game.player.hp)}/${game.maxHP}`}>
-    <div className="mir-orb-fill" style={{clipPath:`inset(${(1-hp)*100}% 0 0)`}}/>
+    {isGraybox?<div className="mir-orb-fill" style={{clipPath:`inset(${(1-hp)*100}% 0 0)`}}/>:
+     <div className="mir-native-orb" aria-hidden="true">
+      <img alt="" src={assetUrl('ui/hp.png')} style={{clipPath:`inset(${(1-hp)*100}% 0 0)`}}/>
+      <img alt="" src={assetUrl('ui/mp.png')} title="法力不限"/>
+     </div>}
     <span>{Math.ceil(game.player.hp)}/{game.maxHP}</span>
    </div>
    <div className="mir-skill-dock" aria-label="已学技能">
@@ -57,6 +60,7 @@ export function SurvivorHud({onSkillClick,interactive}: {onSkillClick:(id:SkillI
       <small aria-hidden="true">{s.rank}</small>
      </button>;
     })}
+    {Array.from({length:6-game.skills.length},(_,i)=><span key={i} aria-hidden="true" className="mir-free-slot"/>)}
    </div>
    <div className="mir-experience"><span>Lv.{game.level}</span><progress aria-label="升级经验" value={game.exp} max={game.experienceRequired}/></div>
   </footer>

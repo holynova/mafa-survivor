@@ -27,11 +27,15 @@ import {isReady,readyListeners,sceneAssetsReady,setBattleInset,setLobbyAssetSele
 import {AssetProgress} from './AssetProgress';
 import {AudioSettings} from './AudioSettings';
 import {CHARMS,EVOLUTIONS,survivalChoices,survivalStarter} from './survivor';
-import {isGraybox} from './release';
+import type {CSSProperties} from 'react';
+import {SurvivorArt} from './SurvivorArt';
+import {assetUrl,isGraybox} from './release';
 import {ShareCardButton} from './ShareCard';
 import './survivor.css';
 import './survivor-bronze.css';
 import {Camp} from './Camp';
+const mirUI=isGraybox?undefined:Object.fromEntries(['board','chat','panel','ornament'].map(name=>
+ ['--mir-'+name,'url("'+assetUrl('ui/'+name+'.png')+'")'])) as CSSProperties;
 const clock=(n:number)=>`${Math.floor(n/60).toString().padStart(2,'0')}:${Math.floor(n%60).toString().padStart(2,'0')}`;
 export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,setReady]=useState(isReady());
  const {saved,hasLegacyRun,progress,busy,begin,error,damaged,blocked,leave,saveAndLeave}=useAdventure(update);
@@ -83,7 +87,7 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
  };
  const continueBattle=()=>{game.survival.toast='';game.pause();};
  const potionCount=game.potions.reserve.length;
- return <div ref={root} className="survivor-ui survivor-bronze" data-text-size={visualPreferences.textSize} data-phase={game.phase}
+ return <div ref={root} style={mirUI} className="survivor-ui survivor-bronze" data-text-size={visualPreferences.textSize} data-phase={game.phase}
   data-building={game.phase==='paused'&&!!skillPanel} data-graybox={isGraybox}>
   {!inLobby&&<AssetProgress classId={game.classId} mapId={game.mapId} inBattle/>}
   {confirm&&<section role="dialog" aria-modal="true" aria-labelledby="restart-title" className="survivor-panel restart-prompt">
@@ -110,7 +114,7 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
      {game.skills.some(s=>s.id==='teleport')&&<button onClick={()=>game.useManualSkill()}>瞬息移动</button>}
      <button className="bronze-potion" aria-label={`使用血瓶，剩余${potionCount}瓶`}
       disabled={!potionCount||game.player.hp<=0||game.player.hp>=game.maxHP||game.potions.cd>0} onClick={()=>game.useBloodPotion()}>
-      <SkillIcon id="potion"/>
+      {isGraybox?<span aria-hidden="true">血瓶</span>:<SurvivorArt name="item/金创药（小）"/>}
       <span aria-hidden="true">×{potionCount}</span>
      </button>
     </div></div>
@@ -123,11 +127,11 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
     <SurvivorGuide place="upgrade"/>
     <div className="survivor-choices">{game.choices.map(c=>{
      const recipes=selectingEvolution?[]:mainRecipeForChoice(game,c);
-     const tile=charmArt[c.id.slice(2) as keyof typeof charmArt];
+     const icon=charmArt[c.id.slice(2) as keyof typeof charmArt];
      const evolution=!selectingEvolution&&c.skill?nextEvolution(game,c.skill):'';
      return <button className="survivor-choice" data-kind={selectingEvolution?'evolution':c.skill?'skill':'charm'} key={c.id} onClick={()=>game.choose(c.id)}>
-      {c.skill?<SkillIcon id={c.skill}/>:<span className="mir-passive-icon" aria-label="被动属性"
-       style={{backgroundPosition:`${tile%4*100/3}% ${Math.floor(tile/4)*50}%`}}>{isGraybox&&c.name.slice(0,1)}</span>}
+      {c.skill?<SkillIcon id={c.skill}/>:<span className="mir-passive-icon" aria-hidden="true">
+       {isGraybox?c.name[0]:icon?<SurvivorArt name={'package/'+icon}/>:c.id==='p:swift'?'靴':c.name[0]}</span>}
       <span className="bronze-choice-copy"><strong>{c.name}</strong><span>{choiceEffect(c)}</span>
        {!selectingEvolution&&c.skill&&game.survival.mainSkills.includes(c.skill)&&<small className="survivor-recipe">主修技能</small>}
        {evolution&&<small className="survivor-recipe">{evolution}</small>}

@@ -16,7 +16,7 @@ export default defineConfig({
   publicDir: graybox ? false : "public",
   resolve: {
     alias: graybox ? [{
-      find: /^(?:.*\/)?assets\/(?:bronze|legend)\/[^/]+\.webp(\?url)?$/,
+      find: /^(?:.*\/)?assets\/(?:bronze|native)\/[^/]+\.webp(\?url)?$/,
       replacement: fileURLToPath(new URL("./src/assets/graybox-blank.svg", import.meta.url)) + "$1",
     }] : [],
   },

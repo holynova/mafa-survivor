@@ -16,13 +16,16 @@ import {ControlSettings} from './ControlSettings';
 import {VisualSettings} from './VisualSettings';
 import {ShareCardButton} from './ShareCard';
 import {isGraybox,releaseVersion,repositoryUrl} from './release';
-import title from './assets/legend/title.webp';
-import {LegendIcon} from './LegendIcon';
 import {DIFFICULTIES,difficultyRules,type Difficulty} from './survivor-difficulty';
 import './camp.css';
 
 const roles:ClassId[]=['warrior','wizard','taoist'];
 const time=(n:number)=>[Math.floor(n/60),Math.floor(n%60)].map(v=>String(v).padStart(2,'0')).join(':');
+function Hero({id}:{id:ClassId}){
+ return <div aria-hidden="true" className={'camp-hero '+id}>
+  {isGraybox?<b>{CLASSES[id].seal}</b>:<div/>}
+ </div>;
+}
 type Screen='home'|'setup'|'map'|'settings'|'book'|'records';
 type Props={
  openSetup:boolean;role:ClassId;map:MapId;starter:SkillId;progress:SurvivorProgress;
@@ -62,12 +65,15 @@ export function Camp(p:Props){
  return <main className={'camp camp-'+page} key={page} data-saved={!!saved}>
   {page==='home'?<>
    <div className="camp-scene" aria-hidden="true"/>
+   <h1>玛法幸存者</h1>
+   <div className="camp-party" aria-hidden="true">
+    <Hero id="wizard"/><Hero id="warrior"/><Hero id="taoist"/>
+   </div>
    <div className="camp-actions">
-    <h1 aria-label="玛法幸存者">{isGraybox?'玛法幸存者':<img src={title} fetchPriority="high" alt=""/>}</h1>
     {saved?<><Adventure cp={saved}/>{p.hasLegacyRun&&<small>本局结束后，还可继续旧版保留的冒险。</small>}
      <button className="survivor-primary resume-current" disabled={p.busy} onClick={()=>p.onResume(saved)}>继续冒险</button></>:<p className="camp-goal">守住二十分钟，击败最终首领</p>}
     <button className={saved?'survivor-secondary':'survivor-primary'} onClick={()=>show('setup')}>{saved?'重新开始':'开始冒险'}</button>
-    <nav>{([['book','技能图鉴'],['records','征战录'],['settings','设置']] as const).map(([id,text])=><button key={id} onClick={()=>show(id)}><LegendIcon name={id}/>{text}</button>)}</nav>
+    <nav>{([['book','技能图鉴'],['records','征战录'],['settings','设置']] as const).map(([id,text])=><button key={id} onClick={()=>show(id)}>{text}</button>)}</nav>
    </div>
    <AssetProgress classId={role} mapId={map}/>
   </>:<>
@@ -75,14 +81,14 @@ export function Camp(p:Props){
    {page==='setup'&&<>
     <div className="camp-kit">
     <div className="camp-roles">{roles.map(id=><button key={id} onClick={()=>p.onRole(id)} aria-pressed={role===id}>
-      <span className={'camp-portrait '+id} aria-hidden="true"/>{role===id&&<LegendIcon name="check"/>}<strong>{CLASSES[id].name}</strong>
+      <Hero id={id}/><strong>{CLASSES[id].name}</strong>
     </button>)}</div>
     <p className="camp-trait">{CLASSES[role].role} · 生命 {CLASSES[role].hp}</p>
     <h3>起手技能</h3>
     <div className="camp-starts">{SURVIVOR_STARTS[role].map(id=>{
      const unlocked=availableSurvivorStarts(role,progress.roleBest).includes(id);
      return <button key={id} disabled={!unlocked} aria-pressed={starter===id} onClick={()=>p.onStarter(id)}>
-      <SkillIcon id={id}/><span>{getSkill(id).name}<small>{unlocked?START_DESCRIPTIONS[id]:'本职业生存 5 分钟解锁'}</small></span>{!unlocked?<LegendIcon name="lock"/>:starter===id&&<LegendIcon name="check"/>}
+      <SkillIcon id={id}/><span>{getSkill(id).name}<small>{unlocked?START_DESCRIPTIONS[id]:'本职业生存 5 分钟解锁'}</small></span>{starter===id&&<b aria-hidden="true">已选</b>}
      </button>;
     })}</div>
     </div>
