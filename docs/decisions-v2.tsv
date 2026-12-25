@@ -1,0 +1,10 @@
+ts	phase	decision	why	evidence	result
+2026-12-25T08:33:13Z	saves	当前与保留两局一次写入，兼容旧档，写入前核对版本。	避免存储已满或其他页面写入时丢失旧档。	tests/run-library.test.ts, .artifacts/v2/slots.log	1,327 项基线与新增测试通过，Chrome 验证写满、交换、旧页失效与保留位恢复。
+2026-12-25T08:39:54Z	loading	大厅只加载开场图集，音效异步，经典入口拆包。	声音超时不应挡住战斗。	tools/compact-media.mjs, .artifacts/v2/load2.log	1328 项通过。五次本地冷启动就绪约 4.38 MB，出战后含音乐请求约 9.7 MB，均为文件预算。
+2026-12-25T08:44:43Z	camp	城门大厅只留续玩和新局入口，出战时再确认覆盖。	不要在选角时打断玩家。	tools/test-survivor-slots.cjs, .artifacts/v2/ui.log	四种视口完成选角、切图、战斗与保存退出。1328 项测试、原图逐帧检查、构建通过。
+2026-12-25T08:46:15Z	battle	绘制原色角色、脚标、冲击边缘和两种宝箱，展示强化后缺项。	混战中要能快速判断位置和下一步。	.artifacts/v2/choices.png, tests/upgrade-copy.test.ts	1335 项测试和构建通过。Chrome 检查三选一并确认半月升到二级。
+2026-12-25T08:50:54Z	balance	保留默认标准难度，以出怪时序和四级成长修正断崖，另提供轻松与炼狱。	降低开局暴毙和末段输出不足，保持三职业差异。	.artifacts/v2/stats.log, ../project-audits/mafa2-work/balance/.artifacts/combined.txt	1343 项测试和构建通过。原审计种子 66/90 通关，另 90 局独立种子 58 胜。后者矿洞仅 1/9。四种视口复测轻松局读档。
+2026-12-25T08:53:58Z	loop	教学逐步关闭，按有记录的死因提示，战后可再战或整装，征战录呈现长期目标。	玩家需要知道失败原因和下一局的具体目标。	.artifacts/v2/result.log, tests/survivor-recap.test.ts	1346 项测试通过。三种视口检查模拟失败、超时、胜利、重开。修复横屏提示挡人。种子 911 三档难度各 30 局无运行错误。
+2026-12-25T09:09:51Z	review	采纳交叉复核的小屏反馈，重排横屏结算与窄屏整装。明确保留十章自由选图，移除临时测试开关。	首次整装在 320 宽屏幕看不到出战，横屏结算按钮被截断。	7d8ac85, .artifacts/v2/diff2.log, .artifacts/v2/result4.log, .artifacts/v2/natural.log	四种视口检查主操作在首屏内。生产包自然触发升级和死亡，终局特殊状态仍用开发版注入。
+2026-12-25T09:09:51Z	verification	按应用提交复测并替代第二阶段预算。保留两种采样口径，增加法师矿洞回访请求断言。	大厅改版后开场资源体积发生变化。	tools/bench-survivor.cjs, tools/test-survivor-loading.cjs, .artifacts/v2/speed-final.log, .artifacts/v2/traffic.log, docs/QA.md	7d8ac85 的五次冷启动和回访中位数分别 4496 和 591 毫秒。首次输入约 4.45 MB，含音乐的请求预算约 9.79 MB，故障恢复与读档通过。
+2026-12-25T09:09:51Z	rerun	把独立种子与难度组明细放入仓库，补跑三档各九十局。	单种子样本过小，仓外证据不利于复核。	docs/alpha56-runs.csv, docs/QA.md, .artifacts/v2/tests-head.log	450 个可对照终态。独立种子三档通关 87、58、43 局。矿洞标准难度 1/9。1347 项测试通过。
