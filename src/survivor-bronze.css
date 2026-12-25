@@ -636,3 +636,11 @@
   width:29px;
   height:29px;
 }
+.survivor-bronze .slot-prompt {
+ z-index:100; height:fit-content; max-height:92dvh; text-align:center;
+ background:#1c1813; border:1px solid #c6a668; box-shadow:0 0 0 200vmax #060403cd;
+}
+.slot-prompt button {display:block;width:100%;min-height:48px;margin:10px 0}
+.survivor-bronze .slot-replace {color:#ffbc9e}
+.survivor-bronze .survivor-error {position:absolute;z-index:101;inset:12px 12px auto;background:#401c14;color:#ffe5bc;padding:12px}
+.survivor-bronze .resume-current {height:auto;min-height:68px;font-size:16px}

@@ -1,8 +1,9 @@
+import {useAdventure} from './use-adventure';
+import type {SurvivorSave} from './survivor-save';
 import {GamePopupClose} from './GamePopupClose';
 import {SurvivorArt} from './SurvivorArt';
-import {SURVIVOR_STARTS,START_UNLOCK_SECONDS,START_DESCRIPTIONS,survivorStartGuide,availableSurvivorStarts} from './survivor-starts';
+import {SURVIVOR_STARTS,START_DESCRIPTIONS,survivorStartGuide,availableSurvivorStarts} from './survivor-starts';
 import {ChapterChallenge} from './ChapterChallenge';
-import {TELEMETRY_KEY} from "./survivor-telemetry";
 import {SurvivorDiagnostics} from "./SurvivorDiagnostics";
 import {SurvivorGuide} from './SurvivorGuide';
 import {survivorGuide} from './survivor-guide';
@@ -16,12 +17,10 @@ import {visualPreferences} from './visual-settings';
 import {VisualSettings} from './VisualSettings';
 import {SurvivorSupplies} from './SurvivorSupplies';
 import {mainRecipeForChoice} from './survivor-focus';
-import {writeSurvivalCheckpoint} from './survivor-persistence';
 import {EncounterHud} from './EncounterHud';
 import {SurvivorSkillPanel} from './SurvivorSkillPanel';
 import type {SkillId} from './spells';
 import {SurvivorHud,SkillIcon} from './SurvivorHud';
-import {suspendSurvival} from './survivor-lifecycle';
 import {SurvivorJoystick} from './SurvivorJoystick';
 import {SurvivorGrowthBook} from './SurvivorGrowthBook';
 import {useEffect,useLayoutEffect,useReducer,useRef,useState} from 'react';
@@ -30,18 +29,20 @@ import {CLASS_IDS,CLASSES,type ClassId} from './classes';
 import {getSkill,MAPS,type MapId} from './content';
 import {isReady,readyListeners,sceneAssetsReady,setBattleInset,setLobbyAssetSelection} from './renderer';
 import {AssetProgress} from './AssetProgress';
-import {sounds} from './sound';
 import {AudioSettings} from './AudioSettings';
 import {SURVIVAL_OPEN_MAP_TEST,CHARMS,EVOLUTIONS,survivalChoices,survivalStarter} from './survivor';
 import {isGraybox,releaseVersion,repositoryUrl} from './release';
 import {ShareCardButton} from './ShareCard';
 import './survivor.css';
 import './survivor-bronze.css';
-import {readSurvivalSave,SURVIVOR_SAVE_KEY,type SurvivorSave} from './survivor-save';
-import {CHAPTER_PATH,chapterRequirement,chapterUnlocked,chapterGoal,newSurvivorProgress,readSurvivorProgress,updateSurvivorProgress} from './survivor-progress';
-import {readSurvivorRecords,recordSurvival} from './survivor-records';
+import {CHAPTER_PATH,chapterRequirement,chapterUnlocked,chapterGoal,} from './survivor-progress';
+import {readSurvivorRecords} from './survivor-records';
 const clock=(n:number)=>`${Math.floor(n/60).toString().padStart(2,'0')}:${Math.floor(n%60).toString().padStart(2,'0')}`;
-export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,setReady]=useState(isReady());const [error,setError]=useState('');const [saved,setSaved]=useState<SurvivorSave|null>(()=>{try{return readSurvivalSave(localStorage);}catch{return null;}});const [progress,setProgress]=useState(()=>{try{return readSurvivorProgress(localStorage);}catch{return newSurvivorProgress();}});const [role,setRole]=useState<ClassId>('warrior');const [map,setMap]=useState<MapId>('biche');
+export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,setReady]=useState(isReady());
+ const {saved,reserve,progress,busy,stale,begin,error,damaged,blocked,leave,saveAndLeave}=useAdventure(update);
+ const [role,setRole]=useState<ClassId>(saved?.state.classId??'warrior');
+ const [map,setMap]=useState<MapId>(saved?.state.mapId??'biche');
+ const [confirm,setConfirm]=useState(false);
  const [starts,setStarts]=useState<Partial<Record<ClassId,SkillId>>>({});
  const root=useRef<HTMLDivElement>(null);
  const [choosingMap,setChoosingMap]=useState(false);
@@ -62,18 +63,22 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
  },[inLobby,role,map]);
  const starter=availableSurvivorStarts(role,progress.roleBest).includes(starts[role]!)?starts[role]!:survivalStarter(role);
  const [skillPanel,setSkillPanel]=useState<{tab:'skills'|'equipment';skill:SkillId|null}>();
- const persist=()=>{try{const cp=writeSurvivalCheckpoint(game,localStorage);if(cp){game.telemetry.persist(game,localStorage);setProgress(updateSurvivorProgress(game,localStorage));setSaved(cp);setError(e=>e.startsWith('存档未保存')?'':e);return true;}return false;}catch{setError('存档未保存：本机存储不可用或已满，请勿刷新。');return false;}};
- const discard=()=>{try{localStorage.removeItem(SURVIVOR_SAVE_KEY);setSaved(null);return true;}catch{setError('无法清除本机存档，请检查浏览器存储。');return false;}};
- useEffect(()=>{let phase=game.phase;const unsub=game.subscribe(()=>{survivorGuide.observe(game);if(game.phase!=='paused'){setSkillPanel(undefined);setShowChallenge(false);}if(game.phase!=='upgrade')setUpgradeHidden(false);if(game.result&&game.mode==='normal')try{setProgress(updateSurvivorProgress(game,localStorage));recordSurvival(game,localStorage);game.telemetry.persist(game,localStorage);localStorage.removeItem(SURVIVOR_SAVE_KEY);setSaved(null);}catch{setError('本机存储不可用，本局战绩未保存。');}else if(game.phase!==phase)persist();phase=game.phase;update();});
- const timer=window.setInterval(persist,5000);
- const suspend=()=>{suspendSurvival(game);document.dispatchEvent(new Event('clear-game-input'));persist();};
- const saveHidden=()=>{if(document.hidden)suspend();};
- window.addEventListener('pagehide',suspend);window.addEventListener('orientationchange',suspend);screen.orientation?.addEventListener('change',suspend);document.addEventListener('visibilitychange',saveHidden);
- const onReady=()=>setReady(true);readyListeners.add(onReady);if(isReady()) onReady();return()=>{unsub();clearInterval(timer);window.removeEventListener('pagehide',suspend);window.removeEventListener('orientationchange',suspend);screen.orientation?.removeEventListener('change',suspend);document.removeEventListener('visibilitychange',saveHidden);readyListeners.delete(onReady);};},[]);
- const start=()=>{if(!resourcesReady&&inLobby)return;if(!SURVIVAL_OPEN_MAP_TEST&&!chapterUnlocked(progress,map)){setError('请先完成前置章节的生存目标。');return;}if(!discard())return;setError('');void sounds.unlock();game.survivorMode=true;game.unlockedMaps.add(map);game.start('normal',Date.now()>>>0,role,false,map,starter);};
- const resume=()=>{if(!saved)return;setRole(saved.state.classId);setMap(saved.state.mapId);setError('');void sounds.unlock();let diagnosticRaw:string|null=null;try{diagnosticRaw=localStorage.getItem(TELEMETRY_KEY);}catch{}if(!game.resumeSurvival(saved))setError('存档无法读取，请另开新局。');else game.telemetry.restore(game,{getItem:()=>diagnosticRaw});};
- const leave=()=>{try{setProgress(updateSurvivorProgress(game,localStorage));}catch{setError('章节进度未保存，请检查浏览器存储后重试。');return;}if(!discard())return;game.touchInput={x:0,y:0};game.phase='lobby';game.emit();};
- const saveAndLeave=()=>{if(!persist())return;game.touchInput={x:0,y:0};game.phase='lobby';game.emit();};
+ useEffect(()=>{
+  const unsub=game.subscribe(()=>{
+   if(game.phase!=='paused'){setSkillPanel(undefined);setShowChallenge(false);}
+   if(game.phase!=='upgrade')setUpgradeHidden(false);
+   update();
+  });
+  const onReady=()=>setReady(true);readyListeners.add(onReady);if(isReady()) onReady();
+  return()=>{unsub();readyListeners.delete(onReady);};
+ },[]);
+ const play=(mode:'keep'|'replace'|'resume',cp?:SurvivorSave)=>{
+  setConfirm(false);
+  if(cp){setRole(cp.state.classId);setMap(cp.state.mapId);}
+  void begin(mode,role,map,starter,cp);
+ };
+ const start=()=>saved||damaged?setConfirm(true):play('keep');
+ const summary=(cp:SurvivorSave)=>CLASSES[cp.state.classId].name+' · 等级 '+cp.state.level+' · '+MAPS[cp.state.mapId].name+' · '+clock(cp.state.clock);
  const recentEvolution=game.survival.evolved.at(-1);
  const selectingEvolution=game.phase==='upgrade'&&game.choices.some(c=>c.id.startsWith('evo:'));
  const openSkills=(id:SkillId)=>{
@@ -85,7 +90,18 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
  return <div ref={root} className="survivor-ui survivor-bronze" data-text-size={visualPreferences.textSize} data-phase={game.phase}
   data-building={game.phase==='paused'&&!!skillPanel} data-graybox={isGraybox}>
   {!inLobby&&<AssetProgress classId={game.classId} mapId={game.mapId} inBattle/>}
+  {stale&&<section role="alertdialog" className="survivor-panel slot-prompt"><h2>存档已在另一页面更新</h2><p>本页已停止保存。载入最新进度后可继续。</p><button className="survivor-primary" onClick={()=>location.reload()}>载入最新进度</button></section>}
+  {confirm&&<section role="dialog" aria-modal="true" className="survivor-panel slot-prompt">
+   <h2>开始新的冒险？</h2>
+   {saved&&<p>当前冒险 · {summary(saved)}</p>}
+   {reserve&&<p>保留位已使用 · {summary(reserve)}</p>}
+   <p>{damaged?'有记录损坏，开始新局将替换无法读取的记录。':'替换后无法恢复这局。已解锁内容和战绩会保留。'}</p>
+   {!reserve&&!damaged&&<button className="survivor-primary" onClick={()=>play('keep')}>保留当前冒险并出战</button>}
+   <button className="survivor-secondary" onClick={()=>setConfirm(false)}>取消</button>
+   <button className="slot-replace" onClick={()=>play('replace')}>替换当前冒险并出战</button>
+  </section>}
   {error&&<p className="survivor-error" role="alert">{error}</p>}
+  <div inert={stale||confirm} style={{display:'contents'}}>
   {game.phase==='lobby'?(choosingMap
    ?<ChapterPicker map={map} progress={progress} onChange={id=>{setMap(id);setChoosingMap(false);}} onClose={()=>setChoosingMap(false)}/>
    :<section className="survivor-panel survivor-lobby" aria-labelledby="bronze-lobby-title">
@@ -118,9 +134,10 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
       </button>
       {!SURVIVAL_OPEN_MAP_TEST&&<p className="survivor-goal">{chapterGoal(progress,map)}</p>}
       <AssetProgress classId={role} mapId={map}/>
-      {saved&&<button className="survivor-secondary bronze-resume" disabled={!ready} onClick={resume}>继续上局 · {clock(saved.state.clock)}</button>}
-      <button className={saved?'survivor-secondary':'survivor-primary'} disabled={!resourcesReady} onClick={start}>
-       {!resourcesReady?'加载中…':saved?'另开新局（覆盖存档）':'出战'}
+      {saved&&<button className="survivor-primary resume-current" disabled={!ready||busy} onClick={()=>play('resume',saved)}>继续冒险<br/>{summary(saved)}</button>}
+      {reserve&&<button className="survivor-secondary" disabled={!ready||busy} onClick={()=>play('resume',reserve)}>继续保留局 · {summary(reserve)}</button>}
+      <button className={saved?'survivor-secondary':'survivor-primary'} disabled={blocked||busy||!resourcesReady} onClick={start}>
+       {!resourcesReady?'加载中…':saved?'开始新的冒险':'出战'}
       </button>
      </div>
      <details className="bronze-lobby-more">
@@ -204,12 +221,10 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
      <ControlSettings/><VisualSettings/><AudioSettings/><SurvivorDiagnostics/><ShareCardButton/>
      <button className="survivor-guide-reset" onClick={()=>{survivorGuide.reset();game.emit();}}>重新查看新手提示</button>
     </details>
-    <details className="bronze-end-run"><summary>结束本局</summary>
-     <button className="survivor-secondary" onClick={saveAndLeave}>保存并退出</button>
+     <button className="survivor-secondary" onClick={saveAndLeave}>保存并回大厅</button>
      <details className="survivor-exit"><summary>放弃本局</summary><p>本局无法继续，已达成的章节进度保留。</p><button onClick={leave}>确认放弃</button></details>
-    </details>
    </section>}
    {(game.phase==='won'||game.phase==='dead')&&<SurvivorResult progress={progress} clock={clock(game.clock)} onRetry={start} onLeave={leave}/>}
-  </>}
+  </>}</div>
  </div>;
 }

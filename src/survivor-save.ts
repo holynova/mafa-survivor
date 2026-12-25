@@ -54,4 +54,9 @@ export function snapshotSurvival(g:Game,nextId:number):SurvivorSave|null{
  return survivorSaveSchema.parse({version:1,savedAt:Date.now(),nextId,rngState:g.rng.seed,state});
 }
 export function parseSurvivalSave(raw:unknown):SurvivorSave|null{const r=survivorSaveSchema.safeParse(raw);return r.success?r.data:null;}
-export function readSurvivalSave(storage:Pick<Storage,'getItem'>):SurvivorSave|null{try{return parseSurvivalSave(JSON.parse(storage.getItem(SURVIVOR_SAVE_KEY)??'null'));}catch{return null;}}
+export function readSurvivalSave(storage:Pick<Storage,'getItem'>):SurvivorSave|null{
+ try{
+  const raw=JSON.parse(storage.getItem(SURVIVOR_SAVE_KEY)??'null');
+  return raw?.version===2?parseSurvivalSave(raw.current)??parseSurvivalSave(raw.reserve):parseSurvivalSave(raw);
+ }catch{return null;}
+}
