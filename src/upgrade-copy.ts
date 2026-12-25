@@ -3,9 +3,9 @@ import type {SkillId} from './spells';
 import {CHARMS} from './survivor';
 import {evolutionReadiness} from './survivor-evolutions';
 
-export const charmArt:Record<typeof CHARMS[number]['id'],string>={
- flame:'蛇眼戒指',edge:'六角戒指',spirit:'白金项链',haste:'金项链',area:'思贝儿手镯',
- life:'铁手镯',magnet:'生命项链',eagle:'玻璃戒指',swift:'黑檀手镯',recovery:'魅力戒指',
+// Fixed tile numbers on the four-column sheet, independent of drop order.
+export const charmArt:Record<typeof CHARMS[number]['id'],number>={
+ flame:0,edge:1,spirit:2,haste:3,area:4,life:5,magnet:6,eagle:7,swift:8,recovery:9,
 };
 const introductions:Partial<Record<SkillId,string>>={
  dash:'向前突围，推开挡路的小怪',cleave:'挥刀扫过正面，优先攻击密集的敌群',
@@ -22,7 +22,10 @@ const introductions:Partial<Record<SkillId,string>>={
 };
 export function choiceEffect(c:Upgrade){
  if(c.skill&&c.name.startsWith('学习 ')&&introductions[c.skill])return introductions[c.skill]!;
- return c.description.replace('扇角→200°','挥砍更宽，扫到身侧敌人（180° → 200°）')
+ return skillText(c.description);
+}
+export function skillText(text:string){
+ return text.replace('扇角→200°','挥砍更宽，扫到身侧敌人（180° → 200°）')
   .replace('扇角→230°','挥砍角度 200° → 230°')
   .replaceAll('CD','冷却').replaceAll('Boss','首领').replaceAll('合格','')
   .replaceAll('；','，').replaceAll('px','').replaceAll('宝宝','召唤物');

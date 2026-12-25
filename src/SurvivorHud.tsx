@@ -2,14 +2,15 @@ import './survivor-battle.css';
 import {MAPS} from './content';
 import {skillStatus} from './skill-status';
 import {game,type Skill} from './game';
-import {getSkill,type SkillId} from './spells';
-import {assetUrl,isGraybox} from './release';
+import {getSkill,SKILL_IDS,type SkillId} from './spells';
+import {isGraybox} from './release';
 import {SURVIVAL_SECONDS,FINAL_OVERTIME_SECONDS} from './survivor';
 import {skillCooldown} from './skill-metrics';
-import cleave from './assets/bronze/skill-cleave.webp';
-import firesword from './assets/bronze/skill-firesword.webp';
-const approvedArt: Partial<Record<SkillId,string>>={cleave,firesword};
-export function SkillIcon({id}:{id:SkillId}){return isGraybox||id==='reveal'?<span className="mir-skill-fallback" title={getSkill(id).name}>{getSkill(id).name.slice(0,1)}</span>:<img className="mir-skill-icon" src={approvedArt[id]??assetUrl(`ui/skills/${id}.png`)} alt="" draggable={false}/>;}
+export function SkillIcon({id}:{id:SkillId|'potion'}){
+ if(isGraybox)return <span className="mir-skill-fallback">{id==='potion'?'血瓶':getSkill(id).name.slice(0,1)}</span>;
+ const tile=id==='potion'?33:SKILL_IDS.indexOf(id);
+ return <span className="mir-skill-icon" aria-hidden="true" style={{backgroundPosition:`${tile%6*20}% ${Math.floor(tile/6)*20}%`}}/>;
+}
 export function skillCooldownView(skill:Skill,globalCDR:number,survivorMode=false){const total=skillCooldown(skill,globalCDR,survivorMode);return {remaining:Math.max(0,skill.cd),ratio:total>0?Math.max(0,Math.min(1,skill.cd/total)):0};}
 const clockText=(seconds:number)=>[Math.floor(seconds/60),Math.floor(seconds%60)]
  .map(n=>String(n).padStart(2,'0')).join(':');

@@ -10,6 +10,7 @@ import {difficultyRules} from './survivor-difficulty';
 import {recommendedChapter,type SurvivorProgress} from './survivor-progress';
 import {SurvivorRecap} from './SurvivorRecap';
 import {SurvivorDiagnostics} from './SurvivorDiagnostics';
+import {ChapterThumbnail} from './SurvivorBronze';
 import {SurvivorArt} from './SurvivorArt';
 
 const number = new Intl.NumberFormat('zh-CN');
@@ -26,7 +27,7 @@ export function SurvivorResult({progress,clock,onRetry,onLeave,onSetup}: {
   return <section className="survivor-panel survivor-result" role="dialog" aria-modal="true" aria-labelledby="bronze-result-title">
     <GamePopupClose label="关闭结算，返回大厅" onClose={onLeave}/>
     <div className="survivor-result-summary">
-    <h1 className="bronze-plaque" id="bronze-result-title">{won?'击败首领':'本局结束'}</h1>
+    <h1 className="bronze-plaque" id="bronze-result-title"><ChapterThumbnail map={game.mapId}/><span>{won?'击败首领':'本局结束'}</span></h1>
     <p className="bronze-result-time">生存时间 <strong>{clock}</strong></p>
     <div className="result-focus">
      <strong>{won?MAPS[game.mapId].name+' · 通关':recap.cause}{recap.remaining!==null?' · 首领剩余 '+recap.remaining+'%':''}</strong>

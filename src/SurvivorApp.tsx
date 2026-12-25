@@ -1,14 +1,13 @@
 import {useAdventure} from './use-adventure';
 import type {SurvivorSave} from './survivor-save';
 import {GamePopupClose} from './GamePopupClose';
-import {SurvivorArt} from './SurvivorArt';
 import {availableSurvivorStarts} from './survivor-starts';
 import {ChapterChallenge} from './ChapterChallenge';
 import {SurvivorDiagnostics} from "./SurvivorDiagnostics";
 import {SurvivorGuide} from './SurvivorGuide';
 import {survivorGuide} from './survivor-guide';
 import {SurvivorResult} from './SurvivorResult';
-import {SurvivorQuickSettings} from './SurvivorBronze';
+import {ChapterThumbnail,SurvivorQuickSettings} from './SurvivorBronze';
 import {choiceEffect,charmArt,nextEvolution} from './upgrade-copy';
 import {ControlSettings} from './ControlSettings';
 import {visualPreferences} from './visual-settings';
@@ -111,7 +110,7 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
      {game.skills.some(s=>s.id==='teleport')&&<button onClick={()=>game.useManualSkill()}>瞬息移动</button>}
      <button className="bronze-potion" aria-label={`使用血瓶，剩余${potionCount}瓶`}
       disabled={!potionCount||game.player.hp<=0||game.player.hp>=game.maxHP||game.potions.cd>0} onClick={()=>game.useBloodPotion()}>
-      {isGraybox?<span aria-hidden="true">血瓶</span>:<SurvivorArt name="item/金创药（小）"/>}
+      <SkillIcon id="potion"/>
       <span aria-hidden="true">×{potionCount}</span>
      </button>
     </div></div>
@@ -124,11 +123,11 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
     <SurvivorGuide place="upgrade"/>
     <div className="survivor-choices">{game.choices.map(c=>{
      const recipes=selectingEvolution?[]:mainRecipeForChoice(game,c);
+     const tile=charmArt[c.id.slice(2) as keyof typeof charmArt];
      const evolution=!selectingEvolution&&c.skill?nextEvolution(game,c.skill):'';
-     return <button className="survivor-choice" key={c.id} onClick={()=>game.choose(c.id)}>
-      {c.skill?<SkillIcon id={c.skill}/>:<span className="mir-passive-icon" aria-label="被动属性">
-       {isGraybox?c.name.slice(0,1):<SurvivorArt name={'package/'+charmArt[c.id.slice(2) as keyof typeof charmArt]}/>}
-      </span>}
+     return <button className="survivor-choice" data-kind={selectingEvolution?'evolution':c.skill?'skill':'charm'} key={c.id} onClick={()=>game.choose(c.id)}>
+      {c.skill?<SkillIcon id={c.skill}/>:<span className="mir-passive-icon" aria-label="被动属性"
+       style={{backgroundPosition:`${tile%4*100/3}% ${Math.floor(tile/4)*50}%`}}>{isGraybox&&c.name.slice(0,1)}</span>}
       <span className="bronze-choice-copy"><strong>{c.name}</strong><span>{choiceEffect(c)}</span>
        {!selectingEvolution&&c.skill&&game.survival.mainSkills.includes(c.skill)&&<small className="survivor-recipe">主修技能</small>}
        {evolution&&<small className="survivor-recipe">{evolution}</small>}
@@ -151,6 +150,7 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
     <GamePopupClose label="关闭暂停菜单，继续战斗" onClose={continueBattle}/>
     <h2 id="bronze-pause-title">{game.survival.toast||'暂停'}</h2>
     {game.survival.toast.startsWith('进化完成')&&recentEvolution&&<p>{EVOLUTIONS[recentEvolution]?.description}</p>}
+    <p className="pause-run"><ChapterThumbnail map={game.mapId}/><strong>{MAPS[game.mapId].name} · {CLASSES[game.classId].name} {game.level} 级 · {clock(game.clock)}</strong></p>
     <button className="survivor-primary" onClick={continueBattle}>继续</button>
      <button className="survivor-secondary" onClick={saveAndLeave}>保存并回大厅</button>
     {saved&&<p className="camp-saved">最近保存于 {new Date(saved.savedAt).toLocaleTimeString('zh-CN')}</p>}

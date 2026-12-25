@@ -1,3 +1,20 @@
+# v1.1.0 界面插画与图标
+
+2026-12-25 按项目所有人提出的界面和美术升级需求，在本次会话用图像生成工具制作六张独立原稿。下表记录生成编号与 `src/assets/legend/` 中的交付文件。使用 cwebp 编码，压缩方法为 6。素材随源码保存，构建不依赖原稿路径或在线生成服务。下方旧城铜铸素材记录保留供历史版本查阅。
+
+| 输出 | 生成编号 | 用途 | 编码质量 |
+| --- | --- | --- | --- |
+| heroes.webp | exec-641f9b6f-58e8-425f-9442-630148abd4b6 | 横版大厅、三职业肖像 | 84 |
+| heroes-tall.webp | exec-3c45f257-4bde-4113-8bab-e2669f90cbc0 | 竖屏大厅，宽 880 | 83 |
+| title.webp | exec-ddc60651-8990-416c-97a0-7189d4f14215 | 书法标题，宽 1300 | 87 |
+| chapters.webp | exec-f1b95078-c714-4e67-97e7-1ad0e47762ec | 1080 方图，2 列 × 5 行，按 CHAPTER_PATH 排列 | 84 |
+| skills.webp | exec-c5d929fe-c092-4d51-9926-aa922d525e21 | 768 方图，6 列 × 6 行，前 33 格为 SKILL_IDS，第 34 格为药瓶 | 86 |
+| charms.webp | exec-bba78beb-93ff-4df2-87f2-a82c55a7f505 | 512 × 384，前十格按 charmArt 映射，末两格为金币和伤害 | 86 |
+
+更改技能或章节顺序时须同步核对图集格位。合计 1,074,698 字节。无存档的大厅在本组素材中只请求标题和对应方向的主视觉。选章、暂停、结算与续玩共用章节图。灰盒配置替换以上图片。插画仅用于界面，Phaser 的地图、装备外观、怪物、动作、影子、法术与音效仍沿用原始导入链。
+
+排版参考 Xbox 游戏无障碍指南的[文字显示](https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/101)与[对比度](https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/102)。用暗色遮罩分离背景与文字，同时使用选中轮廓、勾和文字提示。未做完整无障碍合规认证。
+
 # 旧城铜铸界面素材
 
 素材位于 `src/assets/bronze/`，用于连续生存入口的 React 界面。战斗地图、角色和敌人继续由 Phaser 绘制。

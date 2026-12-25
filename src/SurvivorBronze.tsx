@@ -10,13 +10,16 @@ import {MONSTER_SOUND_EVENTS} from './monster-audio';
 import {isGraybox} from './release';
 import {setVisual,visualPreferences} from './visual-settings';
 
-const chapters = import.meta.glob<string>(['./assets/bronze/chapter-*.webp','./assets/bronze/illustration-*.webp','!./assets/bronze/chapter-background.webp'], {
-  eager: true, import: 'default', query: '?url',
-});
-
+export const chapterHint:Record<MapId,string>={
+  biche:'沿林间空地绕行，避开包围',mine:'矿道狭窄，转角前先清怪',woma:'绕柱躲开火球和冲锋',
+  zuma:'远近夹击，别退到断桥边',mengzhong:'沿城墙移动，留出退路',centipede:'绕开毒雾，提防钳虫突进',
+  stone:'穿过石室，别让野猪堵门',shimu:'沿石柱绕行，提防毒蛇',bairimen:'从密林引出蛛群再迎战',redmoon:'穿过岔路，避开蛛群合围',
+};
 export function ChapterThumbnail({map}: {map: MapId}) {
-  const src = chapters[`./assets/bronze/illustration-${map}.webp`] ?? chapters[`./assets/bronze/chapter-${map}.webp`];
-  return !isGraybox && src ? <img className="bronze-chapter-thumb" src={src} alt="" draggable={false}/> : null;
+  const tile=CHAPTER_PATH.indexOf(map);
+  return <span aria-hidden="true" className="bronze-chapter-thumb">
+    <span style={{backgroundPosition:`${tile%2*100}% ${Math.floor(tile/2)*25}%`}}/>
+  </span>;
 }
 
 export function ChapterPicker({map,progress,onChange,onClose}: {
@@ -31,15 +34,18 @@ export function ChapterPicker({map,progress,onChange,onClose}: {
     <GamePopupClose label="关闭章节选择" onClose={onClose}/>
     <h2 className="bronze-plaque" id="chapter-picker-title">选择章节</h2>
     <div className="bronze-chapter-list" aria-label="章节">
-      {CHAPTER_PATH.map(id => <button className="bronze-chapter" key={id} type="button" aria-pressed={selected===id}
+      {CHAPTER_PATH.map((id,i) => <button className="bronze-chapter" key={id} type="button" aria-pressed={selected===id}
         onClick={()=>setSelected(id)}>
-        <ChapterThumbnail map={id}/><span>{MAPS[id].name}
-         <small>{monsterName(MAPS[id].boss)} · {progress.won.includes(id)?'已通关':id===recommended?'推荐':progress.best[id]?'已挑战':'未挑战'}</small>
+        <ChapterThumbnail map={id}/>
+        <span className="chapter-number">{String(i+1).padStart(2,'0')}</span>
+        <span className="chapter-copy">{MAPS[id].name}
+         <small>{monsterName(MAPS[id].boss)}</small>
         </span>
+        {(progress.won.includes(id)||id===recommended)&&<span className="chapter-badge">{progress.won.includes(id)?'已通关':'推荐'}</span>}
       </button>)}
     </div>
-    <p className="camp-threat">{selected==='mine'?'狭道进阶 · ':''}{MAPS[selected].theme.split('。')[0]}<br/>
-      {progress.best[selected]?'最佳生存 '+Math.floor(progress.best[selected]!/60)+' 分 '+Math.floor(progress.best[selected]!%60)+' 秒':'尚无生存记录'}</p>
+    <p className="camp-threat"><strong>{MAPS[selected].name}</strong> · {chapterHint[selected]}<br/>
+      首领 {monsterName(MAPS[selected].boss)} · {progress.best[selected]?'最佳生存 '+Math.floor(progress.best[selected]!/60)+' 分 '+Math.floor(progress.best[selected]!%60)+' 秒':'尚无生存记录'}</p>
     <button className="survivor-primary" onClick={()=>onChange(selected)}>确认</button>
     <button className="bronze-return" onClick={onClose}>返回整装</button>
   </section>;

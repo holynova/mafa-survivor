@@ -1,140 +1,327 @@
+/* The hall uses a single mural at each aspect ratio. The atlases only
+   participate in layout once the player opens a menu or starts a run. */
 .survivor-bronze[data-phase=lobby] {
- background:linear-gradient(#140c06ad,#090806f2),var(--camp-backdrop) center/cover;
+  background:radial-gradient(ellipse at 50% 10%,#523820,#110f0d 72%);
 }
 .camp {
- --pad:clamp(16px,5vw,26px);
- position:absolute;inset:0;max-width:480px;margin:auto;box-sizing:border-box;
- overflow:auto;overscroll-behavior:contain;pointer-events:auto;scrollbar-width:thin;
- background:linear-gradient(#150f0988,#120e0aba),url('./assets/bronze/panel-surface.webp') repeat;
- box-shadow:0 0 0 1px #92744485,0 0 80px #000a;
- padding:max(10px,env(safe-area-inset-top)) var(--pad) max(20px,env(safe-area-inset-bottom));
- color:#fbe7b9;
+  --pad:clamp(16px,4vw,32px);
+  position:absolute; inset:0; margin:auto; box-sizing:border-box;
+  overflow:auto; overscroll-behavior:contain; pointer-events:auto;
+  scrollbar-width:thin; scrollbar-color:#977340 transparent;
+  padding:max(10px,env(safe-area-inset-top)) var(--pad) max(20px,env(safe-area-inset-bottom));
+  color:#fbe7b9;
 }
-.camp-home {display:flex;flex-direction:column;padding:0;background:#130e09}
+.camp-home {
+  display:flex; flex-direction:column; align-items:center; justify-content:safe end;
+  padding:0 16px max(6dvh,env(safe-area-inset-bottom)); isolation:isolate;
+  background:#0a0908;
+}
 .camp-scene {
- position:relative;flex:1 0 clamp(280px,46dvh,430px);max-height:600px;
- background:linear-gradient(#140e0670,transparent 42%,#160e0633),url('./assets/bronze/lobby-gate.webp') center/cover;
+  position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(#1b0d0000 25%,#0c080530 41%,#0b0805dc 82%,#0a0908),
+    radial-gradient(ellipse,#0f090300 46%,#0f0a0455 100%),
+    url('./assets/legend/heroes.webp') center 18%/cover no-repeat;
 }
-.camp-scene:before,.camp-scene:after {content:"";position:absolute;inset:auto 0 0;height:20%}
-.camp-scene:before {background:url('./assets/bronze/lobby-floor.webp') center/cover}
-.camp-scene:after {background:linear-gradient(transparent,#130e09);height:11%}
-.camp-scene h1 {position:absolute;inset:max(5%,env(safe-area-inset-top)) 0 auto;text-align:center;margin:0;height:33%}
-.camp-scene h1 img {width:82%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 5px #170e03)}
-.camp-ribbon {position:absolute;top:39%;width:100%;text-align:center;text-shadow:0 1px 2px #000,0 0 6px #000;color:#fff4d5;letter-spacing:.28em}
-.camp-ribbon:before,.camp-ribbon:after {content:'✦';margin:0 12px;color:#e5c677;font-size:11px}
-.camp-hero {position:absolute;bottom:36px;left:50%;width:0;height:0;transform:scale(1.42);transform-origin:0 0;pointer-events:none}
-.camp-hero:before {content:"";position:absolute;left:-25px;top:-5px;width:50px;height:12px;background:radial-gradient(ellipse,#080300de,transparent 70%)}
-.camp-hero>div {position:absolute;inset:0;opacity:0;animation:idle-pose 1.12s steps(1) infinite}
-.camp-hero img {position:absolute;max-width:none;image-rendering:pixelated;filter:drop-shadow(0 1px 1px #0a0602aa)}
-.camp-hero b {position:absolute;bottom:0;transform:translateX(-50%);font-size:36px}
-.camp-party .camp-hero {bottom:17%;transform:scale(2)}
-.camp-party .wizard {left:25%}
-.camp-party .taoist {left:75%}
-.camp-party .warrior {bottom:10%;z-index:1;transform:scale(2.52)}
-@keyframes idle-pose {0%{opacity:1}25%,100%{opacity:0}}
-@media(prefers-reduced-motion:reduce) {
- .camp-hero>div {animation:none}
- .camp-hero>div:first-child {opacity:1}
+.camp-actions {width:min(380px,100%); text-align:center; position:relative}
+.camp-actions h1 {
+  margin:0 0 min(1dvh,12px); display:flex; justify-content:center; mix-blend-mode:screen;
+  color:#ffdc95; font:700 44px var(--bronze-title);
 }
-.camp-actions {padding:10px var(--pad) max(16px,env(safe-area-inset-bottom));text-align:center;flex:auto}
-.camp .camp-goal {color:#ead4a4;margin:6px 0 20px;letter-spacing:.08em}
-.camp-actions .survivor-primary {font-size:24px;min-height:64px}
-.camp nav {display:flex;border-top:1px solid #88663469;margin-top:18px;padding-top:8px}
-.camp nav button,.camp .camp-link {border:0;color:#debf89;background:none;padding:0 8px;font-weight:500}
-.camp nav button {flex:1;position:relative}
-.camp nav button+button:before {content:"";position:absolute;left:0;top:30%;height:40%;width:1px;background:#9d74476e}
-.camp button:hover:not(:disabled) {filter:brightness(1.18)}
-.camp header {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid #9c764d69}
-.camp header button {justify-self:start;padding-left:0}
-.camp h2 {font:700 24px/1.25 var(--bronze-title);margin:0;letter-spacing:.12em}
-.camp h3 {font:600 16px/1.5 var(--bronze-title);color:#dfbd7c;margin:18px 0 8px;display:flex;align-items:center;gap:12px}
-.camp h3:after {content:'';height:1px;flex:1;background:linear-gradient(90deg,#96724788,transparent)}
-.camp p,.survivor-pause .camp-saved,.camp-threat {color:#d0ba96;font-size:14px;line-height:1.6}
-.camp-saved,.camp-trait {text-align:center;margin:6px auto}
-.camp-roles {display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.camp-roles button,.camp-starts button,.camp .camp-location,.camp-save {
- border:1px solid #7c623b;background:linear-gradient(#31271c,#201810);box-shadow:inset 0 0 0 3px #150e08;
+.camp-actions h1 img {
+  width:min(92vw,78dvh,760px); aspect-ratio:3; object-fit:contain; display:block; max-width:none;
 }
-.camp-roles button {position:relative;min-height:150px;overflow:hidden;background:radial-gradient(ellipse at 50% 46%,#645337,#1b130d 77%);padding:0}
-.camp-roles strong {position:absolute;inset:auto 0 4px;font-size:17px;letter-spacing:.1em}
-.camp :is(.camp-roles,.camp-starts) button[aria-pressed=true] {border-color:#ffcf6b;color:#ffdb88;box-shadow:inset 0 0 16px #d1933e45,inset 0 0 0 3px #25180c,0 0 0 1px #b88e49}
-.camp-starts {display:grid;gap:7px}
-.camp-starts button,.camp .camp-location,.camp-save {display:flex;text-align:left;align-items:center;gap:12px;padding:8px 12px;min-height:62px;font-size:16px}
-.camp-starts button:disabled {opacity:.68}
-.camp-starts .mir-skill-icon,.camp-starts .mir-skill-fallback {height:40px;width:40px}
-.camp small,.bronze-chapter small {display:block;font:400 13px/1.5 system-ui;color:#d1be98;letter-spacing:0}
-.camp .camp-location {width:100%;padding:6px;gap:9px}
-.camp-location b {margin-left:auto;padding-right:6px;color:#dbb570;font-size:23px}
-.camp .bronze-chapter-thumb {width:28%;height:auto;min-height:64px}
-.camp-save {font-variant-numeric:tabular-nums;padding:6px;gap:9px}
-.camp-save strong {font-size:15px}
-.camp-save small {margin-top:3px}
-.camp-line {display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #785c3447}
-.camp .camp-go {position:sticky;bottom:0;z-index:2;box-shadow:0 10px 20px #130e09}
-.survivor-bronze .bronze-chapter {font-size:17px;letter-spacing:.01em;grid-template-columns:33% minmax(0,1fr);gap:10px}
-.survivor-bronze .bronze-chapter-list {flex:1;grid-auto-rows:minmax(83px,auto)}
-.survivor-bronze .survivor-chapters .survivor-primary {margin-top:4px}
-.camp-threat {margin:10px 0}
-@media(max-height:720px),(max-width:360px) {
- .camp header {margin-bottom:8px;padding-bottom:2px}
- .camp-roles button {min-height:117px}
- .camp-hero {transform:scale(1.16)}
- .camp-party .camp-hero {transform:scale(1.53)}
- .camp-party .warrior {transform:scale(1.9)}
- .camp h3 {margin:10px 0 5px}
- .camp-actions nav {margin-top:6px}
- .camp-actions .survivor-primary {margin-top:8px;min-height:54px}
- .camp-scene {flex-basis:245px}
- .camp-ribbon {display:none}
- .camp .camp-go {position:static}
- .camp .camp-save strong {font-size:13px}
+.camp .camp-goal {
+  display:flex; align-items:center; justify-content:center; gap:12px;
+  margin:0 auto clamp(16px,3dvh,30px); color:#fff1d0; font:600 clamp(14px,2.2dvh,18px)/1.5 var(--bronze-title);
+  letter-spacing:.11em; text-shadow:0 2px 3px #050200;
 }
-@media(max-height:500px) {
- .camp-home {max-width:850px;display:grid;grid-template-columns:48% 52%}
- .camp-scene {height:100dvh;position:sticky;top:0}
- .camp-actions {align-self:center}
- .survivor-bronze .survivor-chapters {padding:5px 20px}
- .survivor-chapters>.bronze-plaque {margin:0 auto 6px}
- .survivor-bronze .survivor-chapters .survivor-primary {min-height:48px;font-size:19px}
+.camp-goal:before,.camp-goal:after {
+  content:""; flex:1; height:7px;
+  background:linear-gradient(90deg,transparent,#e2b971) center/100% 1px no-repeat,
+    linear-gradient(45deg,#f7d588,#b07531) right center/6px 6px no-repeat;
+  clip-path:polygon(0 42%,calc(100% - 6px) 42%,calc(100% - 3px) 0,100% 50%,calc(100% - 3px) 100%,calc(100% - 6px) 58%,0 58%);
 }
-.camp-roles .camp-hero {bottom:46px;transform:scale(1.34)}
-.camp-roles .wizard {left:57%}
-.camp-party .warrior {bottom:14%}
-@media(max-height:720px),(max-width:360px) {
- .camp-roles .camp-hero {bottom:39px;transform:scale(1.08)}
- .camp-party .warrior {bottom:17%;transform:scale(1.72)}
- .camp-party .camp-hero:not(.warrior) {bottom:21%;transform:scale(1.38)}
+.camp-goal:after {transform:scaleX(-1)}
+.survivor-bronze .camp-actions .survivor-primary,.camp .camp-go {
+  position:relative; margin:0; min-height:60px; font:800 24px/1.2 var(--bronze-title);
+  letter-spacing:.18em; padding-left:.45em;
 }
-@media(max-height:740px) {
- .camp-setup {padding: max(4px,env(safe-area-inset-top)) 13px max(6px,env(safe-area-inset-bottom))}
- .camp-setup header {margin-bottom:5px;padding-bottom:0}
- .camp-setup h2 {font-size:20px}
- .camp-setup .camp-roles button {min-height:100px}
- .camp-setup .camp-roles .camp-hero {bottom:33px;transform:scale(.96)}
- .camp-roles strong {font-size:15px;bottom:2px}
- .camp-setup h3 {font-size:14px;margin:4px 0;line-height:19px}
- .camp-trait {font-size:12px!important;margin:4px auto}
- .camp-setup .camp-starts {gap:4px}
- .camp-starts button,.camp .camp-location {padding:4px 8px;min-height:51px;font-size:14px;gap:8px}
- .camp-setup .bronze-chapter-thumb {min-height:48px}
- .camp-setup small {font-size:12px;line-height:16px}
- .camp-setup .survivor-tabs {margin:6px 0 3px}
- .camp-setup .survivor-tabs button {border-width:9px;padding:0;min-height:44px}
- .camp-setup .camp-go {min-height:48px;margin:4px 0 0;font-size:19px}
+:is(.camp-actions,.camp-destination) .survivor-primary:before,
+:is(.camp-actions,.camp-destination) .survivor-primary:after {
+  content:''; width:9px; height:9px; position:absolute; left:7%; top:50%;
+  transform:translateY(-50%) rotate(45deg); border:1px solid #87461f;
+  background:#8a411d; box-shadow:inset 0 0 0 2px #f9ce79;
+}
+:is(.camp-actions,.camp-destination) .survivor-primary:after {left:auto; right:7%}
+.camp-actions nav {display:grid; grid-template-columns:repeat(3,1fr); margin-top:clamp(12px,2.7dvh,36px)}
+.camp nav button,.camp .camp-link,.camp-actions .survivor-secondary {
+  border:0; color:#f6deb4; background:none; padding:0; font-weight:500; box-shadow:none;
+}
+.camp nav button {
+  position:relative; display:grid; justify-items:center; gap:6px; padding:6px 0; font-size:15px;
+  text-shadow:0 2px 3px #000;
+}
+.camp nav button+button:before {content:""; position:absolute; left:0; top:15%; height:70%; width:1px; background:linear-gradient(transparent,#b78745aa,transparent)}
+.camp nav .legend-icon {color:#edc47e; width:26px; height:26px}
+.camp-home>.game-preload {position:absolute; inset:auto 12px max(3px,env(safe-area-inset-bottom)); margin:auto; max-width:376px; padding:4px 8px; font-size:12px; border:0; background:#0d0a07ef}
+.camp-home>.game-preload:has([role=alert]) {bottom:auto; top:env(safe-area-inset-top)}
+.camp-actions .survivor-secondary {margin:4px 0 0; text-decoration:underline; text-underline-offset:5px}
+.camp-home[data-saved=true] nav {margin-top:4px}
+.camp-home[data-saved=true] h1 img {width:min(88vw,62dvh,620px)}
+.camp-save {
+  display:flex; align-items:center; gap:12px; font-variant-numeric:tabular-nums; text-align:left;
+  border-block:1px solid #bc904caa; background:#120e09cc; margin:0 auto 14px; padding:9px 6px;
+}
+.camp-save .bronze-chapter-thumb {width:27%; align-self:stretch; flex-shrink:0}
+.camp-save strong {font-size:16px}
+.camp-save small {margin-top:2px}
+@media(max-aspect-ratio:1/1) {
+  .camp-scene {background-image:linear-gradient(transparent 37%,#09060442 51%,#0a0908 88%),
+    url('./assets/legend/heroes-tall.webp'); background-position:center top; background-repeat:no-repeat; background-size:100% 100%,100% auto}
+  .camp-home {padding-bottom:max(8dvh,env(safe-area-inset-bottom))}
+  .camp-home[data-saved=true] {padding-bottom:max(4dvh,env(safe-area-inset-bottom))}
+}
+@media(max-height:670px) {
+  .camp-home {padding-bottom:max(3dvh,env(safe-area-inset-bottom))}
+  .camp nav button {gap:3px; font-size:14px}
+  .camp-actions nav,.camp .camp-goal {margin-block:6px}
+  .camp-actions .survivor-primary {min-height:52px}
+  .camp-save {margin-bottom:8px; padding:5px 0; gap:8px}
+  .camp-save strong {font-size:14px}
+}
+@media(min-aspect-ratio:1/1) and (max-height:540px) {
+  .camp-home {align-items:end; justify-content:safe center; padding:10px max(4vw,env(safe-area-inset-right))}
+  .camp-scene {background-size:100% 100%,100% 100%,min(60vw,155dvh) auto; background-position:left top; background-repeat:no-repeat;
+    background-image:linear-gradient(transparent min(43dvh,20vw),#0a0908 min(100dvh,40vw)),linear-gradient(90deg,transparent 36%,#0a0908 min(60vw,155dvh)),url('./assets/legend/heroes.webp')}
+  .camp-home .camp-actions {width:min(44vw,390px)}
+  .camp-actions h1 img,.camp-home[data-saved=true] h1 img {width:min(44vw,78dvh)}
+  .camp-actions nav button {display:flex; align-items:center; justify-content:center; gap:4px}
+  .camp nav .legend-icon {width:18px}
+  .camp-home>.game-preload {right:55%}
+}
+
+/* Loadout and reference pages */
+.camp:not(.camp-home),.survivor-bronze .survivor-chapters {
+  max-width:650px; background:var(--bronze-panel);
+  box-shadow:0 0 0 1px #92744485,0 0 80px #000a;
+}
+.camp header {
+  display:grid; grid-template-columns:1fr auto 1fr; align-items:center; margin-bottom:16px;
+  padding-bottom:9px; border-bottom:1px solid #9c764d69;
+}
+.camp header button {justify-self:start; min-width:56px; text-align:left}
+.camp h2 {font:700 26px/1.25 var(--bronze-title); margin:0; letter-spacing:.12em}
+.camp h3 {font:600 17px/1.5 var(--bronze-title); color:#edc988; margin:16px 0 8px; display:flex; align-items:center; gap:12px}
+.camp h3:after {content:''; height:1px; flex:1; background:linear-gradient(90deg,#96724788,transparent)}
+.camp h3:before {content:''; width:6px; height:6px; background:#c89754; transform:rotate(45deg); outline:1px solid #b98548; outline-offset:2px; margin-left:4px}
+.camp p,.survivor-pause .camp-saved,.camp-threat {color:#d9c7ac; font-size:14px; line-height:1.6}
+.camp-saved,.camp-trait {text-align:center; margin:8px auto}
+.camp-roles {display:grid;grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px}
+.camp-roles button,.camp-starts button,.camp .camp-location,.survivor-bronze .bronze-chapter {
+  position:relative; overflow:hidden; border:1px solid #816746; background:#251e16; padding:0;
+}
+.camp-roles button {height:clamp(134px,19dvh,210px)}
+.camp-portrait {
+  position:absolute; inset:0;
+  background:linear-gradient(transparent 38%,#0e0905cf 84%,#100903),url('./assets/legend/heroes.webp') center top/350% auto no-repeat;
+  filter:saturate(.52) brightness(.76);
+}
+.camp-portrait.wizard {background-position:4% top}
+.camp-portrait.taoist {background-position:95% top}
+.camp-roles strong {position:absolute; inset:auto 0 7px; font:700 20px var(--bronze-title); letter-spacing:.1em; text-shadow:0 1px 2px #000}
+.camp :is(.camp-roles,.camp-starts) button[aria-pressed=true],.survivor-bronze .bronze-chapter[aria-pressed=true] {
+  border-color:#ffce71; color:#ffdc97; box-shadow:0 0 0 1px #c58639,0 0 16px #d1933e42;
+}
+.camp-roles [aria-pressed=true] .camp-portrait {filter:none}
+.camp-roles .legend-icon {position:absolute; top:0; right:0; padding:2px; box-sizing:border-box; color:#211608; background:#ffcf80; border-bottom-left-radius:8px}
+.camp-starts {display:grid; gap:8px}
+.camp-starts button,.camp .camp-location {display:flex; text-align:left; align-items:center; gap:12px; padding:8px 12px; min-height:62px; font-size:16px}
+.camp-starts button[aria-pressed=true] {background:linear-gradient(105deg,#50381c,#261c11)}
+.camp-starts button:disabled {opacity:1; background:#191715; color:#c1b298}
+.camp-starts button:disabled .mir-skill-icon {filter:grayscale(.7) brightness(.75)}
+.camp-starts .legend-icon {margin-left:auto; flex:none; width:18px}
+.camp-starts .mir-skill-icon,.camp-starts .mir-skill-fallback {height:44px; width:44px; flex:none}
+.camp small,.bronze-chapter small {display:block; font:400 13px/1.55 system-ui; color:#dac7a6; letter-spacing:0}
+.camp .camp-location {width:100%; min-height:94px; padding:12px 14px; text-shadow:0 2px 4px #000; font:700 21px var(--bronze-title); color:#fff1c7; align-items:end}
+.camp-location small {color:#ffebce; margin-top:2px}
+.camp-location b {margin-left:auto; align-self:center; padding:6px 9px; flex:none; background:#0a0704b8; border:1px solid #b18c57; color:#ffe2aa; font:500 14px system-ui; border-radius:2px}
+.camp-line {display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid #785c345c; font-variant-numeric:tabular-nums}
+.camp-line .mir-skill-icon {display:inline-block; vertical-align:middle; width:30px; height:30px; margin-right:8px}
+.camp .survivor-tabs {margin-top:8px}
+.camp .camp-go {min-height:54px; margin:12px auto 0}
+.camp .survivor-skill-picker {grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px}
+.camp .survivor-skill-picker button {
+  display:grid; justify-items:center; align-content:start; gap:4px; text-align:center;
+  color:#e7d3b4; font-size:13px; line-height:1.4; padding:6px 1px; background:#181511; border-color:#5d4932;
+}
+.camp .survivor-skill-picker button[aria-pressed=true] {color:#ffdf9e; background:#48321d; border-color:#f7c46c}
+.skill-description {background:#d3a9600e; border-left:2px solid #cb944e; padding:10px 14px}
+.skill-description strong {font:700 19px var(--bronze-title); color:#ffdf9e}
+.camp .survivor-growth-book .skill-description p {margin:4px 0}
+.camp .survivor-growth-book li {color:#dbcdb5}
+.camp .survivor-growth-book li b {color:#e1bf84}
+.survivor-bronze .camp-settings .audio-settings {border-color:#8a693d77}
+.camp-settings footer {display:flex; justify-content:space-between; flex-wrap:wrap; margin-top:16px; gap:12px}
+.survivor-bronze .camp-settings .audio-settings fieldset {font:15px/1.5 system-ui; color:#f5e4c2; border-color:#775936; background:#150f09; gap:4px}
+.survivor-bronze .camp-settings .audio-settings label {min-height:44px; font:inherit}
+.survivor-bronze .camp-settings .visual-number-options {display:flex; flex-wrap:wrap; gap:8px 14px; padding:4px 0; border:0; border-top:1px solid #926f424d}
+.survivor-bronze .camp-settings .visual-number-options label {gap:5px}
+.camp-settings legend {color:#efc485; padding-right:8px}
+.camp-settings .audio-settings summary::marker {color:#cc9c5b}
+.camp-settings header {margin-bottom:0; border:0}
+.camp-settings input:is([type=checkbox],[type=radio]) {
+  appearance:none; width:20px; height:20px; border-radius:4px; border:1px solid #957144; margin:0; background:#0d0c0b;
+  cursor:pointer; display:grid; place-items:center; flex:none;
+}
+.camp-settings input[type=radio] {border-radius:50%}
+.camp-settings input:checked {border-color:#f6c773}
+.camp-settings input:checked:after {content:""; width:10px; height:10px; border-radius:50%; background:#ffd486}
+.camp-settings input[type=checkbox]:checked:after {width:5px; height:10px; background:none; border:solid #ffda8b; border-width:0 2px 2px 0; border-radius:0; transform:translateY(-1px) rotate(45deg)}
+@media(forced-colors:active) {
+  .camp-settings input:is([type=checkbox],[type=radio]) {appearance:auto}
+  .camp-settings input:checked:after {display:none}
+}
+.camp .survivor-skill-picker .mir-skill-icon {width:36px; height:36px; flex-basis:36px}
+.camp .survivor-growth-book p {font-size:15px; margin:12px 0}
+.camp .audio-settings summary {font-size:17px; padding:18px 6px; color:#ffe1a5}
+.camp .audio-settings label {min-height:40px; align-items:center; cursor:pointer}
+.camp input {accent-color:#f3be74}
+.camp-settings a {display:inline-block; padding:10px 0}
+@media(min-width:720px), (min-width:620px) and (max-height:540px) {
+  .camp.camp-setup {
+    max-width:1030px; display:grid; grid-template-columns:1.12fr 1fr; gap:0 clamp(20px,4vw,54px);
+    align-content:safe center; height:fit-content; max-height:100%; padding-block:clamp(14px,4dvh,42px);
+  }
+  .camp-setup header {grid-column:1/-1; margin-bottom:26px; padding-bottom:16px}
+  .camp-setup h2 {font-size:32px}
+  .camp-setup .camp-roles button {height:clamp(160px,29dvh,265px)}
+  .camp-destination {display:flex; flex-direction:column}
+  .camp-destination h3:first-child {margin-top:0}
+  .camp .camp-location {min-height:clamp(145px,23dvh,210px)}
+  .camp .camp-go {margin-top:auto}
+  .camp-kit,.camp-destination {min-width:0}
+  .camp .survivor-skill-picker {grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(max-height:760px),(max-width:360px) {
+  .camp-setup {padding:6px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  .camp-setup header {margin-bottom:8px; padding-bottom:2px}
+  .camp-setup h2 {font-size:21px}
+  .camp-setup .camp-roles button {height:clamp(98px,17dvh,132px)}
+  .camp-portrait {background-position-y:0,10%}
+  .camp-roles strong {font-size:17px; bottom:4px}
+  .camp-setup h3 {font-size:15px; margin:6px 0; line-height:20px}
+  .camp-trait {margin:4px auto}
+  .camp-setup .camp-starts {gap:5px}
+  .camp-starts button {padding:4px 8px; min-height:51px; font-size:15px; gap:8px}
+  .camp-setup .camp-location {min-height:70px; padding:7px 10px; font-size:18px}
+  .camp-setup .survivor-tabs {margin:5px 0}
+  .camp-setup small {font-size:12px; line-height:17px}
+  .camp-setup .camp-go {min-height:48px; margin-top:6px; font-size:20px}
+}
+@media(min-width:620px) and (max-height:540px) {
+  .camp.camp-setup {padding-block:4px}
+  .camp-setup .camp-roles button {height:96px}
+  .camp-setup .camp-portrait {background-size:100% 100%,300% auto}
+  .camp-setup .camp-portrait {background-position-y:0,18%}
+  .camp-setup .camp-go {margin-top:auto}
+}
+
+@media(max-height:600px) and (max-width:619px) {
+  .camp-setup h3 {margin:3px 0; line-height:18px}
+  .camp-setup .camp-starts button {min-height:46px; padding-block:2px}
+  .camp-setup .camp-location {min-height:60px}
+  .camp-setup .camp-roles button {height:91px}
+  .camp-setup .camp-trait {margin:3px 0; font-size:13px}
+  .survivor-bronze[data-text-size=large] .camp-setup .camp-location small {display:none}
+  .survivor-bronze[data-text-size=large] .camp-setup .camp-go {position:sticky; bottom:0; z-index:1}
+  .survivor-bronze[data-text-size=large] .camp-setup .camp-starts small {font-size:15px}
+  .survivor-bronze[data-text-size=large] .camp-setup .camp-trait {font-size:15px}
+  .survivor-bronze[data-text-size=large] .camp-setup .camp-location {min-height:49px}
+  .camp-home[data-saved=true] .camp-scene {background-image:linear-gradient(transparent 21%,#09060488 40%,#0a0908 85%),url('./assets/legend/heroes-tall.webp')}
+}
+@media(min-width:720px) {
+  .survivor-bronze[data-phase=lobby]:has(.camp-setup,.survivor-chapters) {
+    background:radial-gradient(ellipse,#120d07b5,#0d0908ea),url('./assets/legend/heroes.webp') center 20%/cover;
+  }
+}
+@media(min-width:720px) and (min-height:541px) and (max-height:760px) {
+  .camp-setup .camp-roles button {height:clamp(149px,26dvh,198px)}
+  .camp-setup .camp-location {min-height:clamp(114px,22dvh,168px)}
+  .camp-setup .camp-go {margin-top:auto}
+  .camp.camp-setup {padding:22px}
+}
+
+/* Each landscape is a 5:2 region. Keep that ratio even on narrow tiles. */
+.bronze-chapter-thumb {display:block; position:relative; overflow:hidden; container-type:size; background:#241d16}
+.bronze-chapter-thumb>span {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:max(100%,250cqh);
+  aspect-ratio:5/2; background-image:url('./assets/legend/chapters.webp'); background-size:200% 500%;
+}
+:is(.camp-location,.bronze-chapter) .bronze-chapter-thumb {position:absolute; inset:0}
+:is(.camp-location,.bronze-chapter) .bronze-chapter-thumb:after {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(transparent 20%,#100904cf 86%,#100904eb),linear-gradient(90deg,#0f090655,transparent 75%);
+}
+.camp-location>:not(.bronze-chapter-thumb),.chapter-copy {position:relative}
+.survivor-bronze .survivor-chapters {
+  display:flex; flex-direction:column; gap:10px; max-width:920px;
+  inset:0; height:100%; max-height:min(100%,910px); padding:max(10px,env(safe-area-inset-top)) clamp(12px,3vw,32px) max(12px,env(safe-area-inset-bottom));
+}
+.survivor-chapters .bronze-plaque {margin:0 auto; flex:none}
+.bronze-chapter-list {
+  flex:1; min-height:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;
+  grid-auto-rows:minmax(100px,1fr); overflow:auto; overscroll-behavior:contain; padding:3px; scrollbar-width:thin;
+}
+.survivor-bronze .bronze-chapter {
+  text-shadow:0 1px 2px #000; font:700 19px var(--bronze-title); text-align:left;
+  padding:9px 12px; color:#fff2d0; display:flex; align-items:end;
+}
+.bronze-chapter .chapter-copy small {color:#f6dfc0; margin-top:2px}
+.chapter-number,.chapter-badge {position:absolute; top:0; padding:4px 8px; font:600 13px/1.35 system-ui; color:#ffdf9c}
+.chapter-number {left:0; background:#130b05b5; font-variant-numeric:tabular-nums}
+.chapter-badge {right:0; background:#862d19; color:#fff3ce}
+.bronze-chapter[aria-pressed=true] .chapter-number {background:#ffd887; color:#22130a; text-shadow:none}
+.bronze-chapter[aria-pressed=true]:after {content:''; position:absolute; inset:3px; border:1px solid #ffdb9166}
+.survivor-bronze .camp-threat {margin:0; text-align:center; font-size:14px}
+.camp-threat strong {color:#ffd88f}
+.survivor-bronze .survivor-chapters .survivor-primary {margin:0 auto; width:min(100%,380px); flex:none; min-height:52px}
+.survivor-chapters .bronze-return {margin:-8px auto -6px; flex:none}
+@media(min-width:800px) {
+  .bronze-chapter-list {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .bronze-chapter:first-child,.bronze-chapter:last-child {grid-column:span 2}
+}
+@media(max-height:650px) {
+  .survivor-bronze .survivor-chapters {gap:6px; padding-block:5px}
+  .survivor-chapters .bronze-plaque {min-height:44px; font-size:22px}
+  .bronze-chapter-list {grid-auto-rows:minmax(88px,1fr)}
+  .survivor-bronze .survivor-chapters .survivor-primary {min-height:44px}
+  .survivor-chapters .bronze-return {display:none}
+}
+.survivor-bronze .mir-skill-icon {
+  background-image:url('./assets/legend/skills.webp'); background-size:600% 600%;
+  image-rendering:auto; box-sizing:border-box; border-radius:4px;
+}
+.survivor-bronze .bronze-potion .mir-skill-icon {width:34px; height:34px}
+.survivor-bronze[data-text-size=large] .camp :is(p,small,.camp-line,button:not(.survivor-primary)) {font-size:17px; line-height:1.5}
+.survivor-bronze[data-text-size=large] .camp-goal {letter-spacing:0}
+.survivor-bronze[data-text-size=large] .camp .survivor-skill-picker {grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}
+@media(max-width:360px) {
+  .camp .survivor-skill-picker {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .camp-location b {padding:5px}
+}
+@media(hover:hover) {
+  .survivor-bronze button:hover:not(:disabled) {filter:brightness(1.18); border-color:#f1bd71}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .survivor-bronze button,.camp-portrait {transition:filter .16s ease,border-color .16s ease}
+  .camp-actions,.camp:not(.camp-home),.survivor-bronze .survivor-panel {animation:camp-arrive .18s ease-out}
+  @keyframes camp-arrive {from {opacity:0; translate:0 4px}}
 }
 @media(min-width:630px) and (max-height:500px) {
- .camp-setup {max-width:900px;display:grid;grid-template-columns:1fr 1fr;gap:0 20px;align-content:center}
- .camp-setup header {grid-column:1/-1}
- .camp-destination {align-self:center}
- .camp-kit,.camp-destination {min-width:0}
- .camp-setup .camp-destination h3 {margin-top:0}
- .survivor-bronze .survivor-result {max-width:760px;display:grid;grid-template-columns:1.15fr 1fr;gap:0 20px}
- .survivor-result>:not(.survivor-result-summary,.survivor-result-actions,.game-popup-close) {grid-column:1/-1}
- .survivor-result>.game-popup-close {grid-area:1/2;justify-self:end;align-self:start}
- .survivor-result-summary {grid-area:1/1}
- .survivor-result-actions {grid-area:1/2;align-self:center;padding-top:44px}
- .survivor-result .survivor-result-summary .bronze-plaque {max-width:260px}
-}
-@media(max-height:350px) {
- .camp-setup {align-content:start}
+  .survivor-bronze .survivor-result {max-width:760px; display:grid; grid-template-columns:1.15fr 1fr; gap:0 20px}
+  .survivor-result>:not(.survivor-result-summary,.survivor-result-actions,.game-popup-close) {grid-column:1/-1}
+  .survivor-result>.game-popup-close {grid-area:1/2; justify-self:end; align-self:start}
+  .survivor-result-summary {grid-area:1/1}
+  .survivor-result-actions {grid-area:1/2; align-self:center; padding-top:44px}
+  .survivor-result .survivor-result-summary .bronze-plaque {max-width:260px}
 }

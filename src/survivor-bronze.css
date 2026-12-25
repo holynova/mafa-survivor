@@ -1,5 +1,5 @@
 .survivor-bronze {
-  --camp-backdrop:url('./assets/bronze/chapter-background.webp');
+  --bronze-panel:radial-gradient(ellipse at 50% 0,#432d1b66,transparent 55%),linear-gradient(#191612,#0f0e0d);
   --bronze-ink:#f8e7bc;
   --bronze-muted:#d1bb8d;
   --bronze-line:#8b7047;
@@ -9,16 +9,16 @@
   --bronze-orb:88px;
   --survivor-hud-height:112px;
   color:var(--bronze-ink);
-  font:15px/1.5 var(--bronze-title);
+  font:15px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
 }
 .survivor-bronze ::selection { color:#1b1209; background:#e4c17c; }
 .survivor-bronze :focus-visible { outline:2px solid #ffe198; outline-offset:2px; }
 .survivor-bronze :is(button,summary) { -webkit-tap-highlight-color:transparent; }
 .survivor-bronze button {
-  border:10px solid transparent;
-  border-image:url('./assets/bronze/button-dark.webp') 14 fill / 10px stretch;
-  border-radius:0;
-  background:none;
+  border:1px solid #80623b;
+  background:linear-gradient(#392d20,#241c15);
+  box-shadow:inset 0 1px #ffde9a20,0 2px 5px #0003;
+  border-radius:3px;
   color:var(--bronze-ink);
   padding:0 8px;
   font-weight:600;
@@ -36,12 +36,10 @@
   max-height:calc(100% - max(24px,env(safe-area-inset-top) + env(safe-area-inset-bottom)));
   margin:auto;
   overflow:auto;
-  border:12px solid transparent;
-  border-image:url('./assets/bronze/panel-frame.webp') 15 / 15px stretch;
-  border-radius:0;
-  background:url('./assets/bronze/panel-surface.webp') repeat padding-box,var(--bronze-dark);
-  background-clip:padding-box;
-  box-shadow:inset 0 0 38px #0007,0 8px 28px #0504018c;
+  border:1px solid #b18c53;
+  border-radius:4px;
+  background:var(--bronze-panel);
+  box-shadow:inset 0 0 0 4px #120f0c,inset 0 0 0 5px #92652c60,0 16px 64px #000a;
   z-index:6;
 }
 .survivor-bronze .survivor-panel :is(h1,h2) {
@@ -57,9 +55,12 @@
 .survivor-bronze .survivor-panel p { color:var(--bronze-muted); }
 .survivor-bronze .survivor-primary,
 .survivor-bronze .survivor-tabs button[aria-pressed=true] {
-  border:12px solid transparent;
-  border-image:url('./assets/bronze/button-gold.webp') 17 fill / 12px stretch;
-  background:none;
+  border:1px solid #ffdf93;
+  background:linear-gradient(105deg,#ab652b33,transparent 40%,#fff3bc44 51%,transparent 66%,#ab652b33),
+             linear-gradient(#ffe2a1,#eec06f 47%,#e4ad5a 51%,#c98a42);
+  box-shadow:inset 0 0 0 2px #77401c,inset 0 0 0 3px #ffe294,inset 0 2px 10px #fff6c4,0 3px 12px #05030180;
+  text-shadow:0 1px #fff0ad88;
+  font-family:var(--bronze-title);
   color:#1d130a;
   font-weight:800;
 }
@@ -77,7 +78,7 @@
   display:block;
   margin:3px auto 0;
   border:0;
-  background:none;
+  background:none; box-shadow:none;
   color:var(--bronze-muted);
   font-size:14px;
   text-decoration:underline;
@@ -91,56 +92,8 @@
   width:min(100%,242px);
   padding:8px 24px;
   box-sizing:border-box;
-  background:url('./assets/bronze/title-plaque.webp') center/100% 100% no-repeat;
 }
 .survivor-bronze[data-phase=lobby] { pointer-events:auto; }
-.survivor-bronze .survivor-chapters {
-  inset:0;
-  height:100%;
-  max-height:none;
-  max-width:460px;
-  padding:0;
-  border:0;
-  border-left:1px solid #6a5737;
-  border-right:1px solid #6a5737;
-  background:#21190e;
-}
-.survivor-bronze .bronze-chapter {
-  display:grid;
-  grid-template-columns:46px minmax(0,1fr) auto;
-  gap:12px;
-  align-items:center;
-  width:100%;
-  box-sizing:border-box;
-  min-height:59px;
-  padding:0 10px;
-  text-align:left;
-  cursor:pointer;
-  border:9px solid transparent;
-  border-image:url('./assets/bronze/entry-frame.webp') 11 / 9px stretch;
-  background:url('./assets/bronze/panel-surface.webp') repeat padding-box,var(--bronze-dark);
-  background-clip:padding-box;
-  color:var(--bronze-ink);
-  font-size:21px;
-  font-weight:700;
-  letter-spacing:.06em;
-}
-.survivor-bronze .bronze-chapter { grid-template-columns:40% minmax(0,1fr) auto; padding:0; min-height:67px; }
-.bronze-chapter > span { padding:4px 6px 4px 0; overflow-wrap:anywhere; }
-.bronze-chapter-thumb { align-self:stretch; width:100%; height:100%; min-height:40px; object-fit:cover; }
-.survivor-bronze .survivor-chapters {
-  display:flex;
-  flex-direction:column;
-  align-items:stretch;
-  padding:max(20px,env(safe-area-inset-top) + 12px) 22px max(14px,env(safe-area-inset-bottom));
-  background:linear-gradient(#12110870,#1e170dd1 93%),var(--camp-backdrop) center/cover;
-}
-.survivor-chapters > .bronze-plaque { margin:32px auto 18px; flex:none; }
-.bronze-chapter-list { min-height:0; overflow:auto; display:grid; align-content:start; gap:7px; overscroll-behavior:contain; padding:4px 3px 8px; }
-.survivor-bronze .bronze-chapter { min-height:83px; gap:13px; }
-.survivor-bronze .bronze-chapter[aria-pressed=true] { border-image-source:url('./assets/bronze/button-gold.webp'); box-shadow:0 0 10px #d5a24c65; }
-.survivor-bronze .survivor-chapters .survivor-primary { flex:none; align-self:center; width:82%; min-height:65px; font-size:27px; }
-.survivor-chapters .bronze-return { flex:none; }
 .survivor-bronze .bronze-hud-top {
   position:absolute;
   inset:max(20px,env(safe-area-inset-top) + 6px) max(12px,env(safe-area-inset-right)) auto max(12px,env(safe-area-inset-left));
@@ -155,7 +108,6 @@
   min-width:113px;
   height:37px;
   padding:0 9px;
-  background:url('./assets/bronze/clock-plaque.webp') center/100% 100%;
   color:#fff0c6;
   font-size:20px;
   font-variant-numeric:tabular-nums;
@@ -168,7 +120,6 @@
   min-height:44px;
   border:0;
   padding:0;
-  background:url('./assets/bronze/pause.webp') center/40px 44px no-repeat;
 }
 .survivor-bronze[data-building=true] .bronze-hud-top,
 .survivor-bronze[data-phase=upgrade] .bronze-hud-top { visibility:hidden; }
@@ -196,9 +147,8 @@
   position:relative;
   width:var(--bronze-orb);
   height:var(--bronze-orb);
-  background:url('./assets/bronze/health-orb-empty.webp') center/100% 100% no-repeat;
 }
-.mir-orb-fill { position:absolute; inset:0; background:url('./assets/bronze/health-orb.webp') center/100% 100% no-repeat; }
+.mir-orb-fill { position:absolute; inset:0; border-radius:50%; background:radial-gradient(circle at 50% 78%,#ff7645,#d71817 42%,#60050b 78%); }
 .survivor-bronze .mir-vital > span {
   inset:auto 0 15% 0;
   width:100%;
@@ -270,7 +220,6 @@
 .survivor-bronze .boss-health {
   box-sizing:border-box;
   padding:7px 11px 8px;
-  background:url('./assets/bronze/boss-frame.webp') center/100% 100% no-repeat,#25170c;
   border:0;
   box-shadow:0 2px 6px #0008;
 }
@@ -292,8 +241,7 @@
 .survivor-bronze .survivor-touch-field.is-fixed .survivor-stick { bottom:calc(var(--survivor-hud-height) + var(--bronze-bottom) + 16px); }
 .survivor-bronze :is(.survivor-upgrade,.survivor-skill-panel,.survivor-pause):not(.survivor-result) {
   margin-block:auto;
-  transform:translateY(-25px);
-  max-height:calc(100% - var(--survivor-hud-height) - var(--bronze-bottom) - 47px);
+  max-height:calc(100% - max(26px,env(safe-area-inset-top) + env(safe-area-inset-bottom)));
 }
 .survivor-bronze :is(.survivor-upgrade,.survivor-pause) h2 {
   margin:0 0 15px;
@@ -309,8 +257,8 @@
   min-height:86px;
   padding:9px!important;
   border:1px solid #81683f;
-  background:#593f241c;
-  box-shadow:inset 0 0 0 2px #130f09;
+  background:linear-gradient(110deg,#46321d88,#221b13);
+  box-shadow:inset 0 0 0 2px #130f09,0 4px 12px #0003;
   letter-spacing:0;
 }
 .survivor-bronze .survivor-choice .mir-skill-icon,
@@ -321,7 +269,7 @@
   box-sizing:border-box;
   padding:3px;
   border:1px solid #b0925e;
-  background:#241b12;
+  background-color:#241b12;
 }
 .survivor-bronze .survivor-choice .mir-passive-icon { display:grid; place-items:center; font-size:27px; }
 .bronze-choice-copy { min-width:0; overflow-wrap:anywhere; }
@@ -354,8 +302,9 @@
 .survivor-bronze :is(.bronze-more-settings,.bronze-end-run) { margin-top:8px; }
 .survivor-bronze .bronze-end-run > summary {
   text-align:center;
-  border:10px solid transparent;
-  border-image:url('./assets/bronze/button-dark.webp') 14 fill / 10px stretch;
+  border:1px solid #80623b;
+  background:linear-gradient(#392d20,#241c15);
+  box-shadow:inset 0 1px #ffde9a20,0 2px 5px #0003;
   padding:2px 8px;
   min-height:49px;
   list-style:none;
@@ -401,10 +350,9 @@
 .survivor-bronze .survivor-result .bronze-plaque {
   width:100%;
   height:90px;
-  padding:18px 12px 0;
+  padding:0; position:relative; overflow:hidden;
   font-size:33px;
-  margin:-8px auto 12px;
-  background-image:url('./assets/bronze/result-plaque.webp');
+  margin:0 auto 12px;
 }
 .bronze-result-time {
   display:flex;
@@ -425,8 +373,6 @@
 @media (max-width:389px) {
   .survivor-bronze { --bronze-orb:76px; --bronze-bottom:max(15px,env(safe-area-inset-bottom)); }
   .survivor-bronze .survivor-panel { padding-inline:11px; }
-  .survivor-bronze .survivor-chapters { padding-inline:0; }
-  .survivor-bronze .survivor-chapters { padding-inline:15px; }
   .survivor-bronze .mir-survival-hud:is([data-skills="5"],[data-skills="6"]) {
     grid-template-rows:54px 44px 20px;
     height:calc(var(--survivor-hud-height) + 14px);
@@ -438,8 +384,6 @@
   .survivor-bronze:has(.mir-survival-hud:is([data-skills="5"],[data-skills="6"])) .survivor-controls { transform:translateY(-14px); }
 }
 @media (max-height:640px) {
-  .survivor-chapters > .bronze-plaque { margin-top:9px; }
-  .survivor-bronze .survivor-chapters .bronze-chapter { min-height:66px; }
   .survivor-bronze :is(.survivor-upgrade,.survivor-skill-panel,.survivor-pause):not(.survivor-result) {
     transform:none;
     max-height:calc(100% - 32px);
@@ -458,12 +402,6 @@
   .survivor-bronze .survivor-upgrade .survivor-choice :is(.mir-skill-icon,.mir-skill-fallback,.mir-passive-icon) { width:42px; height:42px; }
 }
 
-/* Keep the cut bronze edge against the panel itself at every dialog size. */
-.survivor-bronze .survivor-panel:not(.survivor-chapters) {
-  background-clip:border-box;
-  clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),
-    calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px);
-}
 .bronze-toggle > span:first-child,
 .bronze-result-ledger dt { display:flex; align-items:center; gap:9px; }
 .bronze-toggle > span:first-child::before,
@@ -472,17 +410,9 @@
 }
 .bronze-toggle[data-icon=sound] > span:first-child::before {background-image:url('./assets/bronze/icon-sound.webp');}
 .bronze-toggle[data-icon=numbers] > span:first-child::before {background-image:url('./assets/bronze/icon-numbers.webp');}
-.bronze-result-ledger > div:first-child dt::before {background-image:url('./assets/bronze/icon-gold.webp');}
-.bronze-result-ledger > div:nth-child(2) dt::before {background-image:url('./assets/bronze/icon-damage.webp');}
-.survivor-bronze .bronze-chapter-list { max-height:calc(5 * 83px + 4 * 7px + 11px); }
-.survivor-bronze .survivor-chapters .survivor-primary { margin-top:28px; }
+.bronze-result-ledger dt::before {background-image:url('./assets/legend/charms.webp'); background-size:400% 300%; background-position:66.6667% 100%; mix-blend-mode:screen}
+.bronze-result-ledger > div:nth-child(2) dt::before {background-position:100% 100%}
 .survivor-bronze .mir-survival-hud[data-skills="6"] .mir-skill-dock { gap:2px; }
-.survivor-bronze .survivor-choices .survivor-choice {
-  border:7px solid transparent;
-  border-image:url('./assets/bronze/entry-frame.webp') 10 / 7px stretch;
-  box-shadow:none;
-  padding:5px 7px!important;
-}
 .survivor-bronze .survivor-upgrade .bronze-reroll { min-height:51px; margin-top:18px; }
 .survivor-bronze .survivor-result .bronze-result-section {
   display:flex; align-items:center; justify-content:center; gap:10px;
@@ -492,8 +422,6 @@
 }
 @media (min-height:700px) {
   .survivor-bronze .survivor-upgrade {
-    min-height:min(63dvh,540px);
-    transform:translateY(-37px);
     padding-top:23px;
   }
   .survivor-bronze .survivor-upgrade .survivor-choices {gap:14px;}
@@ -502,26 +430,19 @@
 @media (max-width:389px) {
   .survivor-bronze .mir-survival-hud[data-skills="6"] .mir-skill-dock { gap:5px; }
 }
-@media (max-height:640px) {
-  .survivor-bronze .bronze-chapter-list { max-height:calc(5 * 66px + 4 * 7px + 11px); }
-  .survivor-bronze .survivor-chapters .survivor-primary { margin-top:12px; }
-}
 
-.survivor-bronze:is([data-phase=won],[data-phase=dead],[data-phase=paused][data-building=false])::before {
+
+.survivor-bronze:not([data-phase=lobby]):has(.survivor-panel)::before {
   content:"";
   position:absolute;
   inset:0;
   z-index:1;
-  background:#06040242;
+  background:#080706a8; backdrop-filter:blur(3px);
 }
 .bronze-gear-compare[data-compare=true] { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); }
 .bronze-gear-arrow { align-self:center; font-size:22px; color:#edc17d; }
 .bronze-gear-readout[data-after=true] p { color:#c9d89d; }
-@media (min-height:760px) {
-  .survivor-bronze .bronze-chapter { min-height:92px; }
-  .survivor-bronze .bronze-chapter-list { max-height:calc(5 * 92px + 4 * 7px + 11px); }
-  .survivor-bronze .survivor-chapters .survivor-primary { margin-top:56px; }
-}
+
 
 /* The original-art-free verification build keeps the same controls and layout. */
 .survivor-bronze[data-graybox=true] :is(button,.bronze-lobby-entry,.survivor-panel) {
@@ -535,7 +456,6 @@
 .survivor-bronze[data-graybox=true] .mir-orb-fill { border-radius:50%; }
 .survivor-bronze[data-graybox=true] .mir-vital {background-color:#331b17;}
 .survivor-bronze[data-graybox=true] .mir-orb-fill {background-color:#a43932;}
-.survivor-bronze[data-graybox=true] .bronze-pause-button::after { content:"暂停"; }
 
 .survivor-bronze .survivor-challenge h2 {
   margin:0 0 12px;
@@ -588,4 +508,105 @@
 @media(min-width:530px) and (max-height:500px) {
  .survivor-bronze .survivor-guide:not(.is-inline) {right:auto;top:56px;width:calc(50% - 58px);flex-wrap:wrap;gap:4px}
  .survivor-guide:not(.is-inline) p {min-width:148px}
+}
+
+/* The same chapter illustration carries through to the pause and result panels. */
+.pause-run,.survivor-result .bronze-plaque {
+  position:relative; display:grid; place-items:center; overflow:hidden;
+  min-height:60px; margin:0; border-block:1px solid #856638;
+}
+:is(.pause-run,.survivor-result .bronze-plaque) .bronze-chapter-thumb {position:absolute; inset:0; filter:brightness(.48)}
+:is(.pause-run,.survivor-result .bronze-plaque)>:last-child {position:relative; color:#ffefce; text-shadow:0 2px 4px #100804; font-variant-numeric:tabular-nums}
+.survivor-bronze .survivor-panel .bronze-plaque {padding-inline:0}
+.survivor-bronze .pause-run {margin-top:-8px}
+.survivor-bronze .survivor-pause h2 {border:0}
+.survivor-bronze .survivor-panel .camp-saved {font-size:13px}
+.survivor-bronze .survivor-pause .bronze-quick-settings {margin-top:12px}
+.survivor-bronze .survivor-exit summary {font-size:14px; color:#e9b59c}
+.survivor-bronze .bronze-paper-doll {
+  background:radial-gradient(ellipse at center,#64472c90 0%,transparent 70%),
+             radial-gradient(ellipse 34% 7% at center 84%,#eac57755,transparent);
+  border-block:1px solid #8d703f66;
+}
+.survivor-bronze .bronze-empty-slot {font-size:13px; color:#d7c2a0}
+.survivor-bronze .survivor-choice .mir-passive-icon {
+  border-color:#80b5a1; border-radius:4px; background-image:url('./assets/legend/charms.webp'); background-size:400% 300%;
+}
+.survivor-bronze .survivor-choice[data-kind=charm] {background:linear-gradient(110deg,#203c3490,#141a17); border-color:#648a74}
+.survivor-bronze .survivor-choice[data-kind=charm] strong {color:#c3edcc}
+.survivor-bronze .survivor-choice[data-kind=evolution] {background:linear-gradient(110deg,#63211a,#26160f); border-color:#edb14d}
+.survivor-bronze .survivor-choice .survivor-recipe {font:500 13px/1.4 system-ui}
+.survivor-bronze .bronze-choice-copy>span {color:#f0dfbf; font-weight:400}
+.survivor-bronze .survivor-guide {
+  background:linear-gradient(105deg,#1b160ff5,#130e09e6); border:1px solid #aa8453; border-radius:4px;
+}
+.survivor-bronze .survivor-guide .skip-guide {box-shadow:none; text-decoration:underline; text-underline-offset:4px}
+.survivor-bronze .survivor-guide p {color:#f9e9c8; font-weight:400}
+.survivor-bronze :is(.bronze-hud-top,.mir-survival-hud)[aria-hidden=true] {visibility:hidden}
+.survivor-bronze .bronze-hud-top .bronze-clock {
+  background:linear-gradient(90deg,transparent,#0e0a06e8 18% 82%,transparent);
+  border-image:linear-gradient(90deg,transparent,#d9aa5e,transparent) 1;
+  border-block:1px solid; padding:0 22px; font-size:22px;
+}
+.survivor-bronze .bronze-hud-top .bronze-battle-location {border-left:2px solid #fad593; padding:4px 9px; background:linear-gradient(90deg,#120c08c9,transparent)}
+.survivor-bronze .bronze-battle-location strong {font-family:var(--bronze-title); letter-spacing:.04em}
+.survivor-bronze .bronze-pause-button,#root .survivor-bronze button.game-popup-close {
+  border:1px solid #a68553; border-radius:50%; background:#17130ee6; box-shadow:inset 0 0 0 3px #21170c,inset 0 0 0 4px #98774a66;
+}
+.survivor-bronze .bronze-pause-button:after {content:""; display:block; margin:auto; width:6px; height:16px; border-inline:4px solid #ffe1a0}
+#root .survivor-bronze .game-popup-close>* {display:none}
+#root .survivor-bronze .game-popup-close:before,#root .survivor-bronze .game-popup-close:after {
+  content:''; position:absolute; width:18px; height:2px; background:#ffe2a8; transform:rotate(45deg);
+}
+#root .survivor-bronze .game-popup-close:after {transform:rotate(-45deg)}
+.survivor-bronze .mir-vital {
+  border-radius:50%; background:#220c0b; box-sizing:border-box; border:3px solid #25110c;
+  box-shadow:0 0 0 1px #f2cf81,0 0 0 3px #563616,0 0 0 4px #261705,0 4px 9px #000;
+}
+.survivor-bronze .mir-vital:after {
+  content:''; position:absolute; inset:0; border-radius:50%;
+  background:radial-gradient(ellipse 27% 12% at 40% 14%,#ffe5beaa,transparent),
+    radial-gradient(ellipse at center,#2b00004a 20%,transparent 46%,#26040588 67%,#ffb89188 70%);
+  box-shadow:inset 2px 2px 4px #ffbe8e80,inset -2px -3px 5px #230404;
+}
+.survivor-bronze .mir-vital>span {bottom:39%; z-index:1; font:700 14px/1 system-ui; color:white; text-shadow:0 1px 3px #180202,0 0 4px #000}
+.survivor-bronze .mir-skill-dock {padding-left:8px; box-sizing:border-box}
+.survivor-bronze .mir-skill-slot {padding:2px; border-color:#d2ac68; border-radius:5px}
+.survivor-bronze .mir-skill-slot.is-evolved {box-shadow:0 0 7px #ff942f,inset 0 0 0 2px #c17b32}
+.survivor-bronze .mir-experience {font:600 13px/1 system-ui; border-color:#967440; background:#100d09ed; border-radius:3px}
+.survivor-bronze .mir-experience progress {height:9px; padding:1px; border-color:#76542e}
+.survivor-bronze .boss-health {background:#1c120df0; border:1px solid #ad7742; border-radius:4px}
+@media(max-width:375px),(max-height:500px) {
+  .survivor-bronze .mir-vital>span {font-size:12px}
+  .survivor-bronze .bronze-hud-top .bronze-clock {padding-inline:10px}
+  .survivor-bronze .survivor-choices {gap:7px}
+  .survivor-bronze .survivor-choice .bronze-choice-copy strong {font-size:17px}
+}
+@media(min-width:740px) and (max-height:500px) {
+  .survivor-bronze .survivor-pause {display:grid; max-width:720px; grid-template-columns:1fr 1fr; column-gap:20px}
+  .survivor-pause>:is(h2,.survivor-more,.survivor-exit,.pause-run,p) {grid-column:1/-1}
+  .survivor-pause>.game-popup-close {grid-area:1/2; justify-self:end}
+  .survivor-pause>h2 {grid-row:1}
+  .survivor-pause>.bronze-quick-settings {grid-area:3/2/6/3; min-width:0}
+  .survivor-pause>.camp-saved {grid-column:1}
+  .survivor-pause .pause-run {min-height:44px}
+  .survivor-bronze .survivor-pause :is(.survivor-primary,.survivor-secondary) {min-height:44px; margin-block:5px}
+}
+/* Keep the pause control accessible if persistent storage fails mid-fight. */
+.survivor-bronze[data-phase=battle] .survivor-error {
+  top:auto; bottom:calc(var(--survivor-hud-height) + var(--bronze-bottom) + 12px);
+  right:max(104px,env(safe-area-inset-right)); pointer-events:none; font-size:13px;
+}
+/* Put the lesson and all three choices above the reroll on short screens. */
+@media(max-height:650px) {
+  .survivor-bronze .survivor-upgrade {padding:9px 12px}
+  .survivor-bronze .survivor-upgrade h2 {min-height:40px; margin:0; padding-bottom:3px; display:grid; place-items:center}
+  .survivor-bronze .survivor-guide.is-inline {padding:3px 7px; gap:6px; margin:6px 0}
+  .survivor-bronze .survivor-upgrade .survivor-choices {gap:6px; margin:6px 0}
+  .survivor-bronze .survivor-upgrade .survivor-choice {padding:5px 7px!important; min-height:76px; gap:8px}
+  .survivor-bronze .survivor-upgrade .bronze-reroll {margin:6px auto 0; min-height:44px}
+}
+@media(min-width:600px) and (max-height:500px) {
+  .survivor-bronze .survivor-guide.is-inline>div {flex-direction:row; align-items:center; gap:12px}
+  .survivor-bronze .survivor-guide.is-inline {padding-inline:12px}
 }
