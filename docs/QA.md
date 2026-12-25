@@ -1,3 +1,10 @@
+# v1.2.1 人物碰撞 · 2026-12-25
+
+- pnpm test 共 133 个文件、1,371 项通过，含 12 项碰撞回归。pnpm run assets:check 和 pnpm run build 通过，主包仍有体积警告。
+- Chrome 隔离会话在 390×844 比奇战场停用双方攻击，放置静止半兽人。按住 D，战士前进 46 像素后与怪物保持 24 像素间距，生命 185 → 184，来源为 orc:contact。转按 S 后拉开至 108 像素以上，未再次扣血。检查人物、怪物、地面、树冠遮挡与伤害飘字。四视口界面与多标签存档、旧档、重开、死亡、胜利回归通过。
+- 固定策略普通难度模拟 27 局，214 次存档检查。比奇、矿区、赤月分别通关 5、4、4 局（各 9 局）。法师、战士、道士分别通关 6、5、2 局（各 9 局）。战士比奇首轮 0/3，最后 2/3。模拟器沿用原走位策略，可能尝试穿怪，不能据此推算真人胜率。道士在矿区和赤月各 0/3，后续优先实玩。
+- 复测用 node tools/simulate-survival.mjs --strategy=dual --seek-experience --seek-chests --use-recovery --focus-evolutions --hunt-elites --maps=biche,mine,redmoon --seeds=176,12,99 --out=.artifacts/contact/final.json --difficulty=normal --check-save。截图和过程日志在 .artifacts/contact/，当前机器可用 node .artifacts/contact/qa.cjs 复测碰撞，常规回归为 node tools/test-survivor-ui.cjs 和 node tools/test-survivor-slots.cjs。
+
 # v1.2.0 十分钟战局 · 2026-12-25
 
 - 132 份测试文件共 1,359 项通过。pnpm run build 通过，主包仍有体积警告。pnpm run assets:check 和 pnpm run assets:visual-check 通过，核验 954 帧已有魔法。未新增贴图。
