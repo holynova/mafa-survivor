@@ -1,3 +1,12 @@
+# v1.2.4 最终首领与精英强化 · 2026-12-25
+
+- pnpm test 通过 136 个文件、1,393 项。覆盖运动预判、转向脱离、交叉单次命中、狂暴三线缺口、视线与墙体截断、攻击并发、技能中续玩、反击窗口和旧规则。pnpm run build、pnpm run assets:check、pnpm run assets:visual-check 通过。构建仍有 Zod 注释和大包警告。
+- 比奇、矿区、赤月，三个职业，普通难度，种子 176、12、99。改前 26/27 局通关，改后 22/27，其中法师 9、战士 5、道士 8。通关局最终首领最后一次存活采样距 510 秒的中位数约从 38 秒增至 61 秒，采样间隔约一秒。新版脚本能识别新增的火道，24 局实际受到裂阵伤害，4 局死于裂阵。脚本表现不能直接推算真人胜率。
+- 其余七图各职业用种子 176，16/21 局通关。新版合计 38/48 局通关，432 次存档检查，未见决战超时。赤月恶魔提升 18% 生命的中间方案曾在赤月有两局超时，最终将其增幅降至 7%。
+- 复测命令为 `node tools/simulate-survival.mjs --strategy=dual --seek-experience --seek-chests --use-recovery --focus-evolutions --hunt-elites --maps=biche,mine,redmoon --seeds=176,12,99 --difficulty=normal --check-save --trace-final-boss --out=.artifacts/pressure/final.json`。另一次换用 `--maps=woma,zuma,mengzhong,centipede,stone,bairimen,shimu --seeds=176`，输出 remaining.json。基线在 00c3095 用第一组命令复测。
+- Chrome 1280×800 和 390×844 隔离会话点「继续」，八只召唤物进入 08:30 决战。D+S 走位、交叉追击、近身反击、手动设半血后的三线预警均已检查。另设 01:00 半兽勇士，按 S 离开火道，确认落地未扣血。已查看地面、人物、树冠与火焰层次，返回普通入口时存档标记仍在。测试会话已关闭。
+- 本地截图和日志在 `.artifacts/pressure/`。开发服务运行时，以 `node .artifacts/pressure/check.cjs` 在本机重拍，试玩页本身不进入生产构建。
+
 # v1.2.3 进化节奏 · 2026-12-25
 
 - pnpm test 通过 135 个文件、1,387 项。pnpm run build 和 pnpm run assets:check 通过，主包仍有体积警告。覆盖 02:00 前后击杀、精英与首领掉落、召唤单位排除、存箱续玩、重复拾取、双配方选择、主修与护符提示、二十分钟旧档。

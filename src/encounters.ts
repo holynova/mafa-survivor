@@ -12,11 +12,16 @@ export function announceEncounter(g:Game,e:Enemy){
  g.encounterAlert={name:monsterName(e.kind),boss,final:e.id===g.survival.finalBossId,until:g.clock+(boss?4:3)};
  g.sound(`encounter:${e.kind}:attack`);g.emit();
 }
-export type DangerZone={id:string;shape:'sector';x:number;y:number;radius:number;angle:number;halfAngle:number;progress:number;until:number}|{id:string;shape:'circle';x:number;y:number;radius:number;progress:number;until:number}|{id:string;shape:'lane';charge?:boolean;venom?:boolean;x:number;y:number;toX:number;toY:number;width:number;progress:number;until:number};
+export type DangerZone={id:string;shape:'sector';x:number;y:number;radius:number;angle:number;halfAngle:number;progress:number;until:number}|{id:string;shape:'circle';x:number;y:number;radius:number;progress:number;until:number}|{id:string;shape:'lane';rift?:boolean;charge?:boolean;venom?:boolean;x:number;y:number;toX:number;toY:number;width:number;progress:number;until:number};
 /** Derive warnings from the actual locked attack state, never cosmetic random circles. */
 export function enemyDangerZones(e:Enemy,clock:number,survivorMode=false):DangerZone[]{
  if(e.hp<=0||!e.elite&&!isBossKind(e.kind))return [];
  const progress=(until:number,duration:number)=>Math.max(0,Math.min(1,1-(until-clock)/duration));
+ const r=e.rift;
+ if(survivorMode&&r)return r.lanes.map(({origin,target},i)=>({
+  id:`${e.id}:rift:${r.at}:${i}`,shape:'lane',rift:true,...origin,toX:target.x,toY:target.y,
+  width:r.width,until:r.at,progress:progress(r.at,r.duration),
+ }));
  if(e.shock)return [{id:`${e.id}:shock:${e.shock.at}`,shape:'lane',venom:e.kind==='chulong',x:e.shock.origin.x,y:e.shock.origin.y,toX:e.shock.target.x,toY:e.shock.target.y,width:SHOCK_HALF_WIDTH*2,until:e.shock.at,progress:progress(e.shock.at,shockWindup(e.kind,survivorMode))}];
  if(e.stompAt!==undefined&&e.stompOrigin)return [{id:`${e.id}:stomp:${e.stompAt}`,shape:'circle',...e.stompOrigin,radius:stompRadius(e.kind,survivorMode),until:e.stompAt,progress:progress(e.stompAt,stompWindup(e.kind,survivorMode))}];
  if(e.bossJumpTarget&&clock<(e.bossJumpUntil??0))return [{id:`${e.id}:jump:${e.bossJumpUntil}`,shape:'circle',...e.bossJumpTarget,radius:JUMP_RADIUS,until:e.bossJumpUntil!,progress:progress(e.bossJumpUntil!,1.4)}];
@@ -48,6 +53,7 @@ export function finalBossBearing(g:Game,e:Enemy){
 
 /** Closing the gap trades safety for damage. Companions can maintain pressure too. */
 export const CLOSE_BONUS=25;
+export const closeBonus=(g:Game,e:Enemy)=>(e.counterUntil??0)>g.clock?80:CLOSE_BONUS;
 export const beastReach=(radius=0)=>140*(1+radius/100);
 export function closeBossPressure(g:Game,e:Enemy){
  if(!g.survivorMode||g.survival.legacyPace||g.survival.finalBossId!==e.id)return false;

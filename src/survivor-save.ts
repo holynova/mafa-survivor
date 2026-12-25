@@ -18,10 +18,13 @@ const enemy=entity.extend({kind:monster,hp:n,maxHp:n,speed:n,damage:n,exp:n,dir:
  ...Object.fromEntries(['revealTags','revealDetails','ranged','dormant','summoned'].map(k=>[k,z.boolean().optional()])),
  ...Object.fromEntries(['bossJumpTarget','bossJumpOrigin','chargeTarget','stompOrigin','rangedTarget'].map(k=>[k,point.optional()])),
  greenPoison:z.object({until:n,tickAt:n,damage:n,origin:z.literal('evolution:poison').optional()}).optional(),redPoison:z.object({until:n,reduction:n}).optional(),
+ riftReadyAt:n.optional(),counterUntil:n.optional(),
+ rift:z.object({center:point,lanes:z.array(z.object({origin:point,target:point})).min(1).max(3),
+  width:n.positive().max(132),angle:n,at:n,duration:n.positive().max(2),followUp:z.boolean()}).strict().optional(),
  lastSeen:point.extend({id:n,until:n}).optional(),shock:z.object({origin:point,target:point,at:n,remaining:n}).optional(),
 }).strict();
 const projectile=entity.extend({vx:n,vy:n,damage:n,life:n,dir:n,skill:skillId.optional(),targetId:n.optional(),hitChance:n.optional(),enemyKind:monster.optional(),majorSource:id.optional(),homing:z.boolean().optional(),faction:z.literal('enemy').optional(),visual:z.enum(['poison','arrow','womaFlame']).optional(),damageKind:z.enum(['physical','magic']).optional(),height:n.optional()}).strict();
-const effect=entity.extend({kind:z.enum([...SKILL_IDS,'hit','cast','beastflame','talismanHit','womaShock','overlordBlade','overlordDeath']),life:n,total:n,radius:n,dir:n.optional(),targetId:n.optional(),width:n.optional(),spread:n.optional(),aimAngle:n.optional(),alpha:z.number().min(0).max(1).optional()}).strict();
+const effect=entity.extend({kind:z.enum([...SKILL_IDS,'hit','cast','beastflame','talismanHit','womaShock','overlordBlade','overlordDeath']),life:n,total:n,radius:n,dir:n.optional(),targetId:n.optional(),width:n.optional(),spread:n.optional(),aimAngle:n.optional(),ground:z.boolean().optional(),alpha:z.number().min(0).max(1).optional()}).strict();
 const charmId=z.string().refine(v=>CHARMS.some(c=>c.id===v));
 const challenge=z.object({status:z.enum(['idle','active','won','expired']),enemyId:z.number().int().nonnegative(),endsAt:z.number().finite().nonnegative(),ward:z.object({x:n,y:n,held:z.number().finite().min(0).max(WARD_SECONDS)}).strict().optional()}).strict().default(()=>({status:'idle' as const,enemyId:0,endsAt:0}));
 import {DIFFICULTIES} from './survivor-difficulty';

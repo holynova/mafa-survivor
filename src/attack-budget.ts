@@ -4,7 +4,7 @@ export const MAJOR_ATTACK_LIMIT=2;
 /** Includes committed travel/damage, not just the visible windup. */
 export function majorAttackActive(e:Enemy,clock:number){
  if(e.hp<=0)return false;
- return !!e.shock||e.stompAt!==undefined||!!e.bossJumpTarget||!!e.chargeTarget&&(e.chargeUntil??0)>clock||
+ return !!e.rift||!!e.shock||e.stompAt!==undefined||!!e.bossJumpTarget||!!e.chargeTarget&&(e.chargeUntil??0)>clock||
   (e.elite||isBossKind(e.kind))&&(e.windup>0||e.rangedFireAt!==undefined);
 }
 export function canStartMajorAttack(g:Game,e:Enemy){

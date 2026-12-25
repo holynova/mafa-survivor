@@ -19,7 +19,7 @@ export function inMeleeArc(e:Enemy,point:Point){
 }
 
 /** Lock the exact endpoint once. A charge needs room for the actor, a spell only needs sight. */
-export function lockEndpoint(g:Game,e:Enemy,target:Point,range:number,charge=false){
+export function lockEndpoint(g:Game,e:Point,target:Point,range:number,charge=false){
  const dx=target.x-e.x,dy=target.y-e.y,d=Math.hypot(dx,dy);
  const distance=d===0?0:charge?Math.min(d,range):range;
  const at=(r:number)=>({x:e.x+dx/(d||1)*r,y:e.y+dy/(d||1)*r});

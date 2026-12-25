@@ -7,6 +7,7 @@ import {runtimeDiagnostics,observeRuntime} from "./runtime-diagnostics";
 import {visualPreferences,DEFAULT_VISUAL,floatingPresentation,effectOpacity} from './visual-settings';
 import {atlasResidency,unusedAtlasPages} from './asset-residency';
 import {eliteScale,monsterName,enemyDangerZones,type DangerZone} from './encounters';
+import {inRift} from './rift';
 import {DANGER_DEPTH,drawDanger,enemyMagic} from './danger-render';
 import {eligibleEvolutions} from './survivor-evolutions';
 import {invisible} from "./taoist";
@@ -813,7 +814,7 @@ class BattleScene extends Phaser.Scene {
         const airborne=e.bossJumpTarget && game.clock>=(e.bossJumpWindupUntil ?? Infinity) && game.clock<(e.bossJumpUntil ?? 0);
         const jumpHeight=airborne ? Math.sin(Math.PI*Math.max(0,Math.min(1,(game.clock-(e.bossJumpWindupUntil ?? 0))/0.6)))*75 : 0;
         const motion =
-          e.dormant ? "stone" : (e.awakenAt ?? 0)>game.clock ? "awaken" : e.windup > 0 || e.shock || e.rangedFireAt !== undefined || e.stompAt !== undefined || (e.chargeWindupUntil ?? 0) > game.clock ? "attack" : t - e.hitAt < 0.17 ? "hurt" : "walk";
+          e.dormant ? "stone" : (e.awakenAt ?? 0)>game.clock ? "awaken" : e.windup > 0 || e.rift || e.shock || e.rangedFireAt !== undefined || e.stompAt !== undefined || (e.chargeWindupUntil ?? 0) > game.clock ? "attack" : t - e.hitAt < 0.17 ? "hurt" : "walk";
         const scale = eliteScale(e);
         this.actor(
           "enemy-" + e.id,
@@ -861,14 +862,17 @@ class BattleScene extends Phaser.Scene {
           }
         }
         if(e.elite||isBossKind(e.kind)){
-          const zone=enemyDangerZones(e,t,game.survivorMode)[0];
-          if(zone){
+          const zones=enemyDangerZones(e,t,game.survivorMode);
+          for(const zone of zones){
             drawDanger(this.danger,zone,0,game.survivorMode&&visualPreferences.reduceFlash,game.survivorMode);
             if(!game.survivorMode){activeZones.add(zone.id);this.dangerMemory.set(zone.id,zone);}
           }
           if(game.survivorMode&&!isGraybox){
-            enemyMagic(e,zone,t,visualPreferences.reduceFlash).forEach((f,i)=>
-              this.fx('enemy-magic-'+e.id+'-'+i,f.name,f.x,f.y,f.time,f.depth,f.scale,12,0,f.alpha));
+            // A ranged windup or charge trail can have no ground warning.
+            for(let j=0;j<Math.max(1,zones.length);j++){
+              enemyMagic(e,zones[j],t,visualPreferences.reduceFlash).forEach((f,i)=>
+                this.fx('enemy-magic-'+e.id+'-'+j+'-'+i,f.name,f.x,f.y,f.time,f.depth,f.scale,12,0,f.alpha));
+            }
           }
         }else {
         if (e.windup > 0) {
@@ -993,7 +997,7 @@ class BattleScene extends Phaser.Scene {
             sprite.x,
             sprite.y,
             sprite.time,
-            sprite.depth,
+            f.ground?DANGER_DEPTH-1:sprite.depth,
             sprite.scale??(["explosion", "ice", "nova", "repulse"].includes(f.kind)
               ? Math.max(0.8, f.radius / 120)
               : 1),
@@ -1031,7 +1035,11 @@ class BattleScene extends Phaser.Scene {
       if(hero.motion!=="death"){
         const {x,y}=game.player;
         if(game.survivorMode){
-          const color=game.player.hp<=game.maxHP*.3?0xff9270:0xffe498;
+          // The ground spell stays below map objects. Keep a readable warning
+          // at the hero's feet even when a canopy covers the entire lane.
+          const danger=game.enemies.some(e=>e.hp>0&&e.rift&&inRift(game,e.rift,game.player));
+          const color=danger?0xff643f:game.player.hp<=game.maxHP*.3?0xff9270:0xffe498;
+          if(danger)this.label(-5000000,'火线内',x,y+30,'#ffd6a1',1,13,true);
           this.bars.lineStyle(4,0x291706,.92).strokeEllipse(x,y+3,37,17);
           this.bars.lineStyle(2,color,1).strokeEllipse(x,y+3,37,17);
           this.bars.fillStyle(color,1).fillTriangle(x-4,y+13,x+4,y+13,x,y+18);

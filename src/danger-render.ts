@@ -63,6 +63,14 @@ export function drawDanger(g:Graphic,z:DangerZone,impact=0,reduceFlash=false,sur
  if(!survivor||impact)return;
  edge(g,lane,true,gold);
  if(len<24)return;
+ if(z.rift){
+  // Twin fronts close in from the edges. Their meeting marks impact time.
+  for(const side of [-1,1]){
+   const x=nx*side*(1-p),y=ny*side*(1-p);
+   g.lineStyle(2,0xffdc88,.86).lineBetween(z.x+x,z.y+y,z.toX+x,z.toY+y);
+  }
+  return;
+ }
  const tip={x:z.x+dx*p,y:z.y+dy*p};
  const tail={x:tip.x-dx/len*16,y:tip.y-dy/len*16};
  edge(g,[{x:tail.x+nx*.55,y:tail.y+ny*.55},tip,{x:tail.x-nx*.55,y:tail.y-ny*.55}],false,0xffebaf);
@@ -89,6 +97,13 @@ export function enemyMagic(e:Enemy,zone:DangerZone|undefined,t:number,reduced:bo
    add('firewall',zone,.35+p*.55,.92);
   }else if(zone.shape==='sector'){
    for(const side of [-1,0,1])add('firewall',polar(zone,zone.angle+side*zone.halfAngle*.8,zone.radius*(.3+.63*p)),.27+.19*p,.9,side*.1+.1);
+  }else if(zone.rift){
+   const dx=zone.toX-zone.x,dy=zone.toY-zone.y;
+   const count=Math.max(1,Math.ceil(Math.hypot(dx,dy)/76));
+   for(let i=0;i<count;i++){
+    const f=(i+.5)/count;
+    add('firewall',{x:zone.x+dx*f,y:zone.y+dy*f},.32+.28*p,.82,i*.11);
+   }
   }else{
    const angle=Math.atan2(zone.toY-zone.y,zone.toX-zone.x);
    const at={x:zone.x+(zone.toX-zone.x)*p,y:zone.y+(zone.toY-zone.y)*p};

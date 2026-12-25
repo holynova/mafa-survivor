@@ -21,7 +21,8 @@ function lanePressure(point:Point,origin:Point,target:Point,width:number) {
   return t<0 || t>1 ? 0 : Math.max(0,1-Math.hypot(point.x-origin.x-dx*t,point.y-origin.y-dy*t)/width)*65;
 }
 function warningPressure(point:Point,e:Enemy) {
-  return (e.shock ? lanePressure(point,e.shock.origin,e.shock.target,55) : 0)+
+  return (e.rift?.lanes.reduce((sum,l)=>sum+lanePressure(point,l.origin,l.target,e.rift!.width/2+14),0)??0)+
+    (e.shock ? lanePressure(point,e.shock.origin,e.shock.target,55) : 0)+
     (e.stompOrigin ? Math.max(0,1-distance(point,e.stompOrigin)/155)*65 : 0)+
     (e.bossJumpTarget ? Math.max(0,1-distance(point,e.bossJumpTarget)/135)*65 : 0)+
     (e.chargeTarget ? lanePressure(point,e,e.chargeTarget,50) : 0);
@@ -180,7 +181,7 @@ export function simulationInput(g:Game,previous={x:0,y:0},options:{seekChests?:b
     else score+=(distance(p,{x:WORLD.w/2,y:WORLD.h/2})-distance(future,{x:WORLD.w/2,y:WORLD.h/2}))/100;
     for(const e of enemies) {
       const d=distance(e,p),horizon=0.4;
-      const committed=e.windup>0 || e.shock || e.rangedFireAt!==undefined || e.dormant || (e.staggerUntil ?? 0)>g.clock;
+      const committed=e.rift || e.windup>0 || e.shock || e.rangedFireAt!==undefined || e.dormant || (e.staggerUntil ?? 0)>g.clock;
       const approach=g.classId==="warrior" && e.id===focus?.id && !committed;
       // A nearby summon can be the actual victim. Do not invent an approach
       // toward the player while the observed enemy is pursuing that summon.

@@ -18,6 +18,7 @@ export function survivorRecap(g:Game){
  const attack=result?.deathSource?.split(':')[1];
  let tip='留意首领蓄力后的停顿，利用空档输出并拾取奖励。';
  if(g.survival.timedOut)tip='决战输出不足。先完成主攻进化，首领停顿时靠近输出。';
+ else if(attack==='rift')tip='斜穿火线，站进空隙。首领会再锁定一次，等第二击落下再回身。';
  else if(attack==='contact')tip='贴身碰撞会受伤。沿怪群侧面绕行，留出退路再回头捡装备。';
  else if(attack==='charge'||attack==='shock')tip='看准冲击路线，往侧面移出预警区域。等敌人停下再靠近。';
  else if(attack==='stomp'||attack==='jump')tip='先走到火焰边界外，落地后再回身反击。';

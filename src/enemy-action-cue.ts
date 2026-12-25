@@ -1,3 +1,4 @@
+import {COUNTER_DURATION} from './rift';
 import {enemyDangerZones} from './encounters';
 import type {Enemy} from './game';
 import {isBossKind} from './content';
@@ -7,12 +8,13 @@ export type EnemyActionCue={text:string;progress:number;state:'windup'|'recovery
 /** Actor status only: no line, aim marker, or implied damage area. */
 export function enemyActionCue(e:Enemy,clock:number,survivorMode:boolean):EnemyActionCue|null{
  if(!survivorMode||e.hp<=0||!e.elite&&!isBossKind(e.kind))return null;
+ if((e.counterUntil??0)>clock)return {text:'反击时机',progress:(e.counterUntil!-clock)/COUNTER_DURATION,state:'recovery'};
  if(['whiteBoar','redMoon'].includes(e.kind)&&(e.staggerUntil??0)>clock){
   return {text:'反击时机',progress:Math.max(0,Math.min(1,(e.staggerUntil!-clock)/stompRecovery(e.kind,survivorMode))),state:'recovery'};
  }
  const zone=enemyDangerZones(e,clock,true)[0];
  if(zone){
-  const text=zone.shape==='sector'?'横扫':zone.shape==='lane'?zone.charge?'冲锋':zone.venom?'毒雾':'冲击波':e.bossJumpTarget?'跃击':'震地';
+  const text=e.rift?(e.rift.followUp?'裂阵 · 追击':'狱火裂阵'):zone.shape==='sector'?'横扫':zone.shape==='lane'?zone.charge?'冲锋':zone.venom?'毒雾':'冲击波':e.bossJumpTarget?'跃击':'震地';
   return {text:'! '+text,progress:zone.progress,state:'windup'};
  }
  if(!e.ranged)return null;

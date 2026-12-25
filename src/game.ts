@@ -1,5 +1,5 @@
 import {blocksStep,clipEnemyStep,contactRange,hitRecovery,overlapsPlayer,resolveBodyContact,walkable,walkPlayer} from './body-contact';
-import {beastReach,closeBossPressure,CLOSE_BONUS} from './encounters';
+import {beastReach,closeBossPressure,closeBonus} from './encounters';
 import {chargeDuration,chargeWindup,CHARGE_RADIUS,inMeleeArc,JUMP_RADIUS,lockEndpoint,meleeProfile} from './enemy-attack';
 import {resolveSurvivorStart,survivorStartGuide} from './survivor-starts';
 import {SurvivorTelemetry} from "./survivor-telemetry";
@@ -7,6 +7,7 @@ import {stompRadius,stompWindup,stompRecovery} from './boss-timing';
 import {canStartMajorAttack} from './attack-budget';
 import {LEGACY_DURATION,survivorExpNeeded} from './survivor-pacing';
 import {snapshotSurvival,parseSurvivalSave} from './survivor-save';
+import {updateRift, type Rift} from "./rift";
 import {survivalBonuses,survivalGrowth,tuneSurvivalEnemy,newSurvival,survivalTick,survivalChoices,chooseSurvival,survivalDeath,survivalSplash,FINAL_OVERTIME_SECONDS,BUILD_GUIDES} from "./survivor";
 import {
   ITEMS,
@@ -147,6 +148,9 @@ export type Enemy = Entity & {
   rangedTarget?: { x: number; y: number };
   rangedFireAt?: number;
   shockCD?: number;
+  rift?: Rift;
+  riftReadyAt?: number;
+  counterUntil?: number;
   shock?: { origin: {x:number;y:number}; target: {x:number;y:number}; at:number; remaining:number };
   summoned?: boolean;
 };
@@ -203,6 +207,7 @@ export type Fx = Entity & {
   width?: number;
   spread?: number;
   aimAngle?: number;
+  ground?: boolean;
   alpha?: number;
 };
 export type Floating = Entity & { text: string; color: string; life: number };
@@ -834,6 +839,7 @@ export class Game {
       e.attackCD = Math.max(0, e.attackCD - dt);
       if(e.windup<=0)e.meleeAim=undefined;
       if ((e.trapUntil ?? 0) > this.clock) {
+        if(e.rift){e.rift=undefined;e.riftReadyAt=e.trapUntil;}
         e.windup = 0;
         continue;
       }
@@ -846,7 +852,7 @@ export class Game {
       if (isBossKind(e.kind) && e.hp <= e.maxHp * 0.5 && (e.bossPhase ?? 1) === 1) {
         e.bossPhase = 2; e.speed *= 1.25; e.damage *= 1.25;
       }
-      if (updateExpansionEnemy(this,e,dt,victim) || updateRangedEnemy(this,e,dt,victim) || updateTempleEnemy(this,e,dt,victim)) continue;
+      if (updateRift(this,e) || updateExpansionEnemy(this,e,dt,victim) || updateRangedEnemy(this,e,dt,victim) || updateTempleEnemy(this,e,dt,victim)) continue;
       if (e.kind === "corpseKing" && this.updateCorpseKing(e, dt)) continue;
       if (e.kind === "boss") {
         e.bossSummonCD=Math.max(0,(e.bossSummonCD ?? 6)-dt);
@@ -870,7 +876,7 @@ export class Game {
         }
         e.bossJumpCD=Math.max(0,(e.bossJumpCD ?? 4)-dt);
         if(e.bossJumpCD===0 && victim.visible && Math.hypot(victim.x-e.x,victim.y-e.y)<320 && this.startBossJump(e,victim)) {
-          e.bossJumpCD=20;continue;
+          e.bossJumpCD=e.riftReadyAt!==undefined?8:20;continue;
         }
       }
       const dx = victim.x - e.x,
@@ -922,7 +928,7 @@ export class Game {
         this.monsterSound(e,"attack");
         e.chargeWindupUntil = this.clock + chargeWindup(e.kind);
         e.chargeUntil = e.chargeWindupUntil + chargeDuration(e.kind);
-        e.chargeCD = 6;
+        e.chargeCD = e.riftReadyAt!==undefined ? 3.8 : 6;
         continue;
       }
       if (e.windup > 0) {
@@ -2231,7 +2237,7 @@ export class Game {
     if (kind !== "direct")
       damage = incomingDamage(damage, this.enemyDefense(e, kind), 0);
     if (damage <= 0) return;
-    if(closeBossPressure(this,e))damage=Math.round(damage*(1+CLOSE_BONUS/100));
+    if(closeBossPressure(this,e))damage=Math.round(damage*(1+closeBonus(this,e)/100));
     e.trapUntil = 0;
     for (const f of this.effects)
       if (f.kind === "trap" && f.targetId === e.id) f.life = 0;

@@ -157,6 +157,7 @@ export function resolveBodyContact(g: Game, touched?: Enemy) {
       e.dormant ||
       (e.awakenAt ?? 0) > g.clock ||
       (e.trapUntil ?? 0) > g.clock ||
+      e.rift ||
       e.bossJumpTarget ||
       e.chargeTarget ||
       (e.staggerUntil ?? 0) > g.clock

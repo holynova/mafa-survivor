@@ -106,6 +106,13 @@ export function tuneSurvivalEnemy(g:Game,e:Enemy,tier:'normal'|'elite'|'boss'){
  e.speed*=threat.speed;
  e.damage*=(tier==='normal'?.7:1)/Math.sqrt(pressure)*threat.damage;
  e.defense=(e.defense??0)/pressure;e.magicDefense=(e.magicDefense??0)/pressure;
+ if(tier==='elite'&&!e.summoned&&!g.survival.legacyPace){
+  const ramp=Math.min(1,g.clock/360);
+  e.hp=e.maxHp=e.maxHp*(1.25+.4*ramp);
+  e.speed=Math.max(98,e.speed*1.5);
+  e.damage*=1.12+.2*ramp;
+  e.riftReadyAt=g.clock+.65;
+ }
  if(tier==='normal')e.exp=Math.max(2,Math.round(e.exp*1.5/Math.sqrt(pressure)));
 }
 const rangedKinds=new Set(['spider','skeletonArcher','flameWoma','zumaArcher',...EXPANSION_RANGED]);
@@ -150,6 +157,13 @@ export function survivalTick(g:Game,dt=0){
   }
   tuneSurvivalEnemy(g,boss,'boss');
   boss.hp=boss.maxHp=boss.maxHp*(legacy?1.5:g.mapId==='biche'?.92:1.12);
+  if(!legacy){
+   // The final encounter has a hard 90s limit. Red Moon already has a long kill time.
+   boss.hp=boss.maxHp=boss.maxHp*(boss.kind==='redMoon'?1.07:g.mapId==='biche'||g.mapId==='mine'?1.4:1.18);
+   if(!STATIONARY_MONSTERS.includes(boss.kind))boss.speed=Math.max(122,boss.speed*1.55);
+   boss.damage*=1.3;
+   boss.riftReadyAt=g.clock+1;
+  }
   state.finalBossId=boss.id;
   state.toast='';
   announceEncounter(g,boss);
