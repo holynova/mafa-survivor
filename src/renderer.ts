@@ -643,7 +643,7 @@ class BattleScene extends Phaser.Scene {
     }
     if(!this.prepareScene(selection,live)) {this.accumulator=0;return;}
     if (this.paintedMap !== selection.mapId) {
-      this.paintGround(selection.mapId); this.corpses = []; this.lastEnemies.clear(); this.clearInput();
+      this.paintGround(selection.mapId); this.corpses = []; this.lastEnemies.clear();
     }
     frameMS = frameMS * 0.95 + delta * 0.05;
     if (this.testVisualEpoch !== game.test.visualEpoch) {
@@ -656,7 +656,6 @@ class BattleScene extends Phaser.Scene {
       this.rightFootstep = false;
       this.dangerMemory.clear();
       this.ordinaryBars.clear();
-      this.clearInput();
       this.corpses = [];
       this.lastEnemies.clear();
       this.accumulator = 0;

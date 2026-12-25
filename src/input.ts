@@ -74,8 +74,16 @@ export const inputDiagnostics = {
   y: 0,
 };
 
-/** Clear at the state transition, even if no render frame occurs while paused. */
-export function clearOnPhaseChange(source:{readonly phase:string;subscribe:(listener:()=>void)=>()=>void},clear:()=>void){
- let phase=source.phase;
- return source.subscribe(()=>{if(source.phase!==phase){phase=source.phase;clear();}});
+/** Reset before accepting input for a new scene. The first painted frame may
+ * arrive later, after the player has already pressed a key or started a drag. */
+export function clearOnPhaseChange(
+ source:Pick<import('./game').Game,'phase'|'runId'|'mapId'|'subscribe'>,
+ clear:()=>void,
+){
+ let {phase,runId,mapId}=source;
+ return source.subscribe(()=>{
+  if(source.phase===phase&&source.runId===runId&&source.mapId===mapId)return;
+  ({phase,runId,mapId}=source);
+  clear();
+ });
 }

@@ -18,3 +18,15 @@ it('clears a held direction when an upgrade opens and preserves the choice and R
 it('does not reset during ordinary battle emits, and unregisters on cleanup',()=>{
  const g=new Game();g.start('normal');let clears=0;const stop=clearOnPhaseChange(g,()=>clears++);g.emit();g.emit();expect(clears).toBe(0);g.pause();expect(clears).toBe(1);stop();g.pause();expect(clears).toBe(1);
 });
+it('drops held keys on a direct restart but keeps a new press after the restart',()=>{
+ const g=new Game();g.start('normal');
+ const target=new EventTarget(),input=new MovementInput(target,()=>g.phase==='battle');
+ const stop=clearOnPhaseChange(g,()=>input.clear());
+ target.dispatchEvent(key('keydown'));
+ g.start('normal');
+ expect(input.axes.x).toBe(0);
+ target.dispatchEvent(key('keydown'));
+ g.emit();
+ expect(input.axes.x).toBe(1);
+ stop();input.destroy();
+});
