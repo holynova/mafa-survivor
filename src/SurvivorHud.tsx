@@ -1,5 +1,6 @@
 import './survivor-battle.css';
 import {MAPS} from './content';
+import {summonCapacity} from './taoist';
 import {skillStatus} from './skill-status';
 import {game,type Skill} from './game';
 import {getSkill,type SkillId} from './spells';
@@ -52,9 +53,12 @@ export function SurvivorHud({onSkillClick,interactive}: {onSkillClick:(id:SkillI
     {game.skills.map(s=>{
      const def=getSkill(s.id), cooldown=skillCooldownView(s,game.stats.cooldown_reduction??0,game.survivorMode);
      const evolved=game.survival.evolved.includes(s.id),status=skillStatus(game,s);
+     const pack=s.id==='skeleton'||s.id==='beast'?summonCapacity(game,s):null;
+     const count=pack?pack.owned+'/'+pack.cap:'';
      return <button className={`mir-skill-slot${evolved?' is-evolved':''}`} key={s.id}
-       aria-label={`${def.name} ${s.rank}级 · ${status.label}，点击管理技能`} title={`${def.name} · ${status.label}`} onClick={()=>onSkillClick(s.id)}>
+       aria-label={`${def.name} ${s.rank}级${count?" · 存活 "+count:""} · ${status.label}，点击管理技能`} title={`${def.name} · ${status.label}`} onClick={()=>onSkillClick(s.id)}>
       <SkillIcon id={s.id}/>
+      {count&&<span className="mir-pack-count" aria-hidden="true">{count}</span>}
       {status.active&&<span className="mir-active-badge" aria-hidden="true">效</span>}
       {cooldown.ratio>0&&<span aria-hidden="true" className="mir-cooldown-shade" style={{background:`conic-gradient(#050403d9 ${cooldown.ratio*360}deg,transparent 0)`}}/>}
       {!def.passive&&cooldown.remaining>0&&<span className="mir-cooldown-number" aria-hidden="true">{cooldown.remaining<10?cooldown.remaining.toFixed(1):Math.ceil(cooldown.remaining)}</span>}

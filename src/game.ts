@@ -47,6 +47,7 @@ import {
   castTaoist,
   updateTaoist,
   refreshSummons,
+  summonPoint,
   enemyVictim,
   canDetect,
   invisible,
@@ -1884,7 +1885,10 @@ export class Game {
       p.moving = false;
       if (Math.hypot(p.x - this.player.x, p.y - this.player.y) > 600 ||
           this.navigation && !this.navigation.connected(p,this.player)) {
-        for (let i = 0; i < 16; i++) {
+        if(this.survivorMode && source!=="charm"){
+          const point=summonPoint(this);
+          if(point)Object.assign(p,point);
+        }else for (let i = 0; i < 16; i++) {
           const a = (i * Math.PI) / 8,
             x = this.player.x + Math.cos(a) * 65,
             y = this.player.y + Math.sin(a) * 65;
@@ -1989,6 +1993,23 @@ export class Game {
       }
     }
     this.pets = this.pets.filter((p) => p.hp > 0);
+    if(this.survivorMode && this.classId==="taoist")this.spaceSummons(dt);
+  }
+  // Give allies enough room to read their silhouettes when chasing a common
+  // target. A soft nudge lets them still pass one another in tight corridors.
+  private spaceSummons(dt:number) {
+    for(let i=0;i<this.pets.length;i++){
+      const a=this.pets[i];
+      for(let j=i+1;j<this.pets.length;j++){
+        const b=this.pets[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+        const gap=a.source==="beast"||b.source==="beast"?36:28;
+        if(d>=gap)continue;
+        const step=Math.min((gap-d)/2,dt*90);
+        const x=d?dx/d*step:step,y=d?dy/d*step:0;
+        if(this.freePoint(a.x-x,a.y-y,0,12)){a.x-=x;a.y-=y;}
+        if(this.freePoint(b.x+x,b.y+y,0,12)){b.x+=x;b.y+=y;}
+      }
+    }
   }
   cast(s: Skill, manual = false) {
     if (this.phase !== "battle" || s.cd > 0 || getSkill(s.id).passive) return;

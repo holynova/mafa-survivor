@@ -26,7 +26,7 @@ export const SURVIVAL_LATE_GROWTH:Record<SkillId,readonly [GrowthStep,GrowthStep
  spirit:[{label:'准确+5；普攻威力+15%',add:{accuracy:5,power:15}},{label:'普攻威力+25%',add:{power:25}}],
  poison:[{label:'持续→12秒',add:{duration:100/3}},{label:'最多4个目标；冷却−10%',add:{count:1,localCDR:10}}],
  talisman:[{label:'弹速+25%；威力+10%',add:{speed:25,power:10}},{label:'最多4张；冷却−5%',add:{count:1,localCDR:5}}],
- skeleton:[{label:'骷髅生命+25%；伤害+15%',add:{summonHP:25,summonPower:15}},{label:'骷髅上限→3只（可另带1只神兽）',add:{count:1}}],
+ skeleton:[{label:'骷髅生命+25%；伤害+15%',add:{summonHP:25,summonPower:15}},{label:'骷髅上限 4→6只（可另带2只神兽）',add:{count:1}}],
  invisible:[{label:'发现距离→14px；冷却−5%',add:{chance:4,localCDR:5}},{label:'持续→9秒；冷却−10%',add:{duration:100/6,localCDR:10}}],
  groupInvisible:[{label:'半径→168px；发现距离→16px',add:{range:24,chance:4}},{label:'持续→9秒；冷却−10%',add:{duration:20,localCDR:10}}],
  ghost:[{label:'魔御加成值+20%；半径+15%',add:{power:20,radius:15}},{label:'持续→14秒；冷却−10%',add:{duration:25,localCDR:10}}],

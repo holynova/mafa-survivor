@@ -86,3 +86,5 @@
     width:min(300px,calc(50vw - max(12px,env(safe-area-inset-left)) - 48px));
   }
 }
+
+.mir-skill-slot .mir-pack-count{position:absolute;left:0;bottom:0;z-index:1;padding:0 2px;background:#171109eb;color:#ffe2a2;font:600 11px/13px system-ui,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none}

@@ -1,3 +1,9 @@
+# v1.2.2 道士双召唤 · 2026-12-25
+
+- pnpm test 共 134 个文件、1,380 项通过。覆盖各级上限、满编停止、单只补位、狭窄地形、八只读档、经典模式。pnpm run build、pnpm run assets:check 通过，主包体积仍有警告。开发用 tools/summon-trial.html 不进入生产构建。
+- Chrome 390×844 与 1280×800 隔离会话。先向普通存档键写入测试标记，打开 /tools/summon-trial.html?survivor，点「继续」后显示 6/6、2/2，按 S 移动。模拟阵亡并将补召冷却设为 1.5 秒，核对计数从 5/6 恢复至 6/6。回到普通入口后原标记未变。截图检查人物、树冠遮挡、原色召唤物与地面。脚本和截图保留在 .artifacts/summons/，本机复测用 node .artifacts/summons/qa.cjs 和 node .artifacts/summons/desktop.cjs。
+- 道士普通难度固定策略骷髅起手，种子 176、12、99，比奇、矿区、赤月各通关 2/3，合计 86 次存档检查。样本只反映脚本走位和养成。复测用 node tools/simulate-survival.mjs --roles=taoist --starter=alternative --strategy=dual --seek-experience --seek-chests --use-recovery --focus-evolutions --hunt-elites --maps=biche,mine,redmoon --seeds=176,12,99 --out=.artifacts/summons/paired.json --difficulty=normal --check-save。
+
 # v1.2.1 人物碰撞 · 2026-12-25
 
 - pnpm test 共 133 个文件、1,371 项通过，含 12 项碰撞回归。pnpm run assets:check 和 pnpm run build 通过，主包仍有体积警告。

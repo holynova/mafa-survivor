@@ -570,8 +570,11 @@ class BattleScene extends Phaser.Scene {
       );
       // Friendly summons remain locatable beneath intact original scenery.
       // Keep their source animation and invisibility alpha; enemies stay occluded.
-      if(key.startsWith("pet-") && this.occluders.some(part=>coversActor(part,{x,y})))
-        this.coverSilhouette(key+"-cover",frame,x,y-height,4090,alpha*.7,scale,0xbde5c4);
+      if(key.startsWith("pet-") && this.occluders.some(part=>coversActor(part,{x,y}))){
+        if(game.survivorMode && game.classId==="taoist")
+          this.draw(key+"-cover",frame,x,y-height,4090+depth/2000,alpha*.85,scale);
+        else this.coverSilhouette(key+"-cover",frame,x,y-height,4090,alpha*.7,scale,0xbde5c4);
+      }
     }
   }
   private fx(

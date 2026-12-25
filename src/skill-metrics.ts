@@ -1,3 +1,4 @@
+import {summonCapacity} from "./taoist";
 import type {Game,Skill} from "./game";
 import {getSkill} from "./spells";
 import {cooldownScale} from "./cadence";
@@ -35,7 +36,7 @@ export function skillMetrics(g:Game,s:Skill):string[] {
   if(s.id==="dash")out.push(`冲刺${180+s.range}px`);
   if(s.id==="firesword")out.push(`烈火刀距离${48+s.range}px`);
   if(s.id==="poison")out.push(`持续${duration(6,15)}秒`,`红毒减防${Math.min(35,15+s.power)}%／绿毒跳伤+${extra.poisonPower??0}%`);
-  if(s.id==="skeleton" || s.id==="beast")out.push(`上限${s.id==="skeleton" ? Math.min(2,1+s.count) : 1}只`,`生命+${s.summonHP}%／伤害+${s.summonPower}%`,`攻击间隔−${extra.petHaste??0}%`);
+  if(s.id==="skeleton" || s.id==="beast")out.push(`上限${summonCapacity(g,s).cap}只`,`生命+${s.summonHP}%／伤害+${s.summonPower}%`,`攻击间隔−${extra.petHaste??0}%`);
   if(s.id==="beast")out.push(`喷火长度${n(140*(1+s.radius/100))}px／张角${n(72*(1+(extra.flameAngle??0)/100))}°`);
   if(s.id==="charm")out.push(`上限${Math.min(5,2+s.count)}只／伤害+${s.summonPower}%／生命+${s.summonHP}%`);
   if(s.id==="invisible" || s.id==="groupInvisible")out.push(`持续${duration(s.id==="invisible" ? 6 : 5,s.id==="invisible" ? 8 : 9)}秒`,`发现距离${Math.max(8,28-s.chance)}px`);

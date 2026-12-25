@@ -36,8 +36,8 @@ export function newSurvival(){return {difficulty:'normal' as Difficulty,challeng
 export const survivalLateGrowth=(id:SkillId)=>SURVIVAL_LATE_GROWTH[id];
 export function survivalDescription(id:SkillId){
  const descriptions:Partial<Record<SkillId,string>>={
-  beast:'召唤神兽喷火。在你的侦测范围与视线内，宝宝会优先靠近最终首领，再按实际射程攻击。',
-  skeleton:'召唤骷髅近战协助。宝宝会优先靠近你视线与侦测范围内的最终首领。',
+  beast:'召唤2只神兽喷火，阵亡后自动补召。在你的侦测范围与视线内，宝宝会优先靠近最终首领，再按实际射程攻击。',
+  skeleton:'每次最多补召2只骷髅，满级可带6只。宝宝会优先靠近你视线与侦测范围内的最终首领。',
   poison:`绿毒每秒造成持续伤害，红毒降低防御。基础冷却${SURVIVOR_POISON_COOLDOWN}秒，优先覆盖未中毒目标；同种毒不叠加。`,
   cleave:'向附近敌人挥出半月刀光；一个目标即可触发，优先覆盖敌群。',
   invisible:'生命低于60%且120px内有敌人时隐身；移动和自动攻击不解除。普通怪贴身、精英与首领仍可侦测。',
@@ -49,6 +49,8 @@ export function survivalDescription(id:SkillId){
 }
 export function survivalGrowth(id:SkillId){return [...SKILL_GROWTH[id],...survivalLateGrowth(id)].map((step,index)=>{
  const labels:Partial<Record<SkillId,Record<number,string>>>={
+  skeleton:{0:'召唤2只骷髅；每只基础生命110',3:'骷髅上限 2→4只'},
+  beast:{0:'召唤2只神兽；每只生命270；喷火长140px、张角72°'},
   cleave:{0:'正面180°；半径70px；单个近敌即可触发，优先覆盖敌群',3:'回斩身后敌人，造成一半伤害，冷却缩短10%'},
   fireball:{3:'火星溅射附近一名敌人（45%威力），冷却缩短8%，弹速提高20%'},
   talisman:{3:'火符命中首领时威力提高50%，冷却缩短8%，弹速提高15%'},

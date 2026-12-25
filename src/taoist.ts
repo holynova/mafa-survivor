@@ -153,26 +153,43 @@ export function summonCapacity(g: Game, s: Skill) {
   const all = g.pets.filter(
     (p) => p.hp > 0 && ["skeleton", "beast"].includes(p.source ?? ""),
   );
-  const cap = source === "skeleton" ? Math.min(g.survivorMode?3:2, 1 + s.count) : 1;
-  return {source,cap,owned:owned.length,full:owned.length >= cap || all.length >= (g.survivorMode?4:3)};
+  // The existing count bonus represents a rank milestone. A milestone now
+  // grants a pair in survivor mode, including on resumed runs.
+  const batch = g.survivorMode ? 2 : 1;
+  const cap = source === "skeleton" ? Math.min(g.survivorMode ? 3 : 2, 1 + s.count) * batch : batch;
+  const limit = g.survivorMode ? 8 : 3;
+  const slots = Math.max(0, Math.min(batch, cap - owned.length, limit - all.length));
+  return {source,cap,owned:owned.length,full:slots === 0,slots};
 }
-function summon(g: Game, s: Skill) {
-  const {source,full}=summonCapacity(g,s);
-  if(full)return false;
-  let point: { x: number; y: number } | undefined;
-  for (let i = 0; i < 16; i++) {
-    const a = (i * Math.PI) / 8,
-      x = g.player.x + Math.cos(a) * 65,
-      y = g.player.y + Math.sin(a) * 65;
-    if (
-      g.freePoint(x, y, 0) &&
-      g.pets.every((p) => distance(p, { x, y }) > 28)
-    ) {
-      point = { x, y };
-      break;
+
+// Spread pairs onto opposite sides, then fill the largest gaps. A second
+// ring keeps summons available beside scenery and in narrow passages.
+const summonDirections = [0,8,4,12,2,10,6,14,1,9,5,13,3,11,7,15];
+export function summonPoint(g:Game) {
+  for (const r of g.survivorMode ? [65,100,38] : [65]) {
+    for (let i=0;i<16;i++) {
+      const a=(g.survivorMode ? summonDirections[i] : i)*Math.PI/8;
+      const x=g.player.x+Math.cos(a)*r, y=g.player.y+Math.sin(a)*r;
+      if(g.freePoint(x,y,0) && g.pets.every(p=>(g.survivorMode && p.hp<=0)||distance(p,{x,y})>28))
+        return {x,y};
     }
   }
-  if (!point) return false;
+}
+
+function summon(g: Game, s: Skill) {
+  const {source,slots}=summonCapacity(g,s);
+  let spawned=0;
+  for(;spawned<slots;spawned++){
+    const point=summonPoint(g);
+    if(!point)break;
+    addSummon(g,source,point);
+  }
+  if(!spawned)return false;
+  refreshSummons(g);
+  return true;
+}
+
+function addSummon(g:Game,source:"skeleton"|"beast",point:{x:number;y:number}) {
   const hp = source === "skeleton" ? 110 : 270;
   g.pets.push({
     id: g.nextEntityId(),
@@ -190,9 +207,7 @@ function summon(g: Game, s: Skill) {
     attackUntil: 0,
     moving: false,
   });
-  refreshSummons(g);
   g.effect(source, point.x, point.y, 0, 1);
-  return true;
 }
 function hide(g: Game, id: number, s: Skill) {
   const buff = actorBuffs(g, id);

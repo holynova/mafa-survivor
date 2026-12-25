@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>玛法幸存者 · 道士八宠试玩</title>
+  <base href="/">
+</head>
+<body style="background:#16120e;color:#ecd3a1">
+  <div id="world"></div>
+  <div id="root">正在准备六只骷髅和两只神兽…</div>
+  <script type="module">
+    // Local Vite fixture only. All game modules, even their initializers, see
+    // an empty in-memory store. Reloading the page resets the whole trial.
+    if(!import.meta.env.DEV) throw Error('仅限本地试玩');
+    const store = new Map();
+    Object.defineProperty(window, 'localStorage', {value:{
+      getItem: key => store.get(key) ?? null,
+      setItem: (key,value) => store.set(key,String(value)),
+      removeItem: key => store.delete(key),
+      clear: () => store.clear(),
+      key: i => [...store.keys()][i] ?? null,
+      get length(){return store.size}
+    }});
+    const {Game,game}=await import('/src/game.ts');
+    game.survivorMode=true;
+    const {setLobbyAssetSelection,initializeGameAssets,readyListeners}=await import('/src/renderer.ts');
+    setLobbyAssetSelection('taoist','biche');
+    await new Promise(resolve=>{
+      const ready=()=>{readyListeners.delete(ready);resolve()};
+      readyListeners.add(ready);
+      initializeGameAssets();
+    });
+    const {survivalBonuses}=await import('/src/survivor.ts');
+    const {SURVIVOR_SAVE_KEY}=await import('/src/survivor-save.ts');
+    const {survivorGuide}=await import('/src/survivor-guide.ts');
+    const g=new Game();
+    g.survivorMode=true;
+    g.start('normal',176,'taoist',false,'biche','skeleton');
+    g.skills.push(g.newSkill('beast'));
+    for(const skill of g.skills){
+      skill.rank=8;
+      Object.assign(skill,survivalBonuses(skill));
+      for(let i=0;i<(skill.id==='skeleton'?3:1);i++){
+        skill.cd=0;
+        g.cast(skill);
+      }
+    }
+    if(g.pets.length!==8)throw Error('召唤物数量异常');
+    g.survival.seenSkills=['skeleton','beast'];
+    g.survival.toast='道士八宠试玩';
+    survivorGuide.skip();
+    localStorage.setItem(SURVIVOR_SAVE_KEY,JSON.stringify(g.snapshotSurvival()));
+    // Enter the normal pause screen. The player decides when combat starts.
+    const observer=new MutationObserver(()=>{
+      const resume=document.querySelector('.resume-current:enabled');
+      if(resume){observer.disconnect();resume.click()}
+    });
+    observer.observe(document.getElementById('root'),{subtree:true,childList:true,attributes:true});
+    await import('/src/main.tsx');
+  </script>
+</body>
+</html>
