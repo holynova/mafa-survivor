@@ -1,3 +1,5 @@
+import {effective} from './rules';
+import {newPressure,rewardGrace,samplePressure,spawnRate} from './survivor-pressure';
 import {newChapterChallenge,tickChapterChallenge,completeChapterChallenge} from './chapter-challenge';
 import {chapterMonsterWeight,chapterRangedLimit} from './survivor-director';
 import type {EquipmentPreference} from './auto-equipment';
@@ -31,7 +33,7 @@ export const CHARMS=[
  {id:'recovery',name:'回春戒指',stat:'hp_regen',value:.5},
 ] as const;
 import {difficultyRules,type Difficulty} from './survivor-difficulty';
-export function newSurvival(){return {difficulty:'normal' as Difficulty,challenge:newChapterChallenge(),spawnAt:0,storedEvolution:false,contactReadyAt:0,manualGear:false,bag:[] as {itemId:string;paid:number}[],legacyPace:false,eliteAt:60,bossAt:PHASE_INTERVAL,finalBossId:0,finalBossDefeated:false,overtimeEndsAt:0,timedOut:false,respecs:2,supplyBosses:[] as number[],suppliesBought:0,equipmentPreference:'offense' as EquipmentPreference,equipmentLocks:[] as Slot[],seenSkills:[] as SkillId[],mainSkills:[] as SkillId[],focusMisses:{} as Partial<Record<SkillId,number>>,eliteDefeats:0,rerolls:3,charms:{} as Record<string,number>,evolved:[] as SkillId[],evoReadyAt:{} as Partial<Record<SkillId,number>>,chests:[] as {id:number;x:number;y:number;eligible:boolean}[],nextChest:1,choiceChest:false,toast:'',end:false};}
+export function newSurvival(){return {pressure:newPressure(),difficulty:'normal' as Difficulty,challenge:newChapterChallenge(),spawnAt:0,storedEvolution:false,contactReadyAt:0,manualGear:false,bag:[] as {itemId:string;paid:number}[],legacyPace:false,eliteAt:60,bossAt:PHASE_INTERVAL,finalBossId:0,finalBossDefeated:false,overtimeEndsAt:0,timedOut:false,respecs:2,supplyBosses:[] as number[],suppliesBought:0,equipmentPreference:'offense' as EquipmentPreference,equipmentLocks:[] as Slot[],seenSkills:[] as SkillId[],mainSkills:[] as SkillId[],focusMisses:{} as Partial<Record<SkillId,number>>,eliteDefeats:0,rerolls:3,charms:{} as Record<string,number>,evolved:[] as SkillId[],evoReadyAt:{} as Partial<Record<SkillId,number>>,chests:[] as {id:number;x:number;y:number;eligible:boolean}[],nextChest:1,choiceChest:false,toast:'',end:false};}
 /** The three starters unlock a combat effect at rank four in addition to the shared stat growth. */
 export const survivalLateGrowth=(id:SkillId)=>SURVIVAL_LATE_GROWTH[id];
 export function survivalDescription(id:SkillId){
@@ -73,7 +75,12 @@ export function survivalBonuses(s:Pick<Skill,'id'|'rank'>){
 export function survivalChoicePool(g:Game):Upgrade[]{const pool:Upgrade[]=[];
  for(const s of g.skills.filter(s=>s.rank<8))pool.push({id:'s:'+s.id,kind:'skill',skill:s.id,name:getSkill(s.id).name+` ${s.rank}→${s.rank+1}`,description:survivalGrowth(s.id)[s.rank].label,value:0});
  if(g.skills.length<6)for(const s of SKILLS.filter(s=>s.classId===g.classId&&!g.skills.some(x=>x.id===s.id)))pool.push({id:'s:'+s.id,kind:'skill',skill:s.id,name:'学习 '+s.name,description:survivalGrowth(s.id)[0].label,value:0});
- for(const c of CHARMS){if((c.id==='flame'&&g.classId!=='wizard')||(c.id==='edge'&&g.classId!=='warrior')||(c.id==='spirit'&&g.classId!=='taoist'))continue;const n=g.survival.charms[c.id]??0;if(n>=5||(!n&&Object.keys(g.survival.charms).length>=6))continue;pool.push({id:'p:'+c.id,kind:'stat',stat:c.stat as StatKey,value:c.value,name:`${c.name} ${n}→${n+1}`,description:`${c.stat==='detection_range'?'侦测距离':c.stat==='move_speed'?'移动速度':c.stat==='hp_max'?'最大生命':c.stat==='hp_regen'?'每秒生命恢复':c.stat==='cooldown_reduction'?'冷却缩减':c.stat==='skill_radius'?'技能范围':c.stat==='pickup_radius'?'拾取范围':'职业伤害'} +${c.value}${['hp_max','hp_regen'].includes(c.stat)?'':'%'}`});}
+ for(const c of CHARMS){if((c.id==='flame'&&g.classId!=='wizard')||(c.id==='edge'&&g.classId!=='warrior')||(c.id==='spirit'&&g.classId!=='taoist'))continue;const n=g.survival.charms[c.id]??0;if(n>=5||(!n&&Object.keys(g.survival.charms).length>=6))continue;
+  const gain=effective(c.stat,(g.rawStats[c.stat]??0)+c.value)-(g.stats[c.stat]??0);
+  const recipe=!n&&g.skills.some(s=>EVOLUTIONS[s.id]?.charm===c.id&&!g.survival.evolved.includes(s.id));
+  if(!g.survival.legacyPace&&gain<=0&&!recipe)continue;
+  const amount=g.survival.legacyPace?c.value:Number(gain.toFixed(2));
+  pool.push({id:'p:'+c.id,kind:'stat',stat:c.stat as StatKey,value:c.value,name:`${c.name} ${n}→${n+1}`,description:amount===0?'属性已满，可用于进化':`${c.stat==='detection_range'?'侦测距离':c.stat==='move_speed'?'移动速度':c.stat==='hp_max'?'最大生命':c.stat==='hp_regen'?'每秒生命恢复':c.stat==='cooldown_reduction'?'冷却缩减':c.stat==='skill_radius'?'技能范围':c.stat==='pickup_radius'?'拾取范围':'职业伤害'} +${amount}${['hp_max','hp_regen'].includes(c.stat)?'':'%'}`});}
  return pool;
 }
 export function survivalChoices(g:Game):Upgrade[]{
@@ -88,6 +95,7 @@ export function chooseSurvival(g:Game,id:string){const c=g.choices.find(x=>x.id=
   if((s.id==='skeleton'||s.id==='beast')&&s.count>oldCount)s.cd=Math.min(s.cd,.3);
   g.recompute();}
  else{const key=id.slice(2),n=g.survival.charms[key]??0;if(n>=5||(!n&&Object.keys(g.survival.charms).length>=6))return;g.telemetry.event(g,'choice',{id,level:g.level});g.survival.charms[key]=n+1;g.upgrades[c.stat!]=(g.upgrades[c.stat!]??0)+c.value;g.recompute();if(c.stat==='hp_max')g.player.hp=Math.min(g.maxHP,g.player.hp+c.value);}
+ rewardGrace(g,g.survival.choiceChest?'chest':'upgrade');
  g.choices=[];g.phase='battle';g.survival.choiceChest=false;g.emit();
 }
 /** Every chapter starts at level one in this mode; legacy chapter stats assumed prior equipment. */
@@ -179,7 +187,13 @@ export function survivalTick(g:Game,dt=0){
   state.toast='';
   announceEncounter(g,boss);
  }
- if(g.clock<end&&g.clock>=state.spawnAt&&g.enemies.length<220){const e=g.spawnEnemy(survivalSpawnKind(g));tuneSurvivalEnemy(g,e,'normal');state.spawnAt=g.clock+(legacy?survivorSpawnInterval:tenMinuteInterval)(g.clock);}
+ samplePressure(g);
+ if(g.clock<end&&g.clock>=state.spawnAt&&g.enemies.length<220){
+  const e=g.spawnEnemy(survivalSpawnKind(g));
+  tuneSurvivalEnemy(g,e,'normal');
+  if(!legacy&&g.clock<finalAt)state.pressure.admitted+=e.maxHp;
+  state.spawnAt=g.clock+(legacy?survivorSpawnInterval(g.clock):tenMinuteInterval(g.clock)/spawnRate(g));
+ }
  if(g.clock>=state.eliteAt&&g.clock<finalAt){const native=MAPS[g.mapId].monsterPool.filter(id=>NATIVE_ELITES.includes(id));const e=g.spawnEnemy(native.length?g.rng.pick(native):survivalSpawnKind(g));if(!e.elite){e.elite=true;e.hp=e.maxHp=e.maxHp*4;}tuneSurvivalEnemy(g,e,'elite');e.exp=Math.max(4,Math.round(e.exp*1.5));state.eliteAt=g.clock+(legacy?(g.clock>=600?90:120):(g.clock>=300?45:60));announceEncounter(g,e);}
  // A missed phase kill must not silently multiply chapter bosses. The next
  // phase opportunity is skipped, not banked for an immediate respawn.

@@ -1,3 +1,4 @@
+import {ordinary,potionChance} from './survivor-pressure';
 import {blocksStep,clipEnemyStep,contactRange,hitRecovery,overlapsPlayer,resolveBodyContact,walkable,walkPlayer} from './body-contact';
 import {beastReach,closeBossPressure,closeBonus} from './encounters';
 import {chargeRange,empoweredElite,chargeDuration,chargeWindup,chargeRadius,inMeleeArc,JUMP_RADIUS,lockEndpoint,attackProfile} from './enemy-attack';
@@ -2245,6 +2246,8 @@ export class Game {
     for (const f of this.effects)
       if (f.kind === "trap" && f.targetId === e.id) f.life = 0;
     const dealt = Math.min(e.hp, damage);
+    if(this.survivorMode&&!this.survival.legacyPace&&ordinary(e))
+      this.survival.pressure.cleared+=dealt;
     e.hp -= damage;
     this.monsterSound(e,e.hp<=0 ? "death" : "hurt");
     e.hitAt = this.clock;
@@ -2318,7 +2321,9 @@ export class Game {
           itemId,
           level:e.level??this.wave,
         });
-      const heal=healthDrop(e,()=>this.rng.next());
+      const adaptive=this.survivorMode&&!this.survival.legacyPace;
+      const heal=healthDrop(e,()=>this.rng.next(),adaptive?potionChance(this):.04);
+      if(adaptive&&heal)this.survival.pressure.lastPotion=this.clock;
       if(heal){const point=this.canStand(e.x+18,e.y+8) ? {x:e.x+18,y:e.y+8} : {x:e.x,y:e.y};appendLoot(this.drops,{id:++this.id,...point,exp:0,gold:0,born:this.clock,heal,level:e.level??this.wave});}
     }
   }
@@ -2374,6 +2379,29 @@ export class Game {
       life: 0.9,
     });
     if (this.player.hp === 0) this.finish(false,source);
+    else if(this.survivorMode&&!this.survival.legacyPace){
+      this.survival.pressure.taken+=actual;
+      if(actual>0)this.tryBreakout();
+    }
+  }
+  private tryBreakout(){
+    const p=this.survival.pressure;
+    if(p.rescued||this.player.hp>this.maxHP*.2)return;
+    const crowd=this.enemies.filter(e=>e.hp>0&&ordinary(e)&&
+      Math.hypot(e.x-this.player.x,e.y-this.player.y)<=112&&this.attackLineClear(this.player,e));
+    if(crowd.length<4)return;
+    p.rescued=true;
+    const heal=Math.ceil(this.maxHP*.15);
+    this.player.hp+=heal;
+    this.tao.healing.breakout=heal;
+    for(const e of crowd){
+      const dx=e.x-this.player.x,dy=e.y-this.player.y,d=Math.hypot(dx,dy);
+      this.pushEnemy(e,d?dx/d:1,d?dy/d:0,88);
+      e.windup=0;
+    }
+    this.effect("heal",this.player.x,this.player.y,0,.7);
+    this.floating.push({id:++this.id,x:this.player.x,y:this.player.y-76,text:'绝境突围 +'+heal,color:'#96e6a4',life:1.5});
+    this.telemetry.event(this,'breakout',{heal,count:crowd.length});
   }
   beginUpgrade() {
     this.exp -= this.experienceRequired;

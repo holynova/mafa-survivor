@@ -1,7 +1,7 @@
 import type {Game,Upgrade} from './game';
 import type {SkillId} from './spells';
-import {CHARMS} from './survivor';
-import {evolutionReadiness} from './survivor-evolutions';
+import {CHARMS,survivalBonuses} from './survivor';
+import {evolutionReadiness,bankedEvolutionChoices} from './survivor-evolutions';
 
 // Existing inventory illustrations by item type. No boot sprite in this atlas.
 export const charmArt:Record<typeof CHARMS[number]['id'],string|null>={
@@ -38,4 +38,21 @@ export function nextEvolution(g:Game,id:SkillId){
  if(r.rank+1<r.requiredRank)missing.push('升至'+r.requiredRank+'级');
  if(!r.hasCharm)missing.push(CHARMS.find(c=>c.id===r.recipe.charm)!.name);
  return r.recipe.name+' · '+(missing.length?missing.join(' + '):r.stored?'选后自动进化':r.eligibleChests?'选后拾取金色宝箱':g.survival.legacyPace?'追猎第8分钟起登场的精英':'02:00 起击败精英或首领');
+}
+
+/** Explain the next concrete benefit, never promise a simulated DPS multiplier. */
+export function choiceHint(g:Game,c:Upgrade){
+ if(g.survival.legacyPace||c.id.startsWith('evo:'))return;
+ if(bankedEvolutionChoices(g).includes(c.id))return {priority:'gold',label:'可进化'};
+ if(g.player.hp<g.maxHP*.35&&(c.id==='p:life'||c.id==='p:recovery'))
+  return {priority:'jade',label:c.id==='p:life'?'立即回血':'持续回血'};
+ if(!c.skill)return;
+ const s=g.skills.find(s=>s.id===c.skill);
+ if(!s||s.rank>=8)return;
+ const next=survivalBonuses({id:s.id,rank:s.rank+1});
+ if(next.count<=s.count)return;
+ const summon=s.id==='skeleton'||s.id==='beast';
+ if(!summon&&!['fireball','bigfireball','lightning','talisman','poison','holy','heal','reveal'].includes(s.id))return;
+ const pct=Math.round(100*(next.count-s.count)/(1+s.count));
+ return {priority:pct>=100?'gold':'bronze',label:(summon?'编制':'目标数')+'+'+pct+'%'};
 }

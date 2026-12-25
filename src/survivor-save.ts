@@ -1,3 +1,4 @@
+import {newPressure} from './survivor-pressure';
 import {evolutionRank} from './survivor-evolutions';
 import {WARD_SECONDS} from './chapter-challenge';
 import {BAG_SIZE,EQUIPMENT_PREFERENCES} from './auto-equipment';
@@ -29,6 +30,11 @@ const charmId=z.string().refine(v=>CHARMS.some(c=>c.id===v));
 const challenge=z.object({status:z.enum(['idle','active','won','expired']),enemyId:z.number().int().nonnegative(),endsAt:z.number().finite().nonnegative(),ward:z.object({x:n,y:n,held:z.number().finite().min(0).max(WARD_SECONDS)}).strict().optional()}).strict().default(()=>({status:'idle' as const,enemyId:0,endsAt:0}));
 import {DIFFICULTIES} from './survivor-difficulty';
 const survival=z.object({
+ pressure:z.object({
+  sampleAt:n.nonnegative(),admitted:n.nonnegative(),cleared:n.nonnegative(),taken:n.nonnegative(),
+  clearance:n.min(0).max(1.41),rate:n.min(.8).max(1.3),holdUntil:n.nonnegative(),
+  bestTier:n.int().nonnegative(),lastPotion:n.nonnegative(),rescued:z.boolean(),
+ }).strict().default(newPressure),
  storedEvolution:z.boolean().default(false),
  contactReadyAt:n.nonnegative().default(0),
  manualGear:z.boolean().default(false),

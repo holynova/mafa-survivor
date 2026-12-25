@@ -622,3 +622,10 @@
 .survivor-bronze .bronze-bag .bronze-item-slot { width:100%; aspect-ratio:1; height:auto; min-height:0; padding:0; }
 .survivor-bronze .bronze-bag button:disabled { opacity:.65; }
 .survivor-bronze .survivor-controls .bronze-open-bag { border:1px solid #997643; color:#ffdf9d; background:#1c120be6; padding:4px 9px; }
+
+.survivor-bronze .choice-reason {
+  display:inline-block; margin-inline-start:7px; vertical-align:middle;
+  color:#efbc82; font:600 12px/1.4 system-ui; white-space:nowrap;
+}
+.survivor-bronze .choice-reason[data-priority=gold] { color:#ffda70; }
+.survivor-bronze .choice-reason[data-priority=jade] { color:#99e5b2; }

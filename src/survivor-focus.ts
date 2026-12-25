@@ -1,6 +1,6 @@
 import type {Game,Upgrade} from './game';
 import {getSkill,type SkillId} from './spells';
-import {EVOLUTIONS} from './survivor-evolutions';
+import {EVOLUTIONS,bankedEvolutionChoices} from './survivor-evolutions';
 
 /** Two missed offers trigger an eligible main-skill offer; no extra XP or ranks. */
 export function focusedChoices(g:Game,shuffled:Upgrade[]):Upgrade[]{
@@ -22,6 +22,12 @@ export function focusedChoices(g:Game,shuffled:Upgrade[]):Upgrade[]{
   if(recipe && !g.survival.evolved.includes(id) && !g.survival.charms[recipe.charm] && g.skills.some(s=>s.id===id&&s.rank>=(g.survival.legacyPace?8:4))) {
    add(shuffled.find(c=>c.id==='p:'+recipe.charm));
   }
+ }
+ if(!g.survival.legacyPace){
+  // Use a free slot to finish a banked recipe or help a wounded player.
+  // Never displace the main-skill guarantees above.
+  for(const id of bankedEvolutionChoices(g))add(shuffled.find(c=>c.id===id));
+  if(g.player.hp<g.maxHP*.35)add(shuffled.find(c=>c.id==='p:life')??shuffled.find(c=>c.id==='p:recovery'));
  }
  for(const choice of shuffled)add(choice);
  for(const id of mains)g.survival.focusMisses[id]=!eligible.includes(id)||selected.some(c=>c.skill===id)?0:Math.min(2,(g.survival.focusMisses[id]??0)+1);

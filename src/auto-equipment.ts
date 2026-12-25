@@ -1,3 +1,4 @@
+import {rewardGrace} from './survivor-pressure';
 import {sellPrice} from './rules';
 import {getItem,SLOT_KEYS,type Item,type Slot} from './content';
 import type {Game} from './game';
@@ -30,6 +31,7 @@ export function equipFromBag(g:Game,index:number,slot:Slot){
  if(!g.validItem(item)||!gearSlots(item).includes(slot))return false;
  const old=g.equipment[slot];
  g.equipment[slot]=stored;
+ rewardGrace(g,'gear',item.tier);
  if(old)g.survival.bag[index]=old;
  else g.survival.bag.splice(index,1);
  g.telemetry.event(g,'equipment',{slot,from:old?.itemId??null,to:item.id});

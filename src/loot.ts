@@ -1,3 +1,4 @@
+import {rewardGrace} from './survivor-pressure';
 import {getItem,isBossKind} from "./content";
 import {autoEquipSlot,BAG_SIZE} from './auto-equipment';
 import {sellPrice} from "./rules";
@@ -5,10 +6,10 @@ import type {Drop,Enemy,Game} from "./game";
 import {collectPotion} from "./potions";
 
 /** Small, source-backed potions: rare ordinary drops and reliable Boss recovery. */
-export function healthDrop(enemy:Enemy,roll:()=>number) {
+export function healthDrop(enemy:Enemy,roll:()=>number,ordinaryChance=.04) {
   if(enemy.summoned)return 0;
   if(isBossKind(enemy.kind))return 35;
-  return roll()<(enemy.elite ? .15 : .04) ? 20 : 0;
+  return roll()<(enemy.elite ? .15 : ordinaryChance) ? 20 : 0;
 }
 const currency=(d:Drop)=>!d.itemId && !d.heal;
 function mergeCurrency(a:Drop,b:Drop){a.exp+=b.exp;a.gold+=b.gold;a.level=Math.max(a.level??1,b.level??1);}
@@ -45,7 +46,7 @@ export function collectLoot(g:Game,d:Drop) {
     const keep=g.survivorMode&&g.survival.manualGear&&item.kind==='equipment'&&g.validItem(item);
     for(let i=0;i<count;i++) {
       const slot=autoEquipSlot(g,item);
-      if(slot){const old=g.equipment[slot];if(old){const value=sellPrice(old.paid,getItem(old.itemId).price);gold(g,value);sold+=value;}g.telemetry.event(g,"equipment",{slot,from:old?.itemId??null,to:item.id});g.equipment[slot]={itemId:item.id,paid:0};g.recompute();equipped=true;}
+      if(slot){const old=g.equipment[slot];if(old){const value=sellPrice(old.paid,getItem(old.itemId).price);gold(g,value);sold+=value;}g.telemetry.event(g,"equipment",{slot,from:old?.itemId??null,to:item.id});g.equipment[slot]={itemId:item.id,paid:0};g.recompute();rewardGrace(g,'gear',item.tier);equipped=true;}
       else if(keep){
         if(g.survival.bag.length>=BAG_SIZE){remaining=count-i;break;}
         g.survival.bag.push({itemId:item.id,paid:0});stored++;
