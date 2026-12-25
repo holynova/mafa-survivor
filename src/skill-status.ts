@@ -19,7 +19,7 @@ export function skillStatus(g:Game,s:Skill):SkillStatus{
   const h=healingCandidates(g,s);if(!h.triggered)return state('等待受伤',s.id==='heal'?'自身生命低于70%，或范围内召唤物低于50%时自动治疗。':`范围内至少两名友方受伤，或自身生命低于${(g.survivorMode?70:35)+(skillExtras(s).triggerHP??0)}%时自动治疗。`);
  }
  if(s.id==='skeleton'||s.id==='beast'){
-  const c=summonCapacity(g,s);return c.full?state('召唤已满',`同类存活 ${c.owned}/${c.cap}；骷髅与神兽共用总上限。`):state('等待召唤','附近有可站立的空位时自动补充召唤物。');
+  const c=summonCapacity(g,s);return c.full?state('召唤已满',`同类存活 ${c.owned}/${c.cap}；骷髅与神兽各自计数。`):state('等待召唤','附近有可站立的空位时自动补充召唤物。');
  }
  const targets=g.targetList(s,false),near=(r:number)=>targets.filter(e=>Math.hypot(e.x-g.player.x,e.y-g.player.y)<r);
  if(s.id==='invisible'){

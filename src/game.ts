@@ -1,6 +1,6 @@
 import {blocksStep,clipEnemyStep,contactRange,hitRecovery,overlapsPlayer,resolveBodyContact,walkable,walkPlayer} from './body-contact';
 import {beastReach,closeBossPressure,closeBonus} from './encounters';
-import {chargeDuration,chargeWindup,CHARGE_RADIUS,inMeleeArc,JUMP_RADIUS,lockEndpoint,meleeProfile} from './enemy-attack';
+import {chargeRange,empoweredElite,chargeDuration,chargeWindup,chargeRadius,inMeleeArc,JUMP_RADIUS,lockEndpoint,attackProfile} from './enemy-attack';
 import {resolveSurvivorStart,survivorStartGuide} from './survivor-starts';
 import {SurvivorTelemetry} from "./survivor-telemetry";
 import {stompRadius,stompWindup,stompRecovery} from './boss-timing';
@@ -47,7 +47,7 @@ import {
   createTaoState,
   castTaoist,
   updateTaoist,
-  refreshSummons,
+  refreshSummons,reconcileSummons,
   summonPoint,
   enemyVictim,
   canDetect,
@@ -485,11 +485,12 @@ export class Game {
   }
   get detectionRange() { return 300*(1+(this.stats.detection_range??0)/100); }
   newSkill(id: SkillId, rank = 1): Skill {
+    rank=clamp(Math.floor(rank),1,this.survivorMode?8:MAX_SKILL_RANK);
     return {
       id,
-      rank: clamp(Math.floor(rank),1,MAX_SKILL_RANK),
+      rank,
       cd: 0.3,
-      ...canonicalBonuses(id,rank),
+      ...(this.survivorMode ? survivalBonuses({id,rank}) : canonicalBonuses(id,rank)),
     };
   }
   start(mode: Mode, seed = 176, classId: ClassId = this.classId, warriorFourSlot = false, mapId: MapId = this.mapId, survivorStart?: SkillId) {
@@ -624,6 +625,7 @@ export class Game {
     this.id=saved.nextId-1;this.rng=new Rng(saved.rngState);
     for(const skill of this.skills)Object.assign(skill,survivalBonuses(skill));
     for(const choice of this.choices)if(choice.skill&&choice.id.startsWith("s:")){const rank=this.skills.find(s=>s.id===choice.skill)?.rank??0;choice.description=survivalGrowth(choice.skill)[rank]?.label??choice.description;}
+    reconcileSummons(this);
     this.recompute();this.player.hp=saved.state.player.hp;
     this.previous='battle';this.phase=saved.state.phase==='upgrade'?'upgrade':'paused';
     this.input={x:0,y:0};this.touchInput={x:0,y:0};this.player.moving=false;
@@ -903,7 +905,7 @@ export class Game {
           const hit = [this.player, ...this.pets.filter((p) => p.hp > 0)]
             .find((a) => {
               const reach=this.survivorMode && a===this.player
-                ? Math.max(CHARGE_RADIUS,contactRange(e)+.001) : CHARGE_RADIUS;
+                ? Math.max(chargeRadius(e),contactRange(e)+.001) : chargeRadius(e);
               return Math.hypot(a.x-e.x,a.y-e.y)<reach && this.attackLineClear(e,a);
             });
           if (hit) {
@@ -923,7 +925,7 @@ export class Game {
         if(e.kind === "womaBrave")e.staggerUntil=this.clock+1.8;
         continue;
       }
-      if ((e.elite || e.kind === "whiteBoar" || e.kind === "skeletonWarrior") && !e.ranged && victim.visible && d > 90 && d < (e.kind === "skeletonWarrior" ? 180 : 300) && e.chargeCD === 0 && e.windup === 0 && canStartMajorAttack(this,e) && (!this.navigation || this.navigation.lineClear(e, victim))) {
+      if ((e.elite || e.kind === "whiteBoar" || e.kind === "skeletonWarrior") && !e.ranged && victim.visible && d > 90 && d < chargeRange(e) && e.chargeCD === 0 && e.windup === 0 && canStartMajorAttack(this,e) && (!this.navigation || this.navigation.lineClear(e, victim))) {
         e.chargeTarget = lockEndpoint(this,e,victim,e.speed*4*chargeDuration(e.kind),true);
         this.monsterSound(e,"attack");
         e.chargeWindupUntil = this.clock + chargeWindup(e.kind);
@@ -935,7 +937,7 @@ export class Game {
         e.windup -= dt;
         if (e.windup <= 0) {
           if(sweep&&e.meleeAim!==undefined){
-            const {radius}=meleeProfile(e.kind);
+            const {radius}=attackProfile(e);
             const fx=this.effect(isBossKind(e.kind)?'firesword':'cleave',e.x,e.y,radius,.42,e.dir);
             fx.aimAngle=e.meleeAim;
             for(const actor of [this.player,...this.pets]){
@@ -969,14 +971,14 @@ export class Game {
       }
       if (
         victim.visible &&
-        d < (sweep?meleeProfile(e.kind).engage:isBossKind(e.kind) ? 72 : 29) &&
+        d < (sweep?attackProfile(e).engage:isBossKind(e.kind) ? 72 : 29) &&
         e.attackCD === 0 &&
         (!(e.elite||isBossKind(e.kind))||canStartMajorAttack(this,e)) &&
         this.attackLineClear(e,victim)
       ) {
         e.attackTarget = victim.id;
         e.meleeAim=sweep?Math.atan2(dy,dx):undefined;
-        e.windup = sweep?meleeProfile(e.kind).windup:isBossKind(e.kind) ? 0.65 : 0.4;
+        e.windup = sweep?attackProfile(e).windup:isBossKind(e.kind) ? 0.65 : 0.4;
         this.monsterSound(e,"attack");
         continue;
       }
@@ -1313,12 +1315,13 @@ export class Game {
     const arrow=["skeletonArcher","zumaArcher"].includes(e.kind);
     const poison=["spider",...EXPANSION_RANGED].includes(e.kind);
     const speed=poison ? 160 : 180;
-    for (const offset of ["zumaArcher","evilSnake"].includes(e.kind) ? [-0.22,0,0.22] : [0]) {
+    const fan=empoweredElite(e)?[-.44,-.22,0,.22,.44]:["zumaArcher","evilSnake"].includes(e.kind)?[-.22,0,.22]:[0];
+    for (const offset of fan) {
       const a=angle+offset;
       this.projectiles.push({
         id:++this.id,x:e.x,y:e.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,
         damage:["spider",...TEMPLE_RANGED].includes(e.kind) ? e.damage : Math.round(e.damage*0.8),
-        life:3,dir:(((Math.round(a/(Math.PI/8))+4)%16)+16)%16,
+        life:empoweredElite(e)?3.6:3,dir:(((Math.round(a/(Math.PI/8))+4)%16)+16)%16,
         faction:"enemy",visual:poison ? "poison" : arrow ? "arrow" : e.kind==="flameWoma" ? "womaFlame" : undefined,
         damageKind:arrow ? "physical" : "magic",homing:false,hitChance:75,enemyKind:e.kind,
         ...(this.survivorMode&&(e.elite||isBossKind(e.kind))?{majorSource:e.id}:{}),

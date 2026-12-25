@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest';
 import type Phaser from 'phaser';
-import {drawDanger} from '../src/danger-render';
+import {drawHeroFooting,drawDanger} from '../src/danger-render';
 
 function graphics(){
  const calls:{method:string;args:unknown[]}[]=[];
@@ -28,33 +28,34 @@ it('fills the same locked attack lane during the impact without a stroke',()=>{
  expect(calls[1].args).toEqual([[{x:10,y:36},{x:110,y:36},{x:110,y:4},{x:10,y:4}],true]);
 });
 
-it('marks the true stomp radius in both flash modes, with segmented ground markers',()=>{
+it('only fills locked footprints without borders, arrows or moving edges',()=>{
  for(const reduced of [false,true]){
-  for(const progress of [.25,.75]){
-   const {g,calls}=graphics();
-   drawDanger(g,{id:'stomp',shape:'circle',x:50,y:70,radius:130,progress,until:1},0,reduced,true);
-   expect(calls.some(c=>c.method==='strokeCircle'||c.method==='fillCircle')).toBe(false);
-   const segments=calls.filter(c=>c.method==='fillPoints');
-   expect(segments.length).toBe(16);
-   for(const segment of segments){
-    const [left,tip,right]=segment.args[0] as {x:number;y:number}[];
-    for(const point of [left,right])expect(Math.hypot(point.x-50,point.y-70)).toBeCloseTo(130);
-    expect(Math.hypot(tip.x-50,tip.y-70)).toBeLessThan(130);
-   }
+  const base={id:'spell',x:50,y:70,until:1};
+  const lane={...base,shape:'lane' as const,toX:300,toY:70,width:96};
+  for(const zone of [
+    {...base,shape:'circle' as const,radius:130},
+    {...base,shape:'sector' as const,radius:100,angle:0,halfAngle:1},
+    lane,{...lane,charge:true},{...lane,rift:true},{...lane,venom:true}
+  ]){
+   const shape=(progress:number)=>{
+    const {g,calls}=graphics();
+    drawDanger(g,{...zone,progress},0,reduced,true);
+    expect(calls.map(c=>c.method)).toEqual(['fillStyle',zone.shape==='circle'?'fillCircle':'fillPoints']);
+    return calls[1].args;
+   };
+   expect(shape(0)).toEqual(shape(1));
+   if(zone.shape==='circle')expect(shape(.5)).toEqual([50,70,130]);
   }
  }
 });
 
-it('keeps the charge boundary locked when the cue advances toward its target',()=>{
- const geometry=(progress:number)=>{
+it('centers the hero glow on the feet and distinguishes danger without strokes',()=>{
+ const glow=(danger:boolean)=>{
   const {g,calls}=graphics();
-  drawDanger(g,{id:'charge',shape:'lane',x:10,y:20,toX:110,toY:20,width:32,progress,until:1},0,true,true);
-  const strokes=calls.filter(c=>c.method==='strokePoints');
-  const arrow=strokes.find(c=>!c.args[1])?.args[0] as {x:number;y:number}[];
-  return {boundary:strokes[0].args[0],tip:arrow[1]};
+  drawHeroFooting(g,{x:120,y:78},danger);
+  expect(calls.every(c=>['fillStyle','fillEllipse'].includes(c.method))).toBe(true);
+  expect(calls[1].args.slice(0,2)).toEqual([120,80]);
+  return calls[0].args[0];
  };
- const start=geometry(0),end=geometry(1);
- expect(start.boundary).toEqual(end.boundary);
- expect(start.tip.x).toBeLessThan(end.tip.x);
- expect(end.tip).toEqual({x:110,y:20});
+ expect(glow(true)).not.toBe(glow(false));
 });

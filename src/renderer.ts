@@ -6,9 +6,8 @@ import {ordinaryHealthBarIds} from './health-bar-visibility';
 import {runtimeDiagnostics,observeRuntime} from "./runtime-diagnostics";
 import {visualPreferences,DEFAULT_VISUAL,floatingPresentation,effectOpacity} from './visual-settings';
 import {atlasResidency,unusedAtlasPages} from './asset-residency';
-import {eliteScale,monsterName,enemyDangerZones,type DangerZone} from './encounters';
-import {inRift} from './rift';
-import {DANGER_DEPTH,drawDanger,enemyMagic} from './danger-render';
+import {heroThreat,eliteScale,monsterName,enemyDangerZones,type DangerZone} from './encounters';
+import {drawHeroFooting,DANGER_DEPTH,drawDanger,enemyMagic} from './danger-render';
 import {eligibleEvolutions} from './survivor-evolutions';
 import {invisible} from "./taoist";
 import {cameraWorldView,frameBounds,intersectsView,type ViewRect} from './render-visibility';
@@ -874,38 +873,14 @@ class BattleScene extends Phaser.Scene {
                 this.fx('enemy-magic-'+e.id+'-'+j+'-'+i,f.name,f.x,f.y,f.time,f.depth,f.scale,12,0,f.alpha));
             }
           }
-        }else {
-        if (e.windup > 0) {
-          (game.survivorMode?this.danger:this.bars)
-            .lineStyle(2, 0xf1b070, 0.6)
-            .strokeEllipse(
-              e.x,
-              e.y + 1,
-              isBossKind(e.kind) ? 145 : 52,
-              isBossKind(e.kind) ? 75 : 25,
-            );
-        }
-        if (!game.survivorMode) {
-        if (e.chargeTarget && (e.chargeWindupUntil ?? 0) > game.clock) {
-          this.bars.lineStyle(3, 0xe6a754, 0.6)
-            .lineBetween(e.x, e.y, e.chargeTarget.x, e.chargeTarget.y)
-            .strokeEllipse(e.chargeTarget.x, e.chargeTarget.y, 50, 24);
-        }
-        if (e.stompAt !== undefined && e.stompOrigin) {
-          this.bars.lineStyle(3, 0xe39a6c, 0.85)
-            .strokeCircle(e.stompOrigin.x, e.stompOrigin.y, 130)
-            .fillStyle(0xb96b42, 0.14).fillCircle(e.stompOrigin.x, e.stompOrigin.y, 130 * Math.max(0, 1 - (e.stompAt - game.clock)));
-        }
-        if(e.bossJumpTarget && game.clock<(e.bossJumpWindupUntil ?? 0)) {
-          this.bars.lineStyle(3,0xf1ba72,0.9).strokeCircle(e.bossJumpTarget.x,e.bossJumpTarget.y,110)
-            .fillStyle(0xd6904b,0.14).fillCircle(e.bossJumpTarget.x,e.bossJumpTarget.y,110)
-            .lineStyle(2,0xf1ba72,0.6).lineBetween(e.x,e.y,e.bossJumpTarget.x,e.bossJumpTarget.y);
-        }
-        if(e.shock) this.bars.lineStyle(76,0xd18a4c,0.17)
-          .lineBetween(e.shock.origin.x,e.shock.origin.y,e.shock.target.x,e.shock.target.y)
-          .lineStyle(2,0xffcf81,0.85).lineBetween(e.shock.origin.x,e.shock.origin.y,e.shock.target.x,e.shock.target.y);
-        }
-        if((e.awakenAt ?? 0)>game.clock) this.danger.fillStyle(0xe7803e,.28).fillCircle(e.x,e.y,42);
+        }else{
+          const layer=game.survivorMode?this.danger:this.bars;
+          if(e.windup>0)layer.fillStyle(0xf1b070,.22).fillEllipse(e.x,e.y+1,52,25);
+          if(e.chargeTarget&&(e.chargeWindupUntil??0)>game.clock){
+            drawDanger(layer,{shape:'lane',id:'charge',x:e.x,y:e.y,toX:e.chargeTarget.x,toY:e.chargeTarget.y,
+              width:64,charge:true,progress:0,until:e.chargeWindupUntil!},0,false,game.survivorMode);
+          }
+          if((e.awakenAt??0)>game.clock)this.danger.fillStyle(0xe7803e,.28).fillCircle(e.x,e.y,42);
         }
       }
       for(const [id,zone] of this.dangerMemory){
@@ -927,7 +902,7 @@ class BattleScene extends Phaser.Scene {
           p.y,
           invisible(game,p.id) ? 0.4 : 1,
         );
-        this.bars
+        if(!game.survivorMode)this.bars
           .lineStyle(1, 0x83c88a, 0.8)
           .strokeEllipse(p.x, p.y + 3, 32, 16);
         this.bars
@@ -1032,17 +1007,16 @@ class BattleScene extends Phaser.Scene {
           game.player.y + 1,
           1,
         );
-      if(hero.motion!=="death"){
+      if(hero.motion!=="death"&&game.player.hp>0){
         const {x,y}=game.player;
         if(game.survivorMode){
-          // The ground spell stays below map objects. Keep a readable warning
-          // at the hero's feet even when a canopy covers the entire lane.
-          const danger=game.enemies.some(e=>e.hp>0&&e.rift&&inRift(game,e.rift,game.player));
-          const color=danger?0xff643f:game.player.hp<=game.maxHP*.3?0xff9270:0xffe498;
-          if(danger)this.label(-5000000,'火线内',x,y+30,'#ffd6a1',1,13,true);
-          this.bars.lineStyle(4,0x291706,.92).strokeEllipse(x,y+3,37,17);
-          this.bars.lineStyle(2,color,1).strokeEllipse(x,y+3,37,17);
-          this.bars.fillStyle(color,1).fillTriangle(x-4,y+13,x+4,y+13,x,y+18);
+          let threat:string|undefined;
+          for(const e of game.enemies){
+            threat=heroThreat(game,e);
+            if(threat)break;
+          }
+          drawHeroFooting(this.danger,game.player,!!threat);
+          if(threat)this.label(-5000000,threat,x,y+25,'#ffd6a1',1,13,true);
         }else this.bars.lineStyle(1,0xe4cc83,.65).strokeEllipse(x,y+3,30,15);
       }
       for (const f of floatingPresentation(game.floating,visual.numbers))this.label(f.id,f.text,f.x,f.y,f.color,Math.min(1,f.life*2),15);

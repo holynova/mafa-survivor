@@ -1,4 +1,6 @@
-import {chargeWindup,CHARGE_RADIUS,SHOCK_HALF_WIDTH,JUMP_RADIUS,meleeProfile} from './enemy-attack';
+import {inRift} from './rift';
+import {inShockLane} from './temple';
+import {inMeleeArc,chargeWindup,chargeRadius,SHOCK_HALF_WIDTH,JUMP_RADIUS,attackProfile} from './enemy-attack';
 import {stompWindup,stompRadius,shockWindup} from './boss-timing';
 import type {Enemy,Game} from './game';
 import {isBossKind,MONSTERS} from './content';
@@ -25,13 +27,36 @@ export function enemyDangerZones(e:Enemy,clock:number,survivorMode=false):Danger
  if(e.shock)return [{id:`${e.id}:shock:${e.shock.at}`,shape:'lane',venom:e.kind==='chulong',x:e.shock.origin.x,y:e.shock.origin.y,toX:e.shock.target.x,toY:e.shock.target.y,width:SHOCK_HALF_WIDTH*2,until:e.shock.at,progress:progress(e.shock.at,shockWindup(e.kind,survivorMode))}];
  if(e.stompAt!==undefined&&e.stompOrigin)return [{id:`${e.id}:stomp:${e.stompAt}`,shape:'circle',...e.stompOrigin,radius:stompRadius(e.kind,survivorMode),until:e.stompAt,progress:progress(e.stompAt,stompWindup(e.kind,survivorMode))}];
  if(e.bossJumpTarget&&clock<(e.bossJumpUntil??0))return [{id:`${e.id}:jump:${e.bossJumpUntil}`,shape:'circle',...e.bossJumpTarget,radius:JUMP_RADIUS,until:e.bossJumpUntil!,progress:progress(e.bossJumpUntil!,1.4)}];
- if(e.chargeTarget&&clock<(e.chargeWindupUntil??0))return [{id:`${e.id}:charge:${e.chargeWindupUntil}`,shape:'lane',charge:survivorMode,x:e.x,y:e.y,toX:e.chargeTarget.x,toY:e.chargeTarget.y,width:CHARGE_RADIUS*2,until:e.chargeWindupUntil!,progress:progress(e.chargeWindupUntil!,chargeWindup(e.kind))}];
+ if(e.chargeTarget&&clock<(e.chargeWindupUntil??0))return [{id:`${e.id}:charge:${e.chargeWindupUntil}`,shape:'lane',charge:survivorMode,x:e.x,y:e.y,toX:e.chargeTarget.x,toY:e.chargeTarget.y,width:chargeRadius(e)*2,until:e.chargeWindupUntil!,progress:progress(e.chargeWindupUntil!,chargeWindup(e.kind))}];
  if(survivorMode&&e.windup>0&&!e.ranged&&e.meleeAim!==undefined){
-  const {radius,halfAngle,windup}=meleeProfile(e.kind);
+  const {radius,halfAngle,windup}=attackProfile(e);
   return [{id:e.id+':melee',shape:'sector',x:e.x,y:e.y,radius,halfAngle,angle:e.meleeAim,until:clock+e.windup,progress:progress(clock+e.windup,windup)}];
  }
  if(e.windup>0&&!e.ranged)return [{id:`${e.id}:melee`,shape:'circle',x:e.x,y:e.y,radius:isBossKind(e.kind)?105:46,until:clock+e.windup,progress:1-e.windup/(isBossKind(e.kind)?.65:.4)}];
  return [];
+}
+
+// Check the player's foot position against the committed attack, never HP,
+// target selection or a decorative sprite. Cover still blocks the warning.
+export function heroThreat(g:Game,e:Enemy){
+ if(e.hp<=0||!e.elite&&!isBossKind(e.kind))return;
+ const p=g.player;
+ if(e.rift)return inRift(g,e.rift,p)?'火线内':undefined;
+ if(e.shock){
+  const {origin,target}=e.shock;
+  if(inShockLane(p,origin,target)&&g.attackLineClear(e.kind==='chulong'?e:origin,p))
+   return e.kind==='chulong'?'毒雾内':'冲击波';
+ }else if(e.stompAt!==undefined&&e.stompOrigin){
+  const o=e.stompOrigin;
+  if(Math.hypot(p.x-o.x,p.y-o.y)<stompRadius(e.kind,true)&&g.attackLineClear(o,p)&&
+    (e.kind==='corpseKing'||g.attackLineClear(e,p)))return '震地';
+ }else if(e.bossJumpTarget){
+  const o=e.bossJumpTarget;
+  if(Math.hypot(p.x-o.x,p.y-o.y)<JUMP_RADIUS&&g.attackLineClear(o,p))return '跃击';
+ }else if(e.chargeTarget&&(e.chargeUntil??0)>g.clock){
+  const t=e.chargeTarget,r=chargeRadius(e);
+  if((inShockLane(p,e,t,r)||Math.hypot(p.x-t.x,p.y-t.y)<r||Math.hypot(p.x-e.x,p.y-e.y)<r)&&g.attackLineClear(e,p))return '冲锋';
+ }else if(e.windup>0&&inMeleeArc(e,p)&&g.attackLineClear(e,p))return '横扫';
 }
 
 export function compassBearing(dx:number,dy:number){

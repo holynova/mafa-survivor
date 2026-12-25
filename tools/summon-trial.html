@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>玛法幸存者 · 道士八宠试玩</title>
+  <title>玛法幸存者 · 道士十二宠试玩</title>
   <base href="/">
 </head>
 <body style="background:#16120e;color:#ecd3a1">
   <div id="world"></div>
-  <div id="root">正在准备六只骷髅和两只神兽…</div>
+  <div id="root">正在准备骷髅和神兽…</div>
   <script type="module">
     // Local Vite fixture only. All game modules, even their initializers, see
     // an empty in-memory store. Reloading the page resets the whole trial.
@@ -31,7 +31,7 @@
       readyListeners.add(ready);
       initializeGameAssets();
     });
-    const {survivalBonuses}=await import('/src/survivor.ts');
+    const {summonCapacity}=await import('/src/taoist.ts');
     const {SURVIVOR_SAVE_KEY}=await import('/src/survivor-save.ts');
     const {survivorGuide}=await import('/src/survivor-guide.ts');
     const params=new URLSearchParams(location.search);
@@ -40,7 +40,7 @@
     g.survivorMode=true;
     g.start('normal',176,'taoist',false,'biche','skeleton');
     if(final){
-      document.title='玛法幸存者 · 八宠决战试玩';
+      document.title='玛法幸存者 · 十二宠决战试玩';
       // Set the clock before summoning so all pet lifetimes start at the trial.
       const clearing=g.navigation.reachablePoints(g.player,120,460)
         .filter(p=>g.canStand(p.x,p.y))
@@ -63,31 +63,29 @@
       g.recompute();
       g.player.hp=g.maxHP;
     }
-    g.skills.push(g.newSkill('beast'));
+    const rank=final||evolution?8:Math.min(8,Math.max(1,Math.trunc(Number(params.get('rank'))||8)));
+    g.skills=[g.newSkill('skeleton',rank),g.newSkill('beast',evolution?7:rank)];
+    g.survival.mainSkills=['skeleton','beast'];
     for(const skill of g.skills){
-      skill.rank=evolution&&skill.id==='beast'?7:8;
-      Object.assign(skill,survivalBonuses(skill));
-      for(let i=0;i<(skill.id==='skeleton'?3:1);i++){
+      const {cap}=summonCapacity(g,skill);
+      for(let i=0;i<Math.ceil(cap/2);i++){
         skill.cd=0;
         g.cast(skill);
       }
+      if(summonCapacity(g,skill).owned!==cap)throw Error('召唤物数量异常');
     }
-    if(g.pets.length!==8)throw Error('召唤物数量异常');
     g.survival.seenSkills=['skeleton','beast'];
-    g.survival.toast='道士八宠试玩';
+    g.survival.toast='道士双召唤试玩';
+    if(!final&&!evolution)document.title='玛法幸存者 · '+rank+'级双召唤试玩';
     if(final){
-      const talisman=g.newSkill('talisman');
-      talisman.rank=8;
-      Object.assign(talisman,survivalBonuses(talisman));
+      const talisman=g.newSkill('talisman',8);
       g.skills.push(talisman);
       g.survival.seenSkills.push('talisman');
       g.survival.toast='决战试玩';
     }
     if(evolution){
       document.title='玛法幸存者 · 道士进化试玩';
-      const talisman=g.newSkill('talisman');
-      talisman.rank=7;
-      Object.assign(talisman,survivalBonuses(talisman));
+      const talisman=g.newSkill('talisman',7);
       g.skills.push(talisman);
       g.survival.seenSkills.push('talisman');
       g.survival.charms.spirit=1;

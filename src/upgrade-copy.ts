@@ -18,7 +18,7 @@ const introductions:Partial<Record<SkillId,string>>={
  talisman:'掷出灵魂火符，远程攻击一名敌人',lightning:'落雷集中打击一个目标',
  heal:'治疗附近一名受伤的友方或自己',groupHeal:'治疗周围受伤的友方，生命低于 70% 时也能自救',
  groupInvisible:'让自己与附近同伴隐身 5 秒，移动不解除',
- beast:'召唤2只喷火神兽，每只初始生命 270',
+ beast:'召唤1只喷火神兽，满级可带4只',
  ghost:'提高附近友方的魔法防御，持续 8 秒',armor:'提高附近友方的物理防御，持续 8 秒',
 };
 export function choiceEffect(c:Upgrade){

@@ -150,16 +150,25 @@ export function refreshSummons(g: Game) {
 export function summonCapacity(g: Game, s: Skill) {
   const source: "skeleton" | "beast" = s.id === "skeleton" ? "skeleton" : "beast";
   const owned = g.pets.filter((p) => p.hp > 0 && p.source === source);
-  const all = g.pets.filter(
-    (p) => p.hp > 0 && ["skeleton", "beast"].includes(p.source ?? ""),
-  );
-  // The existing count bonus represents a rank milestone. A milestone now
-  // grants a pair in survivor mode, including on resumed runs.
-  const batch = g.survivorMode ? 2 : 1;
-  const cap = source === "skeleton" ? Math.min(g.survivorMode ? 3 : 2, 1 + s.count) * batch : batch;
-  const limit = g.survivorMode ? 8 : 3;
-  const slots = Math.max(0, Math.min(batch, cap - owned.length, limit - all.length));
+  const cap = g.survivorMode
+    ? Math.min(source==='skeleton'?8:4,1+s.count)
+    : source==='skeleton'?Math.min(2,1+s.count):1;
+  const slots = Math.max(0, Math.min(g.survivorMode?2:1,cap-owned.length));
   return {source,cap,owned:owned.length,full:slots === 0,slots};
+}
+
+// Older survivor saves could carry a pair at rank one. Preserve the healthiest
+// allies and their cooldowns without creating free units on resume.
+export function reconcileSummons(g:Game) {
+  for(const skill of g.skills){
+    if(skill.id!=='beast'&&skill.id!=='skeleton')continue;
+    const {cap,owned}=summonCapacity(g,skill);
+    if(owned<=cap)continue;
+    const excess=g.pets.filter(p=>p.source===skill.id&&p.hp>0)
+      .sort((a,b)=>b.hp-a.hp).slice(cap);
+    g.pets=g.pets.filter(p=>!excess.includes(p));
+    for(const p of excess)delete g.tao.buffs[p.id];
+  }
 }
 
 // Spread pairs onto opposite sides, then fill the largest gaps. A second

@@ -43,7 +43,8 @@ it('projects an elite lane along travel, freezes the aim and lets a sidestep esc
   expect(r.center.x).toBeCloseTo(g.player.x+60);
   expect(r.lanes).toHaveLength(1);
   expect(inRift(g,r,{x:g.player.x+190,y:g.player.y})).toBe(true);
-  g.player.y+=70;
+  expect(inRift(g,r,{x:g.player.x,y:g.player.y+87})).toBe(true);
+  g.player.y+=90;
   g.input={x:0,y:1};
   expect(inRift(g,r,g.player)).toBe(false);
   const hurt=vi.spyOn(g,'hurt');
@@ -51,7 +52,7 @@ it('projects an elite lane along travel, freezes the aim and lets a sidestep esc
   updateRift(g,e);
   expect(hurt).not.toHaveBeenCalled();
   expect(e.rift).toBeUndefined();
-  expect(e.riftReadyAt).toBeGreaterThan(g.clock+5);
+  expect(e.riftReadyAt).toBeGreaterThan(g.clock+4);
 });
 
 it('resolves intersections only once and refreshes aim for the enraged three-lane return',()=>{

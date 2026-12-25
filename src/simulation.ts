@@ -1,3 +1,4 @@
+import {chargeRadius,attackProfile} from './enemy-attack';
 import {eligibleEvolutions} from "./survivor-evolutions";
 import { Game, WORLD, MOVEMENT_BOUNDS, type Mode, type Upgrade, type Offer, type Enemy } from "./game";
 import { getItem, isBossKind, type Bonuses, type MapId, type SkillId } from "./content";
@@ -25,7 +26,7 @@ function warningPressure(point:Point,e:Enemy) {
     (e.shock ? lanePressure(point,e.shock.origin,e.shock.target,55) : 0)+
     (e.stompOrigin ? Math.max(0,1-distance(point,e.stompOrigin)/155)*65 : 0)+
     (e.bossJumpTarget ? Math.max(0,1-distance(point,e.bossJumpTarget)/135)*65 : 0)+
-    (e.chargeTarget ? lanePressure(point,e,e.chargeTarget,50) : 0);
+    (e.chargeTarget ? lanePressure(point,e,e.chargeTarget,chargeRadius(e)+18) : 0);
 }
 function engagementPoint(g:Game,target:Enemy):Point {
   const reach=g.classId==="warrior" ? 40 : g.detectionRange*.75;
@@ -191,9 +192,9 @@ export function simulationInput(g:Game,previous={x:0,y:0},options:{seekChests?:b
       const predicted={x:e.x+(committed || approach ? 0 : (victim.x-e.x)/victimDistance*e.speed*horizon),
         y:e.y+(committed || approach ? 0 : (victim.y-e.y)/victimDistance*e.speed*horizon)};
       if(!g.navigation || g.navigation.lineClear(future,predicted,0)) {
-        const radius=g.classId==="warrior" ? e.windup>0 ? (isBossKind(e.kind) ? 125 : 75) : approach ? 28 : 42 : e.ranged ? 75 : 105;
+        const radius=g.classId==="warrior" ? e.windup>0 ? (isBossKind(e.kind) ? 125 : attackProfile(e).radius+11) : approach ? 28 : 42 : e.ranged ? 75 : 105;
         if(bossMelee) {
-          // 125/75px include margins beyond the real 105/46px melee hit radii.
+          // Allow a margin beyond the locked melee profile.
           // An early windup can admit a swing if, after this 10-tick action,
           // there is still enough time to leave that margin before impact.
           // Jumps use their locked landing warning below, not a melee escape.

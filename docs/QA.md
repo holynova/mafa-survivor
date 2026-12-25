@@ -1,3 +1,11 @@
+# v1.2.5 双召唤成长、精英范围与脚下提示 · 2026-12-25
+
+- pnpm test 通过 136 个文件、1,402 项。覆盖两条召唤成长线、技能升级后的补召、十二宠读档、低级旧档超额处理、无描边填色、脚下提示、精英近战与远程技能范围。pnpm run build、pnpm run assets:check、pnpm run assets:visual-check 通过，构建仍有大包与 Zod 注释警告。
+- 比奇、矿区、赤月三个职业，普通难度，种子 176、12、99。固定策略 20/27 局通关，221 次存档检查。另用道士骷髅起手、双召唤主修，9/9 局通关，89 次存档检查。都升满了两项技能，只有 3 局在决战首帧满编。阵亡与补召会影响实际在场数量，脚本通关率不能代表真人胜率。
+- 复测用 `node tools/simulate-survival.mjs --strategy=dual --seek-experience --seek-chests --use-recovery --focus-evolutions --hunt-elites --maps=biche,mine,redmoon --seeds=176,12,99 --difficulty=normal --check-save --trace-final-boss --out=.artifacts/legion/wide.json`。第二组追加 `--roles=taoist --starter=alternative --main-skills=skeleton,beast` 并改名为 pack.json。
+- 在 Chrome 1280×800、390×844 隔离会话中核对首领交叉与狂暴三线、半兽勇士宽火道、D+S 移动、S 侧移脱离后无扣血和普通存档标记。已查看人物脚下、地面、树冠、无边框火阵和升级卡截图。手机另核对 1、3、5 级和进化、决战试玩的骷髅与神兽数量，依次为 1+1、3+2、5+3、8+3、8+4。给出一级骷髅升级卡并点击，确认第二只入场。测试会话已关闭。
+- 复测日志与截图在 `.artifacts/legion/`。本机开发服务运行时，用 `node .artifacts/legion/check.cjs` 和 `node .artifacts/legion/growth.cjs` 重拍。
+
 # v1.2.4 最终首领与精英强化 · 2026-12-25
 
 - pnpm test 通过 136 个文件、1,393 项。覆盖运动预判、转向脱离、交叉单次命中、狂暴三线缺口、视线与墙体截断、攻击并发、技能中续玩、反击窗口和旧规则。pnpm run build、pnpm run assets:check、pnpm run assets:visual-check 通过。构建仍有 Zod 注释和大包警告。

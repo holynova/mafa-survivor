@@ -1,3 +1,4 @@
+import {empoweredElite} from './enemy-attack';
 import {clipEnemyStep} from './body-contact';
 import {rangedTiming} from "./ranged-timing";
 import {isBossKind} from './content';
@@ -22,7 +23,7 @@ export function updateRangedEnemy(g:Game,e:Enemy,dt:number,victim:Point & {visib
       return true;
     }
     const d=Math.hypot(victim.x-e.x,victim.y-e.y);
-    if ((!(e.elite||isBossKind(e.kind))||canStartMajorAttack(g,e)) && victim.visible && d<420 && e.rangedCD===0 && (!g.navigation || g.navigation.lineClear(e,victim,0))) {
+    if ((!(e.elite||isBossKind(e.kind))||canStartMajorAttack(g,e)) && victim.visible && d<(empoweredElite(e)?530:420) && e.rangedCD===0 && (!g.navigation || g.navigation.lineClear(e,victim,0))) {
       e.rangedTarget={x:victim.x,y:victim.y}; e.rangedFireAt=g.clock+timing.windup;
       g.monsterSound(e,"attack");
       e.dir=g.direction(victim.x-e.x,victim.y-e.y);

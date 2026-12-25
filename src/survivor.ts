@@ -6,7 +6,7 @@ import {awardSupply} from './survivor-supplies';
 import {focusedChoices} from './survivor-focus';
 import {announceEncounter} from './encounters';
 import {directorTime,tenMinuteInterval,PHASE_INTERVAL,FINAL_BOSS_AT,LEGACY_FINAL_AT,LEGACY_DURATION,SURVIVAL_SECONDS,FINAL_OVERTIME_SECONDS,EVOLUTION_CHEST_AFTER,survivorSpawnInterval,survivalThreatScale} from './survivor-pacing';
-import {SURVIVAL_LATE_GROWTH} from './survivor-growth';
+import {SUMMON_GROWTH,SURVIVAL_LATE_GROWTH} from './survivor-growth';
 import {EVOLUTIONS,eligibleEvolutions,evolveSkill} from './survivor-evolutions';
 export {EVOLUTIONS,survivalSplash,evolutionReadiness} from './survivor-evolutions';
 import {CLASSES,type ClassId} from './classes';
@@ -36,8 +36,8 @@ export function newSurvival(){return {difficulty:'normal' as Difficulty,challeng
 export const survivalLateGrowth=(id:SkillId)=>SURVIVAL_LATE_GROWTH[id];
 export function survivalDescription(id:SkillId){
  const descriptions:Partial<Record<SkillId,string>>={
-  beast:'召唤2只神兽喷火，阵亡后自动补召。在你的侦测范围与视线内，宝宝会优先靠近最终首领，再按实际射程攻击。',
-  skeleton:'每次最多补召2只骷髅，满级可带6只。宝宝会优先靠近你视线与侦测范围内的最终首领。',
+  beast:'从1只神兽开始，3、5、8级各增加1只，最多4只。每级提升喷火伤害，进化为圣兽后喷火附带灵焰。',
+  skeleton:'从1只骷髅开始，每级增加1只并提升伤害，最多8只。阵亡后每次最多补召2只，优先追击视野内的最终首领。',
   poison:`绿毒每秒造成持续伤害，红毒降低防御。基础冷却${SURVIVOR_POISON_COOLDOWN}秒，优先覆盖未中毒目标；同种毒不叠加。`,
   cleave:'向附近敌人挥出半月刀光；一个目标即可触发，优先覆盖敌群。',
   invisible:'生命低于60%且120px内有敌人时隐身；移动和自动攻击不解除。普通怪贴身、精英与首领仍可侦测。',
@@ -47,10 +47,10 @@ export function survivalDescription(id:SkillId){
  };
  return descriptions[id]??getSkill(id).description;
 }
-export function survivalGrowth(id:SkillId){return [...SKILL_GROWTH[id],...survivalLateGrowth(id)].map((step,index)=>{
+export function survivalGrowth(id:SkillId){
+ if(id==='skeleton'||id==='beast')return SUMMON_GROWTH[id];
+ return [...SKILL_GROWTH[id],...survivalLateGrowth(id)].map((step,index)=>{
  const labels:Partial<Record<SkillId,Record<number,string>>>={
-  skeleton:{0:'召唤2只骷髅；每只基础生命110',3:'骷髅上限 2→4只'},
-  beast:{0:'召唤2只神兽；每只生命270；喷火长140px、张角72°'},
   cleave:{0:'正面180°；半径70px；单个近敌即可触发，优先覆盖敌群',3:'回斩身后敌人，造成一半伤害，冷却缩短10%'},
   fireball:{3:'火星溅射附近一名敌人（45%威力），冷却缩短8%，弹速提高20%'},
   talisman:{3:'火符命中首领时威力提高50%，冷却缩短8%，弹速提高15%'},
@@ -62,7 +62,14 @@ export function survivalGrowth(id:SkillId){return [...SKILL_GROWTH[id],...surviv
  };
  return labels[id]?.[index]?{...step,label:labels[id]![index]}:step;
 });}
-export function survivalBonuses(s:Skill){const b=canonicalBonuses(s.id,Math.min(6,s.rank));for(const step of survivalLateGrowth(s.id).slice(0,Math.max(0,s.rank-6)))for(const [key,value] of Object.entries(step.add))if(key in b)b[key as keyof typeof b]+=value;return b;}
+export function survivalBonuses(s:Pick<Skill,'id'|'rank'>){
+ const summon=s.id==='skeleton'||s.id==='beast'?SUMMON_GROWTH[s.id]:undefined;
+ const b=canonicalBonuses(s.id,summon?1:Math.min(6,s.rank));
+ const steps=summon?summon.slice(0,s.rank):survivalLateGrowth(s.id).slice(0,Math.max(0,s.rank-6));
+ for(const step of steps)for(const [key,value] of Object.entries(step.add))
+  if(key in b)b[key as keyof typeof b]+=value;
+ return b;
+}
 export function survivalChoicePool(g:Game):Upgrade[]{const pool:Upgrade[]=[];
  for(const s of g.skills.filter(s=>s.rank<8))pool.push({id:'s:'+s.id,kind:'skill',skill:s.id,name:getSkill(s.id).name+` ${s.rank}→${s.rank+1}`,description:survivalGrowth(s.id)[s.rank].label,value:0});
  if(g.skills.length<6)for(const s of SKILLS.filter(s=>s.classId===g.classId&&!g.skills.some(x=>x.id===s.id)))pool.push({id:'s:'+s.id,kind:'skill',skill:s.id,name:'学习 '+s.name,description:survivalGrowth(s.id)[0].label,value:0});
@@ -75,7 +82,11 @@ export function survivalChoices(g:Game):Upgrade[]{
 }
 export function chooseSurvival(g:Game,id:string){const c=g.choices.find(x=>x.id===id);if(!c)return;
  if(c.id.startsWith('evo:')){if(c.skill&&eligibleEvolutions(g).some(s=>s.id===c.skill)){g.telemetry.event(g,'choice',{id,level:g.level});evolveSkill(g,c.skill);}return;}
- if(c.skill){let s=g.skills.find(x=>x.id===c.skill);if(s){if(s.rank>=8)return;g.telemetry.event(g,'choice',{id,level:g.level});s.rank++;}else{if(g.skills.length>=6)return;g.telemetry.event(g,'choice',{id,level:g.level});s=g.newSkill(c.skill);g.skills.push(s);}Object.assign(s,survivalBonuses(s));g.recompute();}
+ if(c.skill){let s=g.skills.find(x=>x.id===c.skill);if(s){if(s.rank>=8)return;g.telemetry.event(g,'choice',{id,level:g.level});s.rank++;}else{if(g.skills.length>=6)return;g.telemetry.event(g,'choice',{id,level:g.level});s=g.newSkill(c.skill);g.skills.push(s);}const oldCount=s.count;
+  Object.assign(s,survivalBonuses(s));
+  // Let the new ally enter on this upgrade, without waiting for a previous summon.
+  if((s.id==='skeleton'||s.id==='beast')&&s.count>oldCount)s.cd=Math.min(s.cd,.3);
+  g.recompute();}
  else{const key=id.slice(2),n=g.survival.charms[key]??0;if(n>=5||(!n&&Object.keys(g.survival.charms).length>=6))return;g.telemetry.event(g,'choice',{id,level:g.level});g.survival.charms[key]=n+1;g.upgrades[c.stat!]=(g.upgrades[c.stat!]??0)+c.value;g.recompute();if(c.stat==='hp_max')g.player.hp=Math.min(g.maxHP,g.player.hp+c.value);}
  g.choices=[];g.phase='battle';g.survival.choiceChest=false;g.emit();
 }

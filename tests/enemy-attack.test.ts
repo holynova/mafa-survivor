@@ -1,7 +1,7 @@
 import {expect,it} from 'vitest';
 import {Game} from '../src/game';
 import {chargeDuration,inMeleeArc,lockEndpoint,meleeProfile} from '../src/enemy-attack';
-import {closeBossPressure,enemyDangerZones} from '../src/encounters';
+import {heroThreat,closeBossPressure,enemyDangerZones} from '../src/encounters';
 import {DANGER_DEPTH,enemyMagic} from '../src/danger-render';
 import {effectSprites} from '../src/effect-visual';
 import {inShockLane} from '../src/temple';
@@ -71,4 +71,56 @@ it('counts a living beast in its upgraded breath range without buffing distant a
  expect(closeBossPressure(g,boss)).toBe(false);
  skill.radius=20;expect(closeBossPressure(g,boss)).toBe(true);
  beast.hp=0;expect(closeBossPressure(g,boss)).toBe(false);
+});
+
+it('uses the wider elite sweep for initiation, ground color, warning and damage',()=>{
+ const {g,e}=arena();
+ e.riftReadyAt=99;
+ e.x=g.player.x-74;
+ g.step(.01);
+ expect(enemyDangerZones(e,g.clock,true)[0]).toMatchObject({shape:'sector',radius:100,halfAngle:Math.PI*4/9});
+ g.player.x=e.x+99;
+ expect(heroThreat(g,e)).toBe('横扫');
+ g.player.x=e.x+101;
+ expect(heroThreat(g,e)).toBeUndefined();
+ g.player.x=e.x+99;
+ const hp=g.player.hp;
+ for(let i=0;i<14;i++)g.step(.05);
+ expect(g.player.hp).toBeLessThan(hp);
+ expect(g.effects.find(f=>f.kind==='cleave')?.radius).toBe(100);
+ expect(heroThreat(g,e)).toBeUndefined();
+});
+
+it('marks a wide charge in reach at 370 and clears the warning outside the lane',()=>{
+ const {g,e}=arena();
+ Object.assign(e,{x:g.player.x-370,speed:130,riftReadyAt:99});
+ g.step(.01);
+ expect(enemyDangerZones(e,g.clock,true)[0]).toMatchObject({shape:'lane',width:96,charge:true});
+ g.player.y+=47;
+ expect(heroThreat(g,e)).toBe('冲锋');
+ g.player.y+=2;
+ expect(heroThreat(g,e)).toBeUndefined();
+});
+
+it('warns at the feet for visible jump, stomp and shock hits only',()=>{
+ const {g}=arena(),e=g.spawnEnemy('boss'),p=g.player;
+ e.bossJumpTarget={x:p.x+90,y:p.y};e.bossJumpUntil=1;
+ expect(heroThreat(g,e)).toBe('跃击');
+ e.bossJumpTarget=undefined;
+ e.stompOrigin={x:p.x+80,y:p.y};e.stompAt=1;
+ expect(heroThreat(g,e)).toBe('震地');
+ e.stompAt=undefined;
+ e.shock={origin:{x:p.x-100,y:p.y},target:{x:p.x+100,y:p.y},at:1,remaining:1};
+ expect(heroThreat(g,e)).toBe('冲击波');
+ g.attackLineClear=()=>false;
+ expect(heroThreat(g,e)).toBeUndefined();
+});
+
+it('widens ranged elite coverage without changing ordinary shots',()=>{
+ const {g}=arena(),e=g.spawnEnemy('oneEyeSpider');
+ Object.assign(e,{elite:true,riftReadyAt:99,rangedCD:0,x:g.player.x-510,y:g.player.y});
+ g.step(.01);
+ expect(e.rangedTarget).toEqual({x:g.player.x,y:g.player.y});
+ g.fireEliteProjectile(e);
+ expect(g.projectiles.filter(p=>p.majorSource===e.id)).toHaveLength(5);
 });

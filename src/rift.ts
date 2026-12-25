@@ -19,7 +19,7 @@ export type Rift = {
 function lockRift(g:Game,e:Enemy,previous?:Rift):Rift|undefined {
   const boss=e.id===g.survival.finalBossId, enraged=boss&&e.bossPhase===2;
   const p=g.player, dx=p.x-e.x, dy=p.y-e.y;
-  if(Math.hypot(dx,dy)>(boss?520:390)||!g.attackLineClear(e,p))return;
+  if(Math.hypot(dx,dy)>(boss?520:510)||!g.attackLineClear(e,p))return;
   const speed=Math.hypot(g.input.x,g.input.y);
   const heading=speed>.05?Math.atan2(g.input.y,g.input.x):Math.atan2(dy,dx);
   const angle=previous?previous.angle+Math.PI/4:heading;
@@ -27,7 +27,7 @@ function lockRift(g:Game,e:Enemy,previous?:Rift):Rift|undefined {
     Math.min(1,speed)*(previous?92:60));
   const center=g.attackLineClear(e,ahead)?ahead:{x:p.x,y:p.y};
   const count=boss?(previous&&enraged?3:2):1;
-  const reach=boss?310:235;
+  const reach=boss?310:320;
   const lanes=[];
   for(let i=0;i<count;i++){
     const a=angle+Math.PI*i/count;
@@ -37,10 +37,10 @@ function lockRift(g:Game,e:Enemy,previous?:Rift):Rift|undefined {
     if(Math.hypot(origin.x-target.x,origin.y-target.y)>=16)lanes.push({origin,target});
   }
   if(!lanes.length)return;
-  const duration=(boss?(previous?1:1.12):.94)+(g.survival.difficulty==='story'?.25:0);
+  const duration=(boss?(previous?1:1.12):1.02)+(g.survival.difficulty==='story'?.25:0);
   e.dir=g.direction(dx,dy);
   g.monsterSound(e,'attack');
-  return {center,lanes,angle,width:boss?(count===3?92:112):132,
+  return {center,lanes,angle,width:boss?(count===3?92:112):176,
     duration,at:g.clock+duration,followUp:!!previous};
 }
 
@@ -81,7 +81,7 @@ export function updateRift(g:Game,e:Enemy){
   if(!e.rift){
     e.staggerUntil=g.clock+(boss?COUNTER_DURATION:.45);
     if(boss)e.counterUntil=e.staggerUntil;
-    e.riftReadyAt=g.clock+(boss?(e.bossPhase===2?3.2:4.6):5.2);
+    e.riftReadyAt=g.clock+(boss?(e.bossPhase===2?3.2:4.6):4.4);
   }
   return true;
 }
