@@ -1,3 +1,4 @@
+import {monsterName} from './encounters';
 import {GamePopupClose} from './GamePopupClose';
 import {useState} from 'react';
 import type {ReactNode} from 'react';
@@ -26,18 +27,23 @@ export function ChapterPicker({map,progress,onChange,onClose}: {
   onClose: () => void;
 }) {
   const [selected,setSelected] = useState(map);
+  const recommended=CHAPTER_PATH.find(id=>!progress.won.includes(id));
   return <section className="survivor-panel survivor-chapters" role="dialog" aria-modal="true" aria-labelledby="chapter-picker-title">
     <GamePopupClose label="关闭章节选择" onClose={onClose}/>
     <h2 className="bronze-plaque" id="chapter-picker-title">选择章节</h2>
     <div className="bronze-chapter-list" aria-label="章节">
       {CHAPTER_PATH.map(id => <button className="bronze-chapter" key={id} type="button" aria-pressed={selected===id}
         disabled={!SURVIVAL_OPEN_MAP_TEST&&!chapterUnlocked(progress,id)} onClick={()=>setSelected(id)}>
-        <ChapterThumbnail map={id}/><span>{MAPS[id].name}</span>
+        <ChapterThumbnail map={id}/><span>{MAPS[id].name}
+         <small>{monsterName(MAPS[id].boss)} · {progress.won.includes(id)?'已通关':id===recommended?'推荐':progress.best[id]?'已挑战':'未挑战'}</small>
+        </span>
       </button>)}
     </div>
+    <p className="camp-threat">{MAPS[selected].theme.split('。')[0]}<br/>
+      {progress.best[selected]?'最佳生存 '+Math.floor(progress.best[selected]!/60)+' 分 '+Math.floor(progress.best[selected]!%60)+' 秒':'尚无生存记录'}</p>
     {!SURVIVAL_OPEN_MAP_TEST&&<p className="survivor-goal">{chapterGoal(progress,selected)}</p>}
     <button className="survivor-primary" onClick={()=>onChange(selected)}>确认</button>
-    <button className="bronze-return" onClick={onClose}>返回大厅</button>
+    <button className="bronze-return" onClick={onClose}>返回整装</button>
   </section>;
 }
 

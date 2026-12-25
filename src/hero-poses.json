@@ -1,0 +1,152 @@
+{
+  "warrior": [
+    [
+      {
+        "name": "warrior-body-0",
+        "x": -19,
+        "y": -63
+      },
+      {
+        "name": "warrior-arm-0",
+        "x": -15,
+        "y": -48
+      }
+    ],
+    [
+      {
+        "name": "warrior-body-1",
+        "x": -18,
+        "y": -63
+      },
+      {
+        "name": "warrior-arm-1",
+        "x": -15,
+        "y": -48
+      }
+    ],
+    [
+      {
+        "name": "warrior-body-2",
+        "x": -17,
+        "y": -63
+      },
+      {
+        "name": "warrior-arm-2",
+        "x": -16,
+        "y": -48
+      }
+    ],
+    [
+      {
+        "name": "warrior-body-3",
+        "x": -18,
+        "y": -63
+      },
+      {
+        "name": "warrior-arm-3",
+        "x": -15,
+        "y": -48
+      }
+    ]
+  ],
+  "wizard": [
+    [
+      {
+        "name": "wizard-body-0",
+        "x": -21,
+        "y": -62
+      },
+      {
+        "name": "wizard-arm-0",
+        "x": -44,
+        "y": -53
+      }
+    ],
+    [
+      {
+        "name": "wizard-body-1",
+        "x": -20,
+        "y": -62
+      },
+      {
+        "name": "wizard-arm-1",
+        "x": -43,
+        "y": -53
+      }
+    ],
+    [
+      {
+        "name": "wizard-body-2",
+        "x": -20,
+        "y": -62
+      },
+      {
+        "name": "wizard-arm-2",
+        "x": -43,
+        "y": -53
+      }
+    ],
+    [
+      {
+        "name": "wizard-body-3",
+        "x": -20,
+        "y": -62
+      },
+      {
+        "name": "wizard-arm-3",
+        "x": -43,
+        "y": -52
+      }
+    ]
+  ],
+  "taoist": [
+    [
+      {
+        "name": "taoist-arm-0",
+        "x": -38,
+        "y": -49
+      },
+      {
+        "name": "taoist-body-0",
+        "x": -11,
+        "y": -63
+      }
+    ],
+    [
+      {
+        "name": "taoist-arm-1",
+        "x": -38,
+        "y": -49
+      },
+      {
+        "name": "taoist-body-1",
+        "x": -11,
+        "y": -63
+      }
+    ],
+    [
+      {
+        "name": "taoist-arm-2",
+        "x": -39,
+        "y": -49
+      },
+      {
+        "name": "taoist-body-2",
+        "x": -11,
+        "y": -63
+      }
+    ],
+    [
+      {
+        "name": "taoist-arm-3",
+        "x": -39,
+        "y": -48
+      },
+      {
+        "name": "taoist-body-3",
+        "x": -11,
+        "y": -63
+      }
+    ]
+  ]
+}
