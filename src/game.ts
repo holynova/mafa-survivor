@@ -1,3 +1,4 @@
+import {blocksStep,clipEnemyStep,contactRange,hitRecovery,overlapsPlayer,resolveBodyContact,walkable,walkPlayer} from './body-contact';
 import {beastReach,closeBossPressure,CLOSE_BONUS} from './encounters';
 import {chargeDuration,chargeWindup,CHARGE_RADIUS,inMeleeArc,JUMP_RADIUS,lockEndpoint,meleeProfile} from './enemy-attack';
 import {resolveSurvivorStart,survivorStartGuide} from './survivor-starts';
@@ -53,7 +54,7 @@ import {
   buffDefense,
   clearTaoSkill,
 } from "./taoist";
-import { canStand, getWorldLayout, WorldNavigation } from "./world";
+import { canStand, getWorldLayout, WorldNavigation, WORLD, MOVEMENT_BOUNDS } from "./world";
 import { hasWorldAppearance } from "./appearance";
 import {isPrimaryWeaponUpgrade} from "./equipment";
 import { newTestSettings } from "./test-mode";
@@ -78,8 +79,7 @@ import {
   sumBonuses,
   rollRange,
 } from "./rules";
-export const WORLD = { w: 2208, h: 1536 };
-export const MOVEMENT_BOUNDS={left:35,top:55,right:WORLD.w-35,bottom:WORLD.h-35};
+export {WORLD,MOVEMENT_BOUNDS};
 export type Phase =
   | "lobby"
   | "battle"
@@ -784,6 +784,7 @@ export class Game {
     const beforeRegen=this.player.hp;
     this.player.hp = Math.min(this.maxHP,this.player.hp + (this.stats.hp_regen ?? 0) * dt);
     this.telemetry.regeneration(this,this.player.hp-beforeRegen);
+    let touched:Enemy|undefined;
     const mag = Math.hypot(this.input.x, this.input.y);
     this.player.moving = mag > 0.01;
     if (mag > 0.01) {
@@ -795,20 +796,11 @@ export class Game {
           MOVEMENT_BOUNDS.right,
         ),
         ny = clamp(this.player.y + dy * this.moveSpeed * dt, MOVEMENT_BOUNDS.top, MOVEMENT_BOUNDS.bottom);
-      if (
-        this.canStand(nx, this.player.y) &&
-        this.obstacles.every(
-          (o) => Math.hypot(nx - o.x, this.player.y - o.y) > o.r + 12,
-        )
-      )
-        this.player.x = nx;
-      if (
-        this.canStand(this.player.x, ny) &&
-        this.obstacles.every(
-          (o) => Math.hypot(this.player.x - o.x, ny - o.y) > o.r + 12,
-        )
-      )
-        this.player.y = ny;
+      if(this.survivorMode)touched=walkPlayer(this,nx,ny);
+      else{
+        if(walkable(this,nx,this.player.y))this.player.x=nx;
+        if(walkable(this,this.player.x,ny))this.player.y=ny;
+      }
       this.player.dir = this.direction(dx, dy);
     }
     if (this.player.moving) revealOnAction(this, 0);
@@ -897,12 +889,22 @@ export class Game {
           const nx = e.x + cx / Math.max(1, length) * step;
           const ny = e.y + cy / Math.max(1, length) * step;
           if (this.canStand(nx, ny) && this.obstacles.every((o) => Math.hypot(nx - o.x, ny - o.y) > o.r + 12)) {
+            const fromX=e.x,fromY=e.y;
             e.x = nx; e.y = ny;
+            clipEnemyStep(this,e,fromX,fromY);
           } else e.chargeUntil = 0;
           const hit = [this.player, ...this.pets.filter((p) => p.hp > 0)]
-            .find((a) => Math.hypot(a.x - e.x, a.y - e.y) < CHARGE_RADIUS && this.attackLineClear(e,a));
+            .find((a) => {
+              const reach=this.survivorMode && a===this.player
+                ? Math.max(CHARGE_RADIUS,contactRange(e)+.001) : CHARGE_RADIUS;
+              return Math.hypot(a.x-e.x,a.y-e.y)<reach && this.attackLineClear(e,a);
+            });
           if (hit) {
-            if (hit === this.player) this.hurt(e.damage * 1.3,"physical",false,`${e.kind}:charge`);
+            if (hit === this.player) {
+              this.hurt(e.damage * 1.3,"physical",false,e.kind+":charge");
+              // Even a dodged charge must not roll a second hit on the same frame.
+              if(this.survivorMode)this.survival.contactReadyAt=Math.max(this.survival.contactReadyAt,this.clock+.45);
+            }
             else this.hurtPet(hit as Pet, e.damage * 1.3, "physical");
             e.chargeUntil = 0;
           }
@@ -994,6 +996,7 @@ export class Game {
         const sp = e.speed * rush;
         const nx = clamp(e.x + ((mx / length) * sp + sx) * dt, MOVEMENT_BOUNDS.left, MOVEMENT_BOUNDS.right),
           ny = clamp(e.y + ((my / length) * sp + sy) * dt, MOVEMENT_BOUNDS.top, MOVEMENT_BOUNDS.bottom);
+        const fromX=e.x,fromY=e.y;
         if (this.canStand(nx, e.y)) e.x = nx;
         if (this.canStand(e.x, ny)) e.y = ny;
         for (const o of this.obstacles) {
@@ -1005,8 +1008,10 @@ export class Game {
             e.y = o.y + (oy / l) * (o.r + 12);
           }
         }
+        clipEnemyStep(this,e,fromX,fromY);
       }
     }
+    if(this.survivorMode&&this.phase==="battle")resolveBodyContact(this,touched);
     if (this.phase !== "battle") return;
     this.basicCD = Math.max(0, this.basicCD - dt);
     const chargeCDsAdvanced=this.prepareBossCharges(dt);
@@ -1572,30 +1577,39 @@ export class Game {
         if (best < 90) return false;
       }
       const from = { x: this.player.x, y: this.player.y };
+      const canPush=(e:Enemy)=>!isBossKind(e.kind)&&!e.elite&&(e.level??1)<=this.level+2;
+      const blockers=this.survivorMode?this.enemies.filter(e=>!canPush(e)):[];
+      const path:{x:number,y:number}[]=[];
       let wall = false;
       for (let d = 8; d <= distance + 7; d += 8) {
         const travel = Math.min(d, distance),
           x = from.x + aim.x * travel,
           y = from.y + aim.y * travel;
+        if (blockers.some(e=>blocksStep(this,e,x,y))) break;
         if (!this.freePoint(x, y, 0)) {
           wall = true;
           break;
         }
+        if(this.survivorMode)path.push({x:this.player.x,y:this.player.y});
         this.player.x = x;
         this.player.y = y;
         if (travel === distance) break;
       }
       for (const e of targets) {
         if (
-          isBossKind(e.kind) ||
-          e.elite ||
-          (e.level ?? 1) > this.level + 2 ||
+          !canPush(e) ||
           this.distanceToSegment(e, from, this.player) >
             30 * (1 + s.radius / 100)
         )
           continue;
         this.pushEnemy(e, aim.x, aim.y, 100);
         e.windup = 0;
+      }
+      // A wall can shorten a shove. Back up along the traversed path to a free landing.
+      while(path.length && this.enemies.some(e=>overlapsPlayer(this,e))){
+        const last=path.pop()!;
+        this.player.x=last.x;
+        this.player.y=last.y;
       }
       this.player.dir = this.direction(aim.x, aim.y);
       this.player.attackUntil = this.clock + 0.25;
@@ -2319,7 +2333,7 @@ export class Game {
     this.player.hp = Math.max(0, this.player.hp - damage);
     const actual=before-this.player.hp;
     recordDamageTaken(this.damageTaken,kind,source,actual);
-    this.player.hitUntil = this.clock + 0.45;
+    this.player.hitUntil = this.clock + hitRecovery(this,force);
     this.sound(this.player.hp===0 ? "death" : "hurt");
     this.floating.push({
       id: ++this.id,

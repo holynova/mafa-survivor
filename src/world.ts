@@ -1,3 +1,5 @@
+export const WORLD = { w: 2208, h: 1536 };
+export const MOVEMENT_BOUNDS={left:35,top:55,right:WORLD.w-35,bottom:WORLD.h-35};
 import type { MapId } from "./content";
 export type Point = { x: number; y: number };
 export type NavigationBounds = {left:number;top:number;right:number;bottom:number};

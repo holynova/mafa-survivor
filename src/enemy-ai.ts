@@ -1,3 +1,4 @@
+import {clipEnemyStep} from './body-contact';
 import {rangedTiming} from "./ranged-timing";
 import {isBossKind} from './content';
 import {canStartMajorAttack} from './attack-budget';
@@ -30,7 +31,7 @@ export function updateRangedEnemy(g:Game,e:Enemy,dt:number,victim:Point & {visib
     if (d<145) {
       const x=e.x+(e.x-victim.x)/Math.max(1,d)*e.speed*dt;
       const y=e.y+(e.y-victim.y)/Math.max(1,d)*e.speed*dt;
-      if(g.canStand(x,y)) {e.x=x;e.y=y;return true;}
+      if(g.canStand(x,y)) {const fromX=e.x,fromY=e.y;e.x=x;e.y=y;clipEnemyStep(g,e,fromX,fromY);return true;}
     }
   }
   return false;
