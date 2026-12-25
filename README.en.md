@@ -12,23 +12,26 @@
   <a href="https://github.com/holynova/mafa-survivor">GitHub Repository</a>
 </p>
 
-Mafa Survivor is a mobile-first browser survivor game: three classes (Warrior, Wizard, Taoist), 33 skills with 8 ranks of growth, 10 maps, skill evolutions and equipment builds. New runs in the local v1.2.0 build last 10 minutes across 12 waves. The game automatically saves one adventure and offers three difficulty levels. An existing second run becomes available when the current run ends. See the [verification notes](docs/QA.md).
+Mafa Survivor is a mobile-first browser survivor game: three classes (Warrior, Wizard, Taoist), 33 skills with 8 ranks of growth, 10 maps, skill evolutions and equipment builds. New runs in v1.2.5 last 10 minutes across 12 waves. The game automatically saves one adventure and offers three difficulty levels. An existing second run becomes available when the current run ends. See the [verification notes](docs/QA.md).
 
 ## Screenshots
 
 <p align="center">
-  <img src="./assets/readme/screenshot-desktop.jpg" width="600" alt="Desktop gameplay: wave 1 in the Biche Wilderness, a level 1 Warrior in the woods surrounded by Scarecrows, Orcs and Poison Spiders, with the skill bar and health/mana orbs at the bottom">
-  <img src="./assets/readme/screenshot-mobile.jpg" width="220" alt="Mobile gameplay: the same scene in portrait mode, with potion, equipment and continue buttons at the bottom">
+  <img src="./assets/readme/screenshot-desktop.jpg" width="600" alt="Warrior in Biche Wilderness on desktop">
+  <img src="./assets/readme/screenshot-mobile.jpg" width="220" alt="Warrior in combat on a phone">
 </p>
 
-> Screenshots show alpha.36. The new branch has a redesigned lobby and combat interface.
+> Captured in v1.2.5 on desktop and mobile.
+
+<img src="./assets/qr.png" width="128" alt="Scan to play Mafa Survivor on your phone">
 
 ## How to Play
 
 - **Ten-minute runs** have twelve 50-second waves. The first elite appears at 01:00. Phase bosses can enter at 02:15, 04:30 and 06:45. Defeat the final boss from 08:30 and survive to 10:00. Existing saves keep their original deadlines.
 - **Three classes**: Wizard (100 HP, ranged casting and AoE suppression, starts with 火球术 Fireball), Taoist (135 HP, poison/control plus healing and summons, starts with 火符 Fire Talisman), Warrior (185 HP, melee slashes and tough breakthroughs, starts with 半月 Crescent Blade in survivor mode).
 - **33 skills, 8 ranks**: ranks 1–6 are base growth, ranks 7–8 specialize per skill (e.g. 火球术 Fireball rank 7: +20% projectile speed; rank 8: up to 4 projectiles).
-- **Skill evolutions (9 recipes)**: a skill at rank 8 + its matching charm + an evolution chest evolves it (e.g. 火球术 Fireball → 爆裂火球 Burst Fireball, exploding with splash on hit; 雷电术 Lightning → 雷霆连锁 Chain Lightning, jumping up to 4 enemies). Only enemies that spawn from 04:00 onward can drop evolution chests. Every second elite and every stage boss drops a chest.
+- **Skill evolutions** unlock at rank 7 with a matching charm and a golden chest. Starting at 02:00, defeating an elite or boss grants a golden chest. You can bank it until you have a matching skill and charm.
+- **Taoist summons** start with one ally per skill. At rank 8, you can field eight skeletons and four beasts together. Elite fire lanes and the final boss’s two-stage attacks still target your position.
 - **10 charms**: 火焰戒指 (Flame Ring), 锋锐戒指 (Sharp Ring), 灵魂项链 (Soul Necklace), 疾风项链 (Gale Necklace), 广域护符 (Wide Charm), 长生手镯 (Longevity Bracelet), 拾取护符 (Pickup Charm), 鹰眼戒指 (Eagle Eye Ring), 疾行靴 (Swift Boots), 回春戒指 (Rejuvenation Ring) — stat boosts that also serve as evolution ingredients.
 - **10 maps**: chapters unlock out-of-run with 玛法水晶 (Mafa Crystals, 0–27), each with its own monster pool and boss.
 - **Manual equipment** is optional at setup or during a pause. Empty slots fill automatically. Compare, swap or sell replacements from a six-slot bag. Overflow stays on the ground.
