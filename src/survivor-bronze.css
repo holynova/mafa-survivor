@@ -617,3 +617,8 @@
   .survivor-bronze .survivor-guide.is-inline>div {flex-direction:row; align-items:center; gap:12px}
   .survivor-bronze .survivor-guide.is-inline {padding-inline:12px}
 }
+.survivor-bronze .gear-hint { margin:6px 0; font-size:13px; color:#e1cea9; line-height:1.5; }
+.bronze-bag { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px; margin:8px auto; max-width:330px; }
+.survivor-bronze .bronze-bag .bronze-item-slot { width:100%; aspect-ratio:1; height:auto; min-height:0; padding:0; }
+.survivor-bronze .bronze-bag button:disabled { opacity:.65; }
+.survivor-bronze .survivor-controls .bronze-open-bag { border:1px solid #997643; color:#ffdf9d; background:#1c120be6; padding:4px 9px; }

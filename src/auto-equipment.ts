@@ -1,3 +1,4 @@
+import {sellPrice} from './rules';
 import {getItem,SLOT_KEYS,type Item,type Slot} from './content';
 import type {Game} from './game';
 export const EQUIPMENT_PREFERENCES=['offense','survival','summon'] as const;
@@ -13,11 +14,40 @@ export function equipmentScore(g:Game,item:Item){
  return Object.entries(item.stats).reduce((sum,[key,value])=>sum+(value??0)*weight(key),0);
 }
 export function compareEquipment(g:Game,a:Item,b:Item){return a.tier-b.tier || equipmentScore(g,a)-equipmentScore(g,b);}
+export const BAG_SIZE=6;
+export function gearSlots(item:Item){
+ return SLOT_KEYS.filter(s=>s===item.slot || item.slot==='ring'&&s.startsWith('ring') || item.slot==='bracelet'&&s.startsWith('bracelet'));
+}
+export function setManualGear(g:Game,manual:boolean){
+ if(!g.survivorMode||g.phase!=='paused')return false;
+ g.survival.manualGear=manual;
+ g.emit();return true;
+}
+export function equipFromBag(g:Game,index:number,slot:Slot){
+ const stored=g.survival.bag[index];
+ if(!g.survivorMode||g.phase!=='paused'||!stored||g.survival.equipmentLocks.includes(slot))return false;
+ const item=getItem(stored.itemId);
+ if(!g.validItem(item)||!gearSlots(item).includes(slot))return false;
+ const old=g.equipment[slot];
+ g.equipment[slot]=stored;
+ if(old)g.survival.bag[index]=old;
+ else g.survival.bag.splice(index,1);
+ g.telemetry.event(g,'equipment',{slot,from:old?.itemId??null,to:item.id});
+ g.recompute();g.emit();return true;
+}
+export function recycleFromBag(g:Game,index:number){
+ const stored=g.survival.bag[index];
+ if(!g.survivorMode||g.phase!=='paused'||!stored)return false;
+ const amount=sellPrice(stored.paid,getItem(stored.itemId).price);
+ g.survival.bag.splice(index,1);
+ g.gold+=amount;g.waveGold+=amount;g.totalGold+=amount;
+ g.emit();return true;
+}
 export function autoEquipSlot(g:Game,item:Item):Slot|undefined{
  if(item.kind!=='equipment'||!g.validItem(item))return;
- const slots=SLOT_KEYS.filter(s=>(s===item.slot || item.slot==='ring'&&s.startsWith('ring') || item.slot==='bracelet'&&s.startsWith('bracelet'))&&(!g.survivorMode||!g.survival.equipmentLocks.includes(s)));
+ const slots=gearSlots(item).filter(s=>!g.survivorMode||!g.survival.equipmentLocks.includes(s));
  const empty=slots.find(s=>!g.equipment[s]);if(empty)return empty;
- if(!g.survivorMode)return;
+ if(!g.survivorMode||g.survival.manualGear)return;
  const weakest=[...slots].sort((a,b)=>compareEquipment(g,getItem(g.equipment[a]!.itemId),getItem(g.equipment[b]!.itemId)))[0];
  if(weakest&&compareEquipment(g,item,getItem(g.equipment[weakest]!.itemId))>0)return weakest;
 }

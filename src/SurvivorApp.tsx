@@ -1,3 +1,4 @@
+import {BAG_SIZE} from './auto-equipment';
 import {useAdventure} from './use-adventure';
 import type {SurvivorSave} from './survivor-save';
 import {GamePopupClose} from './GamePopupClose';
@@ -112,6 +113,9 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
      {game.survival.chests.length>0?<p>宝箱 {game.survival.chests.length} · 靠近拾取</p>:
        game.clock>=(game.survival.legacyPace?120:60)&&game.clock<(game.survival.legacyPace?129:69)&&game.enemies.some(e=>e.elite)&&<p>精英出现 · 每击败两只掉落宝箱</p>}
      {game.skills.some(s=>s.id==='teleport')&&<button onClick={()=>game.useManualSkill()}>瞬息移动</button>}
+     {game.survival.bag.length>0&&<button className="bronze-open-bag" onClick={()=>{game.pause();setSkillPanel({tab:'equipment',skill:null});}}>
+      {game.survival.bag.length===BAG_SIZE?'背包已满':'背包 '+game.survival.bag.length+'/'+BAG_SIZE}
+     </button>}
      <button className="bronze-potion" aria-label={`使用血瓶，剩余${potionCount}瓶`}
       disabled={!potionCount||game.player.hp<=0||game.player.hp>=game.maxHP||game.potions.cd>0} onClick={()=>game.useBloodPotion()}>
       {isGraybox?<span aria-hidden="true">血瓶</span>:<SurvivorArt name="item/金创药（小）"/>}

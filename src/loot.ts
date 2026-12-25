@@ -1,5 +1,5 @@
-import {getItem,SLOT_KEYS,isBossKind} from "./content";
-import {autoEquipSlot} from './auto-equipment';
+import {getItem,isBossKind} from "./content";
+import {autoEquipSlot,BAG_SIZE} from './auto-equipment';
 import {sellPrice} from "./rules";
 import type {Drop,Enemy,Game} from "./game";
 import {collectPotion} from "./potions";
@@ -33,7 +33,7 @@ export function appendLoot(drops:Drop[],drop:Drop) {
   drops.push(drop);
 }
 function gold(g:Game,amount:number){g.gold+=amount;g.waveGold+=amount;g.totalGold+=amount;}
-/** Return false when part of a potion stack should remain on the floor. */
+/** Return false when part of a stack should remain on the floor. */
 export function collectLoot(g:Game,d:Drop) {
   if((d.gold>0||d.exp>0)&&!g.audioEvents.includes("coin"))g.sound("coin");
   gold(g,d.gold);g.exp+=d.exp;d.gold=0;d.exp=0;
@@ -41,15 +41,23 @@ export function collectLoot(g:Game,d:Drop) {
     return collectPotion(g,d);
   }
   if(d.itemId) {
-    const item=getItem(d.itemId),count=d.count??1;let sold=0,equipped=false;
+    const item=getItem(d.itemId),count=d.count??1;let sold=0,equipped=false,stored=0,remaining=0;
+    const keep=g.survivorMode&&g.survival.manualGear&&item.kind==='equipment'&&g.validItem(item);
     for(let i=0;i<count;i++) {
       const slot=autoEquipSlot(g,item);
       if(slot){const old=g.equipment[slot];if(old){const value=sellPrice(old.paid,getItem(old.itemId).price);gold(g,value);sold+=value;}g.telemetry.event(g,"equipment",{slot,from:old?.itemId??null,to:item.id});g.equipment[slot]={itemId:item.id,paid:0};g.recompute();equipped=true;}
+      else if(keep){
+        if(g.survival.bag.length>=BAG_SIZE){remaining=count-i;break;}
+        g.survival.bag.push({itemId:item.id,paid:0});stored++;
+      }
       else{const value=sellPrice(0,item.price);gold(g,value);sold+=value;}
     }
+    // A full bag never destroys a drop or pays its coins/XP twice.
+    if(remaining){d.count=remaining;if(remaining===count)return false;}
     const notices=g.floating.filter(f=>f.color==="#ecd087"&&f.life>0);
     if(notices.length>=3){const oldest=notices.shift();g.floating=g.floating.filter(f=>f!==oldest);}
-    g.floating.push({id:g.nextEntityId(),x:g.player.x,y:g.player.y-70-notices.length*18,text:equipped ? `装备 ${item.name}${sold ? ` · 回收 +${sold}` : ""}` : `售出 ${item.name} +${sold}`,color:"#ecd087",life:1.3});
+    g.floating.push({id:g.nextEntityId(),x:g.player.x,y:g.player.y-70-notices.length*18,text:stored?'入包 '+item.name:equipped ? `装备 ${item.name}${sold ? ` · 回收 +${sold}` : ""}` : `售出 ${item.name} +${sold}`,color:"#ecd087",life:1.3});
+    if(remaining)return false;
   }
   return true;
 }
