@@ -1,6 +1,6 @@
-# alpha.56 已完成本地验收，尚未发布
+# v1.0.0 · 幸存者模式重做
 
-源码位于 mafa-survivor 的 feat/mafa-survivor-2 分支。开发入口为 http://127.0.0.1:5178/?survivor 。经典模式仍使用根路径。上次确认的公开版为 alpha.55，本次没有合入 main、打标签或部署。
+[正式版试玩](https://xiaosang.cc/mafa-survivor/?survivor) 继续使用原地址，经典模式保留在[根入口](https://xiaosang.cc/mafa-survivor/)。源码以 main 的 v1.0.0 标签为准，开发入口为 http://127.0.0.1:5178/?survivor 。
 
 默认标准难度。十章均可自由挑战，推荐路线从比奇到石阁，矿洞为狭道进阶挑战。各难度共享职业起手、进化收藏和章节通关进度。存档留在当前浏览器的当前站点。旧版本能否读回新写入的双槽格式未作兼容保证。
 

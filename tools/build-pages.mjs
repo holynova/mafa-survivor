@@ -20,7 +20,7 @@ if (profile === "original") {
 }
 const version = process.env.VITE_RELEASE_VERSION || `v${project.version}`;
 const commit = process.env.VITE_GIT_SHA || process.env.GITHUB_SHA || "local";
-run("npm", ["run", "build"], {
+run(process.env.npm_execpath || "pnpm", ["run", "build"], {
   ...process.env,
   BASE_PATH: process.env.BASE_PATH || "/mafa-survivor/",
   VITE_ASSET_MODE: profile,

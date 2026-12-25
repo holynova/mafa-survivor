@@ -1,7 +1,8 @@
 name: Stage release and Pages
 on:
   push:
-    tags: ["v*"]
+    # Stable releases use the shared Cloudflare Worker.
+    tags: ["v0.1.0-alpha.*"]
   workflow_dispatch:
 permissions:
   contents: read

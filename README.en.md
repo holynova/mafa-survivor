@@ -12,7 +12,7 @@
   <a href="https://github.com/holynova/mafa-survivor">GitHub Repository</a>
 </p>
 
-Mafa Survivor is a mobile-first browser survivor game: three classes (Warrior, Wizard, Taoist), 33 skills with 8 ranks of growth, 10 maps, skill evolutions and equipment builds. Each run lasts 20 minutes across 12 waves, ending with a final boss. This branch contains v0.1.0-alpha.56 with two save slots and three difficulty levels. The online links still point to the earlier public build. See the [verification notes](docs/QA.md).
+Mafa Survivor is a mobile-first browser survivor game: three classes (Warrior, Wizard, Taoist), 33 skills with 8 ranks of growth, 10 maps, skill evolutions and equipment builds. Each run lasts 20 minutes across 12 waves, ending with a final boss. Version 1.0.0 adds two save slots and three difficulty levels. See the [verification notes](docs/QA.md).
 
 ## Screenshots
 
