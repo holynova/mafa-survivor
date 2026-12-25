@@ -1,3 +1,11 @@
+# v1.2.0 十分钟战局 · 2026-12-25
+
+- 132 份测试文件共 1,359 项通过。pnpm run build 通过，主包仍有体积警告。pnpm run assets:check 和 pnpm run assets:visual-check 通过，核验 954 帧已有魔法。未新增贴图。
+- Chrome 隔离上下文实测 320×568、390×844、844×390、1280×800。出战、移动、暂停、恢复、装备面板、技能图鉴和升级卡通过。升级界面夹具从真实候选池指定取样，消除随机抽取偶尔缺项的失败。多标签交接、过期写入、旧档恢复、配额回滚、重开、死亡与胜利清理通过。构建产物模拟清单和图集失败后重试通过。
+- 390×844 勾选手动换装，局内注入法师武器掉落，点击背包换上、换回位置核对及回收。用固定战场核对横扫、冲锋、跃击、毒雾、喷毒蓄力与树冠遮挡。推进时钟经过 08:30、10:00，核对首领与超时结果。单元测试覆盖背击躲避、充能中存档、墙体截断、近身加成、满包叠加掉落与回收防重复。
+- 标准难度十章、三职业、种子 176、12、99 共 90 局。通关 74 局，首次升级平均 10.36 秒。法师 28/30、战士 26/30、道士 20/30。比奇 8/9、矿区 7/9、沃玛 7/9、祖玛 6/9、盟重 8/9、蜈蚣洞 9/9、石阁地宫 9/9、石墓一层 7/9、白日门 8/9、赤月 5/9。轻松和炼狱仅测比奇及矿区，种子 176、12，分别通关 12/12、7/12。114 组唯一场景累计 1,075 次快照检查。神兽压制范围调整后重跑所有道士场景，其余职业沿用同一规则下的样本。固定策略启用自动换装和主动拾取，数据不代表真人胜率或真机帧率。
+- 复测命令为 node tools/simulate-survival.mjs --strategy=dual --seek-experience --seek-chests --use-recovery --focus-evolutions --hunt-elites --maps=biche,mine,woma,zuma,mengzhong,centipede,stone,shimu,bairimen,redmoon --seeds=176,12,99 --difficulty=normal --check-save --out=.artifacts/ten/normal.json。界面回归用 node tools/test-survivor-ui.cjs、node tools/test-survivor-slots.cjs 和构建后的 node tools/test-survivor-loading.cjs。截图与模拟暂存 .artifacts/ten/ 和 .artifacts/mir/。
+
 # v1.1.1 原素材界面本地验收 · 2026-12-25
 
 - 130 份文件、1,349 项测试通过。素材检查和视觉检查通过，含 2,720 个人物组合、5,168 帧武器和 10,426 帧阴影。视觉检查核验原图，另对四个菜单衍生文件连续导出两次，比对摘要一致。灰盒和普通生产构建通过，仍有主脚本体积警告。

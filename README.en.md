@@ -1,7 +1,7 @@
 <p align="right"><a href="README.md">中文</a></p>
 
 <p align="center">
-  <img src="./assets/readme/hero.svg" width="100%" alt="Mafa Survivor — three class cards: red Warrior, blue Wizard, green Taoist, with 20:00 · 12 waves · final boss below">
+  <img src="./assets/readme/hero.svg" width="100%" alt="Mafa Survivor — three class cards: red Warrior, blue Wizard, green Taoist, with 10:00 · 12 waves · final boss below">
 </p>
 
 <p align="center">
@@ -12,7 +12,7 @@
   <a href="https://github.com/holynova/mafa-survivor">GitHub Repository</a>
 </p>
 
-Mafa Survivor is a mobile-first browser survivor game: three classes (Warrior, Wizard, Taoist), 33 skills with 8 ranks of growth, 10 maps, skill evolutions and equipment builds. Each run lasts 20 minutes across 12 waves, ending with a final boss. Version 1.0.1 automatically saves one adventure and offers three difficulty levels. An existing second run becomes available when the current run ends. See the [verification notes](docs/QA.md).
+Mafa Survivor is a mobile-first browser survivor game: three classes (Warrior, Wizard, Taoist), 33 skills with 8 ranks of growth, 10 maps, skill evolutions and equipment builds. New runs in the local v1.2.0 build last 10 minutes across 12 waves. The game automatically saves one adventure and offers three difficulty levels. An existing second run becomes available when the current run ends. See the [verification notes](docs/QA.md).
 
 ## Screenshots
 
@@ -25,13 +25,13 @@ Mafa Survivor is a mobile-first browser survivor game: three classes (Warrior, W
 
 ## How to Play
 
-- **20 minutes a run**: 1200 seconds, 12 waves (one every 100 seconds); elites appear from minute 2, a boss arrives at minute 5, and the final boss comes in the last stage.
+- **Ten-minute runs** have twelve 50-second waves. The first elite appears at 01:00. Phase bosses can enter at 02:15, 04:30 and 06:45. Defeat the final boss from 08:30 and survive to 10:00. Existing saves keep their original deadlines.
 - **Three classes**: Wizard (100 HP, ranged casting and AoE suppression, starts with 火球术 Fireball), Taoist (135 HP, poison/control plus healing and summons, starts with 火符 Fire Talisman), Warrior (185 HP, melee slashes and tough breakthroughs, starts with 半月 Crescent Blade in survivor mode).
-- **33 skills, 8 ranks**: ranks 1–6 are base growth, ranks 7–8 specialize per skill (e.g. 火球术 Fireball rank 7: +20% projectile speed; rank 8: up to 4 projectiles). The final rank only unlocks after rank 6 (from wave 6).
-- **Skill evolutions (9 recipes)**: a skill at rank 8 + its matching charm + an evolution chest evolves it (e.g. 火球术 Fireball → 爆裂火球 Burst Fireball, exploding with splash on hit; 雷电术 Lightning → 雷霆连锁 Chain Lightning, jumping up to 4 enemies). Only chests dropped by elites/bosses after minute 8 can evolve; every 2 elite kills grants a chest, and stage bosses always drop one.
+- **33 skills, 8 ranks**: ranks 1–6 are base growth, ranks 7–8 specialize per skill (e.g. 火球术 Fireball rank 7: +20% projectile speed; rank 8: up to 4 projectiles).
+- **Skill evolutions (9 recipes)**: a skill at rank 8 + its matching charm + an evolution chest evolves it (e.g. 火球术 Fireball → 爆裂火球 Burst Fireball, exploding with splash on hit; 雷电术 Lightning → 雷霆连锁 Chain Lightning, jumping up to 4 enemies). Only enemies that spawn from 04:00 onward can drop evolution chests. Every second elite and every stage boss drops a chest.
 - **10 charms**: 火焰戒指 (Flame Ring), 锋锐戒指 (Sharp Ring), 灵魂项链 (Soul Necklace), 疾风项链 (Gale Necklace), 广域护符 (Wide Charm), 长生手镯 (Longevity Bracelet), 拾取护符 (Pickup Charm), 鹰眼戒指 (Eagle Eye Ring), 疾行靴 (Swift Boots), 回春戒指 (Rejuvenation Ring) — stat boosts that also serve as evolution ingredients.
 - **10 maps**: chapters unlock out-of-run with 玛法水晶 (Mafa Crystals, 0–27), each with its own monster pool and boss.
-- **Equipment builds**: in-run drops and shop gear, potions (red/blue potions, Sun Water), combined with skills and charms to complete a build.
+- **Manual equipment** is optional at setup or during a pause. Empty slots fill automatically. Compare, swap or sell replacements from a six-slot bag. Overflow stays on the ground.
 - **Two modes**: survivor mode (`?survivor`) and the original mode, with separate saves; a fast test mode and test-tools panel are included.
 
 ## Maps
@@ -87,7 +87,7 @@ src/spells.ts               33 skill definitions
 src/skill-growth.ts         Skill ranks 1–6
 src/survivor-growth.ts      Skill ranks 7–8 specialization
 src/survivor-evolutions.ts  9 evolution recipes
-src/survivor.ts             Survivor mode rules (20 min / 12 waves / elites & bosses)
+src/survivor.ts             Survivor mode rules (10 min / 12 waves / elites & bosses)
 src/classes.ts              Three class stats
 tools/import-assets.py      Asset import script
 ```

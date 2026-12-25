@@ -35,7 +35,7 @@
         <text x="408" y="307" text-anchor="middle" fill="#f5e6c8">10 张地图</text>
       </g>
     </g>
-    <text x="60" y="372" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#b3a284">20 分钟一局，12 波怪潮，技能进化 + 装备构筑</text>
+    <text x="60" y="372" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#b3a284">10 分钟一局，12 波怪潮，技能进化 + 装备构筑</text>
   </g>
   <!-- right: three class seals -->
   <g>
@@ -79,7 +79,7 @@
     <!-- timer chip -->
     <g>
       <rect x="715" y="368" width="330" height="32" rx="16" fill="#1f1710" stroke="#c9a86a" stroke-width="1"/>
-      <text x="880" y="390" text-anchor="middle" font-family="'SF Mono', Monaco, Consolas, monospace" font-size="15" font-weight="700" fill="#e8b04b">20:00 · 12 波 · 最终首领</text>
+      <text x="880" y="390" text-anchor="middle" font-family="'SF Mono', Monaco, Consolas, monospace" font-size="15" font-weight="700" fill="#e8b04b">10:00 · 12 波 · 最终首领</text>
     </g>
   </g>
 </svg>
