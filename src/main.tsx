@@ -1,16 +1,21 @@
 import { SurvivorApp } from "./SurvivorApp";
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./App";
+import { readSurvivalSave } from "./survivor-save";
+const Classic = React.lazy(async()=>({default:(await import("./App")).App}));
 import { initializeGameAssets,renderMetrics,setLobbyAssetSelection } from "./renderer";
 import "./style.css";
 import { game } from "./game";
 
 const survivor=new URLSearchParams(location.search).has("survivor");
 game.survivorMode=survivor;
-setLobbyAssetSelection(survivor?"warrior":game.classId,game.mapId);
+let last:ReturnType<typeof readSurvivalSave>=null;
+if(survivor){
+  try{last=readSurvivalSave(localStorage);}catch{/* The lobby explains blocked storage. */}
+}
+setLobbyAssetSelection(last?.state.classId??(survivor?"warrior":game.classId),last?.state.mapId??game.mapId);
 const root = createRoot(document.getElementById("root")!);
-root.render(survivor ? <SurvivorApp /> : <App />);
+root.render(survivor ? <SurvivorApp /> : <React.Suspense fallback={null}><Classic /></React.Suspense>);
 initializeGameAssets();
 
 // Development-only simulation handle for reproducible browser QA and profiling.

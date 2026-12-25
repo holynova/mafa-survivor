@@ -1,4 +1,6 @@
-import {MAPS,ITEMS,type MapId} from './content';
+import {chapterMonsterWeight} from './survivor-director';
+import {survivalStarter} from './survivor';
+import {MAPS,ITEMS,isBossKind,NATIVE_ELITES,type MapId} from './content';
 import {SKILLS,type SkillId} from './spells';
 import type {ClassId} from './classes';
 import {resolveAppearance} from './appearance';
@@ -13,6 +15,17 @@ export function sceneMonsterKinds(mapId: MapId, classId?: ClassId) {
   const map=MAPS[mapId];
   return [...new Set([...map.monsterPool,map.boss,
     ...(classId==='taoist'?['beast','summonedSkeleton']:[])])];
+}
+
+const openers=new Map<MapId,string[]>();
+export function openingMonsters(mapId:MapId) {
+  let kinds=openers.get(mapId);
+  if(!kinds) {
+    kinds=MAPS[mapId].monsterPool.filter(kind=>!isBossKind(kind)&&
+      !NATIVE_ELITES.includes(kind)&&chapterMonsterWeight(mapId,0,kind)>0);
+    openers.set(mapId,kinds);
+  }
+  return kinds;
 }
 
 export function sceneClassSkills(classId: ClassId) {
@@ -74,5 +87,22 @@ export function indexSceneAssets(assets: Manifest) {
     return pages;
   }
 
-  return {pagesFor,selectionPages};
+  // The survivor avatar uses the equipped appearance. Other spells, pets
+  // and later waves can be fetched while playing.
+  const openings=new Map<string,ReadonlySet<string>>();
+  function openingPages({classId,mapId}:SceneSelection) {
+    const key=classId+'/'+mapId;
+    const existing=openings.get(key);
+    if(existing) return existing;
+    const pages=pagesFor([
+      startingAppearance.body,startingAppearance.body+'-shadow',startingAppearance.weapon!,
+      'world-'+mapId,'hit','heal',...skillAssetModels(survivalStarter(classId)),
+      ...openingMonsters(mapId).flatMap(kind=>[kind,kind+'-shadow']),
+      ...(mapId==='mine'||mapId==='zuma'?['arrow']:[]),
+    ],new Set(assets.pages.filter(page=>!page.lazy).map(page=>page.key)));
+    openings.set(key,pages);
+    return pages;
+  }
+
+  return {pagesFor,selectionPages,openingPages};
 }

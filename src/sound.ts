@@ -1,13 +1,10 @@
 import {connectAudioOutput} from './audio-output';
 import {OriginalMusic,encounterMusic} from "./music";
 import type {MapId} from "./content";
-import {SKILLS} from "./spells";
-import {sceneClassSkills,sceneMonsterKinds,type SceneSelection} from "./scene-assets";
 import { assetUrl, isGraybox } from "./release";
 import {MONSTER_SOUND_EVENTS,monsterSoundEvent,monsterSoundKey,type MonsterSoundEvent} from "./monster-audio";
 type AudioManifest = {
   mapping: Record<string, string>;
-  files: Record<string, unknown>;
 };
 export class OriginalSounds {
   private context: AudioContext | null = null;
@@ -26,11 +23,6 @@ export class OriginalSounds {
   private manifest: AudioManifest | null = null;
   private loading: Promise<void> | null = null;
   private manifestRequest?:Promise<AudioManifest>;
-  private rawRequests=new Map<string,Promise<ArrayBuffer>>();
-  private rawBuffers=new Map<string,ArrayBuffer>();
-  private selection?:SceneSelection;
-  private prefetchGeneration=0;
-  private wantedRaw=new Set<string>();
   private voices = 0;
   private monsterSources=new Map<AudioBufferSourceNode,MonsterSoundEvent>();
   private monsterGains=new Map<MonsterSoundEvent,GainNode>();
@@ -85,7 +77,7 @@ export class OriginalSounds {
     );
   }
   async unlock() {
-    if (isGraybox) return;
+    if (isGraybox || this.muted) return;
     try {
       if (!this.context) {
         this.context = new AudioContext();
@@ -113,73 +105,31 @@ export class OriginalSounds {
       return this.manifest=await r.json();
     })().finally(()=>{this.manifestRequest=undefined;});
   }
-  private sceneFiles(selection=this.selection) {
-    const allSkills=new Set<string>(SKILLS.map(skill=>skill.id));
-    const classSkills=new Set<string>(selection?sceneClassSkills(selection.classId):[]);
-    const base=Object.entries(this.manifest!.mapping)
-      .filter(([key])=>!monsterSoundEvent(key)&&(!selection||!allSkills.has(key)||classSkills.has(key)||key==="heal"))
-      .map(([,file])=>file);
-    const kinds=selection?sceneMonsterKinds(selection.mapId,selection.classId):[];
-    return {base,monsters:this.monsterFiles(kinds)};
-  }
   private monsterFiles(kinds:readonly string[]) {
     return [...new Set(kinds.flatMap(kind=>MONSTER_SOUND_EVENTS
       .filter(event=>this.monsters[event]).map(event=>this.manifest?.mapping[monsterSoundKey(kind,event)])
       .filter((file):file is string=>!!file)))];
   }
-  private readSound(file:string) {
-    const cached=this.rawBuffers.get(file);
-    if(cached) return Promise.resolve(cached);
-    let request=this.rawRequests.get(file);
-    if(!request){
-      request=fetch(assetUrl("audio/"+file),{signal:AbortSignal.timeout(12000)}).then(response=>{
-        if(!response.ok) throw new Error(file);
-        return response.arrayBuffer();
-      }).finally(()=>this.rawRequests.delete(file));
-      this.rawRequests.set(file,request);
-    }
-    return request;
-  }
-  async preloadScene(selection:SceneSelection) {
-    this.selection={classId:selection.classId,mapId:selection.mapId};
-    const generation=++this.prefetchGeneration;
-    if(isGraybox||this.muted) return;
-    try {
-      await this.readManifest();
-      if(generation!==this.prefetchGeneration) return;
-      const {base,monsters}=this.sceneFiles(selection);
-      this.baseFiles=new Set(base);
-      const files=[...new Set([...base,...monsters])];
-      this.wantedRaw=new Set(files);
-      for(const file of this.rawBuffers.keys()) if(!this.wantedRaw.has(file)) this.rawBuffers.delete(file);
-      for(let i=0;i<files.length&&generation===this.prefetchGeneration;i+=6){
-        await Promise.allSettled(files.slice(i,i+6).map(async file=>{
-          if(this.buffers.has(file)||this.rawBuffers.has(file)) return;
-          const data=await this.readSound(file);
-          if(this.wantedRaw.has(file)&&!this.buffers.has(file)) this.rawBuffers.set(file,data);
-        }));
-      }
-      if(this.context&&generation===this.prefetchGeneration) {
-        await Promise.allSettled(base.map(file=>this.loadBuffer(file)));
-      }
-    } catch {
-      if(generation===this.prefetchGeneration) this.error="部分音效未加载";
-    }
+  private async readSound(file:string) {
+    const response=await fetch(assetUrl('audio/'+file),{signal:AbortSignal.timeout(12000)});
+    if(!response.ok) throw new Error(file);
+    return response.arrayBuffer();
   }
   private async load() {
-    await this.readManifest();
-    this.baseFiles=new Set(this.sceneFiles().base);
+    const {mapping}=await this.readManifest();
+    // Protect immediate player feedback. Less common skills stream on demand.
+    this.baseFiles=new Set(['attack','hurt','death','coin','unarmed'].map(id=>mapping[id]).filter(Boolean));
     await Promise.all([...this.baseFiles].map(file=>this.loadBuffer(file)));
   }
   private async loadBuffer(file:string){
     const cached=this.buffers.get(file);
     if(cached){this.buffers.delete(file);this.buffers.set(file,cached);return;}
     let request=this.requests.get(file);
-    if(!request){request=(async()=>{const data=await this.readSound(file);this.rawBuffers.delete(file);this.buffers.set(file,await this.context!.decodeAudioData(data.slice(0)));})();this.requests.set(file,request);}
+    if(!request){request=(async()=>{const data=await this.readSound(file);this.buffers.set(file,await this.context!.decodeAudioData(data));})();this.requests.set(file,request);}
     try{await request;this.trimCache(file);}finally{this.requests.delete(file);}
   }
   async preloadMonsters(kinds:readonly string[]){
-    if(!this.context)return;
+    if(!this.context||this.muted)return;
     const generation=++this.chapterRequest;
     try{
       await this.loading;
@@ -204,7 +154,9 @@ export class OriginalSounds {
     this.persist();
   }
   setMuted(value: boolean) {
+    const wasMuted=this.muted;
     this.muted = value;
+    if(wasMuted&&!value) void this.unlock();
     if (this.gain) this.gain.gain.value = value ? 0 : this.volume;
     this.persist();
   }

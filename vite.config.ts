@@ -1,8 +1,17 @@
+import { prepareMedia } from "./tools/compact-media.mjs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 
 const graybox = process.env.VITE_ASSET_MODE === "graybox";
 export default defineConfig({
+  cacheDir: ".cache/vite",
+  plugins: [{
+    name: "mafa-game-media",
+    async config(config, env) {
+      if (graybox || process.env.VITEST || config.server?.middlewareMode || env.isPreview) return;
+      return { publicDir: await prepareMedia(env.command) };
+    },
+  }],
   base: process.env.BASE_PATH || "/",
   publicDir: graybox ? false : "public",
   resolve: {

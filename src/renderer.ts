@@ -28,7 +28,7 @@ export function setBattleInset(height:number) {battleBottomInset=Math.max(0,heig
 import { resolveAppearance, weaponBehind } from "./appearance";
 import { game, WORLD, type Enemy } from "./game";
 import {PET_HIT_WINDOW} from "./rules";
-import {indexSceneAssets,sceneMonsterKinds,skillAssetModels,startingAppearance,type SceneSelection} from "./scene-assets";
+import {indexSceneAssets,openingMonsters,sceneMonsterKinds,skillAssetModels,startingAppearance,type SceneSelection} from "./scene-assets";
 export type Manifest = {
   world?: WorldLayout;
   worlds?: Partial<Record<MapId, WorldLayout>>;
@@ -39,6 +39,7 @@ export type Manifest = {
     width: number;
     height: number;
     lazy?: boolean;
+    bytes?: number;
     group?: string;
   }[];
   animations: Record<string, string[]>;
@@ -150,7 +151,6 @@ class BattleScene extends Phaser.Scene {
   private paintedMap: MapId | null = null;
   private assetIndex!:ReturnType<typeof indexSceneAssets>;
   private pageIndex=new Map<string,Manifest["pages"][number]>();
-  private audioSelection?:{key:string;ready:boolean};
   private failedPages = new Set<string>();
   private heroLook: { body: string; weapon: string | null } = { body: "dress-1", weapon: "weapon-8" };
   private viewportKey="";
@@ -412,38 +412,45 @@ class BattleScene extends Phaser.Scene {
       .setRotation(0)
       .clearTint();
   }
-  private queuePages(missing:Iterable<string>) {
+  private queuePages(missing:Iterable<string>,limit=4) {
     // Finish the in-flight batch first. A changed selection never queues a second obsolete batch.
     if(this.load.isLoading()) return;
     for(const key of missing) {
       const page=this.pageIndex.get(key);
       if(page&&!this.failedPages.has(key)&&!this.textures.exists(key)) {
         this.load.atlas(key,assetUrl(page.image),assetUrl(page.data));
+        if(--limit===0) break;
       }
     }
     if(this.load.list.size) this.load.start();
   }
   private prepareScene(selection:SceneSelection,live:ReadonlySet<string>) {
     const key=selectionKey(selection);
-    if(this.audioSelection?.key!==key) {
-      const audio={key,ready:isGraybox||sounds.muted};
-      this.audioSelection=audio;
-      void sounds.preloadScene(selection).finally(()=>{audio.ready=true;});
-    }
-    const needed=new Set([...this.assetIndex.selectionPages(selection),...live]);
+    const initial=game.survivorMode?this.assetIndex.openingPages(selection):this.assetIndex.selectionPages(selection);
+    const needed=new Set([...initial,...live]);
     const missing=[...needed].filter(key=>!this.textures.exists(key));
-    for(const key of needed) this.retainedPages.add(key);
-
+    let total=0,loaded=0;
+    for(const key of needed) {
+      this.retainedPages.add(key);
+      const bytes=this.pageIndex.get(key)?.bytes??1;
+      total+=bytes;
+      if(this.textures.exists(key)) loaded+=bytes;
+    }
     const error=missing.some(key=>this.failedPages.has(key))?"游戏资源加载失败，请重试":"";
-    const audioReady=this.audioSelection.ready||sounds.muted;
-    const progress={selection:key,total:needed.size+Number(!isGraybox),
-      loaded:needed.size-missing.length+Number(!isGraybox&&audioReady),loading:missing.length>0||!audioReady,error};
+    const progress={selection:key,total,loaded,loading:missing.length>0,error};
     if(progress.selection!==appearanceStatus.selection||progress.loaded!==appearanceStatus.loaded||
       progress.total!==appearanceStatus.total||progress.loading!==appearanceStatus.loading||error!==appearanceStatus.error) {
       Object.assign(appearanceStatus,progress);
       game.emit();
     }
-    this.queuePages(missing);
+    if(missing.length) this.queuePages(missing);
+    else if(game.survivorMode&&game.phase!=="lobby"&&game.clock>=3) {
+      // Only issue one speculative request at a time. A map change or a
+      // newly equipped item takes priority as soon as that request ends.
+      const upcoming=this.assetIndex.selectionPages(selection);
+      for(const page of upcoming) this.retainedPages.add(page);
+      if(game.phase==="battle") this.queuePages(upcoming,1);
+    }
     return !progress.loading;
   }
   /** Reuse the exact source silhouette; contrast both light leaves and dark trunks. */
@@ -649,8 +656,8 @@ class BattleScene extends Phaser.Scene {
       this.accumulator = 0;
       this.autopilotClock=-1;this.autopilotAction={x:0,y:0};
       this.heroLook = { body: "dress-1", weapon: "weapon-8" };
-      void sounds.preloadMonsters([...MAPS[game.mapId].monsterPool,MAPS[game.mapId].boss,
-        ...(game.classId==="taoist"?["beast","summonedSkeleton"]:[])]);
+      if(game.phase!=="lobby") void sounds.preloadMonsters(game.survivorMode
+        ?openingMonsters(game.mapId):sceneMonsterKinds(game.mapId,game.classId));
     }
     if (game.phase === "battle") {
       const axes = this.movementInput.axes;
@@ -735,7 +742,7 @@ class BattleScene extends Phaser.Scene {
         100,
       );
       const previewOffsets=[[230,-150],[310,100],[-110,170],[-220,-140]];
-      MAPS[selection.mapId].monsterPool.slice(0,previewOffsets.length).forEach((kind,i) => {
+      (game.survivorMode?openingMonsters(selection.mapId):MAPS[selection.mapId].monsterPool).slice(0,previewOffsets.length).forEach((kind,i) => {
         const [dx,dy]=previewOffsets[i];
         this.actor(
           "lobby-" + i,

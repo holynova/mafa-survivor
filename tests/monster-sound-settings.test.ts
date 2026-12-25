@@ -8,7 +8,7 @@ function audio(budget?:number){
   createBufferSource:()=>{const n={stopped:false,onended:null as (()=>void)|null,buffer:{},connect(){},disconnect(){},start(){},stop(){this.stopped=true;this.onended?.();}};nodes.push(n);return n;}};
  vi.stubGlobal("window",{localStorage:{getItem:(k:string)=>stored.get(k)??null,setItem:(k:string,v:string)=>stored.set(k,v)}});
  vi.stubGlobal("AudioContext",class {constructor(){return context;}});
- const mapping:Record<string,string>={attack:"player.wav",hurt:"hurt.wav",death:"death.wav"};
+ const mapping:Record<string,string>={attack:"player.wav",hurt:"hurt.wav",death:"death.wav",lightning:"lightning.wav"};
  for(const kind of ["orc","zombie","spider"])for(const event of ["attack","hurt","death"])mapping[`monster:${kind}:${event}`]=`${kind}-${event}.wav`;
  for(const event of ["attack","hurt","death"])mapping[`monster:beast:${event}`]=`beast-${event}.wav`;
  mapping['monster:summonedSkeleton:death']='skeleton-death.wav';
@@ -88,4 +88,19 @@ it("persists independent volume controls with bounded values and preserves old s
  sounds.setVolume("master",NaN);expect(sounds.volume).toBe(.7);
  stored.set("mafa-sound-settings-v1",JSON.stringify({muted:true,monsters:{attack:false}}));
  const old=new OriginalSounds();expect(old.muted).toBe(true);expect(old.monsters.attack).toBe(false);expect(old.volume).toBe(.35);expect(old.musicVolume).toBe(.45);
+});
+
+it('defers unneeded spell downloads until play and stays silent when muted',async()=>{
+ const {sounds,requests}=audio();
+ sounds.setMuted(true);
+ await sounds.unlock();
+ await sounds.preloadMonsters(['orc']);
+ expect(requests).toHaveLength(0);
+ sounds.setMuted(false);
+ await sounds.unlock();
+ expect(requests.some(url=>url.includes('lightning.wav'))).toBe(false);
+ sounds.play('lightning');
+ sounds.play('lightning');
+ await vi.waitFor(()=>expect(sounds.playedByKey.lightning).toBe(1));
+ expect(requests.filter(url=>url.includes('lightning.wav'))).toHaveLength(1);
 });
