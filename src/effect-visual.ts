@@ -23,6 +23,12 @@ export function effectSprites(f:Fx):EffectSprite[]{
   const angle=((f.dir??4)-2)*Math.PI/4;
   return [{animation:`thrust/${f.dir??4}`,x:f.x,y:f.y,time:f.total-f.life,depth:Math.max(2100,f.y+300),frameRate:6/f.total,rotation:(f.aimAngle??angle)-angle}];
  }
+ if(f.aimAngle!==undefined&&['womaShock','cleave','firesword'].includes(f.kind)){
+  const angle=((f.dir??4)-2)*Math.PI/4;
+  return [{animation:f.kind+'/'+(f.dir??4),x:f.x,y:f.y,time:f.total-f.life,depth:f.y+.2,
+    frameRate:f.kind==='womaShock'?10:6/f.total,rotation:f.aimAngle-angle,
+    scale:f.radius/(f.kind==='womaShock'?440:f.kind==='cleave'?70:96)}];
+ }
  if(["cleave","powerstrike","firesword"].includes(f.kind))return [{animation:`${f.kind}/${f.dir??4}`,x:f.x,y:f.y,time:f.total-f.life,depth:Math.max(2100,f.y+300),frameRate:6/f.total,scale:f.kind==="cleave"?Math.max(1,f.radius/70):1}];
  const directional=["beam","powerstrike","thrust","cleave","firesword","womaShock","beastflame","overlordBlade"];
  return [{animation:directional.includes(f.kind)?`${f.kind}/${f.dir??4}`:f.kind,x:f.x,y:f.y,time:f.total-f.life,depth:Math.max(2100,f.y+300),frameRate:["heal","groupHeal","invisible","groupInvisible","ghost","armor","poison","skeleton"].includes(f.kind)?10/f.total:undefined}];

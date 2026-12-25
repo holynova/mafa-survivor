@@ -1,6 +1,8 @@
+import {beastReach,closeBossPressure,CLOSE_BONUS} from './encounters';
+import {chargeDuration,chargeWindup,CHARGE_RADIUS,inMeleeArc,JUMP_RADIUS,lockEndpoint,meleeProfile} from './enemy-attack';
 import {resolveSurvivorStart,survivorStartGuide} from './survivor-starts';
 import {SurvivorTelemetry} from "./survivor-telemetry";
-import {stompWindup,stompRecovery} from './boss-timing';
+import {stompRadius,stompWindup,stompRecovery} from './boss-timing';
 import {canStartMajorAttack} from './attack-budget';
 import {LEGACY_DURATION,survivorExpNeeded} from './survivor-pacing';
 import {snapshotSurvival,parseSurvivalSave} from './survivor-save';
@@ -98,6 +100,7 @@ export type Enemy = Entity & {
   exp: number;
   dir: number;
   windup: number;
+  meleeAim?: number;
   attackCD: number;
   hitAt: number;
   burnAt: number;
@@ -836,6 +839,7 @@ export class Game {
     for (const e of this.enemies) {
       if (e.hp <= 0) continue;
       e.attackCD = Math.max(0, e.attackCD - dt);
+      if(e.windup<=0)e.meleeAim=undefined;
       if ((e.trapUntil ?? 0) > this.clock) {
         e.windup = 0;
         continue;
@@ -865,8 +869,9 @@ export class Game {
             e.windup=0;continue;
           }
           e.x=target.x;e.y=target.y;
-          if(Math.hypot(this.player.x-e.x,this.player.y-e.y)<110 && this.attackLineClear(e,this.player))this.hurt(e.damage*1.5,"magic",false,`${e.kind}:jump`);
-          for(const pet of this.pets)if(pet.hp>0 && Math.hypot(pet.x-e.x,pet.y-e.y)<110 && this.attackLineClear(e,pet))this.hurtPet(pet,e.damage*1.5,"magic");
+          if(Math.hypot(this.player.x-e.x,this.player.y-e.y)<JUMP_RADIUS && this.attackLineClear(e,this.player))this.hurt(e.damage*1.5,"magic",false,`${e.kind}:jump`);
+          for(const pet of this.pets)if(pet.hp>0 && Math.hypot(pet.x-e.x,pet.y-e.y)<JUMP_RADIUS && this.attackLineClear(e,pet))this.hurtPet(pet,e.damage*1.5,"magic");
+          if(this.survivorMode)this.effect("explosion",e.x,e.y,JUMP_RADIUS,.75);
           e.bossJumpTarget=undefined;e.bossJumpOrigin=undefined;e.windup=0;e.attackCD=1;e.staggerUntil=this.clock+0.6;
           continue;
         }
@@ -878,7 +883,8 @@ export class Game {
       const dx = victim.x - e.x,
         dy = victim.y - e.y,
         d = Math.hypot(dx, dy);
-      e.dir = this.direction(dx, dy);
+      if(e.meleeAim===undefined)e.dir = this.direction(dx, dy);
+      const sweep=this.survivorMode&&(e.elite||isBossKind(e.kind))&&!e.ranged;
       // --- Elite special behaviors (GDD §11 / P4) ---
       e.chargeCD = Math.max(0, (e.chargeCD ?? 0) - dt);
       if (e.chargeTarget) {
@@ -894,7 +900,7 @@ export class Game {
             e.x = nx; e.y = ny;
           } else e.chargeUntil = 0;
           const hit = [this.player, ...this.pets.filter((p) => p.hp > 0)]
-            .find((a) => Math.hypot(a.x - e.x, a.y - e.y) < 32 && this.attackLineClear(e,a));
+            .find((a) => Math.hypot(a.x - e.x, a.y - e.y) < CHARGE_RADIUS && this.attackLineClear(e,a));
           if (hit) {
             if (hit === this.player) this.hurt(e.damage * 1.3,"physical",false,`${e.kind}:charge`);
             else this.hurtPet(hit as Pet, e.damage * 1.3, "physical");
@@ -909,44 +915,59 @@ export class Game {
         continue;
       }
       if ((e.elite || e.kind === "whiteBoar" || e.kind === "skeletonWarrior") && !e.ranged && victim.visible && d > 90 && d < (e.kind === "skeletonWarrior" ? 180 : 300) && e.chargeCD === 0 && e.windup === 0 && canStartMajorAttack(this,e) && (!this.navigation || this.navigation.lineClear(e, victim))) {
-        e.chargeTarget = { x: victim.x, y: victim.y };
+        e.chargeTarget = lockEndpoint(this,e,victim,e.speed*4*chargeDuration(e.kind),true);
         this.monsterSound(e,"attack");
-        e.chargeWindupUntil = this.clock + (e.kind === "skeletonWarrior" ? 0.5 : 0.7);
-        e.chargeUntil = this.clock + (e.kind === "skeletonWarrior" ? 1.1 : 1.6);
+        e.chargeWindupUntil = this.clock + chargeWindup(e.kind);
+        e.chargeUntil = e.chargeWindupUntil + chargeDuration(e.kind);
         e.chargeCD = 6;
         continue;
       }
       if (e.windup > 0) {
         e.windup -= dt;
         if (e.windup <= 0) {
-          const locked = e.attackTarget
-            ? this.pets.find((p) => p.id === e.attackTarget && p.hp > 0)
-            : this.player;
-          if (
-            locked &&
-            canDetect(this, e, e.attackTarget ?? 0, locked) &&
-            this.attackLineClear(e,locked) &&
-            Math.hypot(locked.x - e.x, locked.y - e.y) <
-              (isBossKind(e.kind) ? 105 : 46)
-          ) {
-            if (locked === this.player) this.hurt(e.damage,"physical",false,`${e.kind}:melee`);
-            else {
-              this.hurtPet(locked as Pet, e.damage, "physical");
+          if(sweep&&e.meleeAim!==undefined){
+            const {radius}=meleeProfile(e.kind);
+            const fx=this.effect(isBossKind(e.kind)?'firesword':'cleave',e.x,e.y,radius,.42,e.dir);
+            fx.aimAngle=e.meleeAim;
+            for(const actor of [this.player,...this.pets]){
+              if(actor.hp<=0||!inMeleeArc(e,actor)||!this.attackLineClear(e,actor)||
+                !canDetect(this,e,'id' in actor?actor.id:0,actor))continue;
+              if(actor===this.player)this.hurt(e.damage,'physical',false,e.kind+':melee');
+              else this.hurtPet(actor as Pet,e.damage,'physical');
+            }
+            e.meleeAim=undefined;
+          }else{
+            const locked = e.attackTarget
+              ? this.pets.find((p) => p.id === e.attackTarget && p.hp > 0)
+              : this.player;
+            if (
+              locked &&
+              canDetect(this, e, e.attackTarget ?? 0, locked) &&
+              this.attackLineClear(e,locked) &&
+              Math.hypot(locked.x - e.x, locked.y - e.y) <
+                (isBossKind(e.kind) ? 105 : 46)
+            ) {
+              if (locked === this.player) this.hurt(e.damage,"physical",false,`${e.kind}:melee`);
+              else {
+                this.hurtPet(locked as Pet, e.damage, "physical");
+              }
             }
           }
+          e.windup=0;
           e.attackCD = isBossKind(e.kind) ? 1.5 : 1.1;
         }
         continue;
       }
       if (
         victim.visible &&
-        d < (isBossKind(e.kind) ? 72 : 29) &&
+        d < (sweep?meleeProfile(e.kind).engage:isBossKind(e.kind) ? 72 : 29) &&
         e.attackCD === 0 &&
         (!(e.elite||isBossKind(e.kind))||canStartMajorAttack(this,e)) &&
         this.attackLineClear(e,victim)
       ) {
         e.attackTarget = victim.id;
-        e.windup = isBossKind(e.kind) ? 0.65 : 0.4;
+        e.meleeAim=sweep?Math.atan2(dy,dx):undefined;
+        e.windup = sweep?meleeProfile(e.kind).windup:isBossKind(e.kind) ? 0.65 : 0.4;
         this.monsterSound(e,"attack");
         continue;
       }
@@ -1255,11 +1276,12 @@ export class Game {
     }
     if (e.stompAt !== undefined) {
       if (this.clock >= e.stompAt) {
-        const origin = e.stompOrigin!;
-        if (Math.hypot(this.player.x - origin.x, this.player.y - origin.y) < 130 && this.attackLineClear(origin,this.player))
+        const origin = e.stompOrigin!,radius=stompRadius(e.kind,this.survivorMode);
+        if (Math.hypot(this.player.x - origin.x, this.player.y - origin.y) < radius && this.attackLineClear(origin,this.player))
           this.hurt(e.damage * 1.4, "physical",false,`${e.kind}:stomp`);
-        for (const pet of this.pets) if (pet.hp > 0 && Math.hypot(pet.x - origin.x, pet.y - origin.y) < 130 && this.attackLineClear(origin,pet))
+        for (const pet of this.pets) if (pet.hp > 0 && Math.hypot(pet.x - origin.x, pet.y - origin.y) < radius && this.attackLineClear(origin,pet))
           this.hurtPet(pet, e.damage * 1.4, "physical");
+        if(this.survivorMode)this.effect("explosion",origin.x,origin.y,radius,.8);
         e.stompAt = undefined; e.stompOrigin = undefined; e.attackCD = stompRecovery(e.kind, this.survivorMode);
       }
       return true;
@@ -1860,7 +1882,7 @@ export class Game {
         }
         revealOnAction(this, p.id);
       }
-      const range = source === "beast" ? 140 * (1 + (skill?.radius ?? 0) / 100) : 42;
+      const range = source === "beast" ? beastReach(skill?.radius) : 42;
       const candidates = !this.survivorMode && invisible(this, p.id)
         ? []
         : this.enemies
@@ -2174,6 +2196,7 @@ export class Game {
     if (kind !== "direct")
       damage = incomingDamage(damage, this.enemyDefense(e, kind), 0);
     if (damage <= 0) return;
+    if(closeBossPressure(this,e))damage=Math.round(damage*(1+CLOSE_BONUS/100));
     e.trapUntil = 0;
     for (const f of this.effects)
       if (f.kind === "trap" && f.targetId === e.id) f.life = 0;

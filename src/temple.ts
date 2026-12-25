@@ -1,18 +1,19 @@
+import {lockEndpoint,SHOCK_HALF_WIDTH} from './enemy-attack';
 import {shockWindup} from './boss-timing';
 import {canStartMajorAttack} from './attack-budget';
 import type { Enemy, Game } from "./game";
 import type { Point } from "./world";
 
 export const TEMPLE_RANGED = ["flameWoma", "zumaArcher"];
-export function inShockLane(point: Point, origin: Point, target: Point, width = 38) {
+export function inShockLane(point: Point, origin: Point, target: Point, width = SHOCK_HALF_WIDTH) {
   const dx = target.x - origin.x, dy = target.y - origin.y;
   const length2 = dx * dx + dy * dy;
   const t = length2 ? ((point.x - origin.x) * dx + (point.y - origin.y) * dy) / length2 : 0;
-  return t >= 0 && t <= 1 && Math.hypot(point.x - origin.x - dx * t, point.y - origin.y - dy * t) <= width;
+  return length2>0 && t >= 0 && t <= 1 && Math.hypot(point.x - origin.x - dx * t, point.y - origin.y - dy * t) <= width;
 }
 function warning(g: Game, e: Enemy, victim: Point, remaining: number) {
-  const dx = victim.x - e.x, dy = victim.y - e.y, d = Math.max(1, Math.hypot(dx, dy));
-  e.shock = { origin: {x:e.x,y:e.y}, target: {x:e.x+dx/d*440,y:e.y+dy/d*440}, at:g.clock+shockWindup(e.kind,g.survivorMode), remaining };
+  const dx = victim.x - e.x, dy = victim.y - e.y;
+  e.shock = { origin: {x:e.x,y:e.y}, target: lockEndpoint(g,e,victim,440), at:g.clock+shockWindup(e.kind,g.survivorMode), remaining };
   g.monsterSound(e,"attack");
   e.dir = g.direction(dx,dy);
 }
@@ -48,7 +49,9 @@ export function updateTempleEnemy(g: Game, e: Enemy, dt: number, victim: Point &
           else g.hurtPet(actor as typeof g.pets[number],e.damage*1.15,"magic");
         }
       }
-      g.effect(e.kind==="womaLord" ? "womaShock" : "hellfire",shock.origin.x,shock.origin.y,440,0.55,e.dir);
+      const dx=shock.target.x-shock.origin.x,dy=shock.target.y-shock.origin.y;
+      const fx=g.effect(e.kind==="womaLord" ? "womaShock" : "hellfire",shock.origin.x,shock.origin.y,Math.hypot(dx,dy),0.55,e.dir);
+      fx.aimAngle=Math.atan2(dy,dx);
       if(shock.remaining>1 && victim.visible)warning(g,e,victim,shock.remaining-1);
       else {e.shock=undefined;e.staggerUntil=g.clock+1.2;e.attackCD=1.2;}
     }

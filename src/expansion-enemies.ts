@@ -1,3 +1,4 @@
+import {lockEndpoint} from './enemy-attack';
 import {stompWindup,stompRecovery,stompRadius} from './boss-timing';
 import {canStartMajorAttack} from './attack-budget';
 import type {Enemy,Game} from "./game";
@@ -14,17 +15,16 @@ export function updateExpansionEnemy(g:Game,e:Enemy,dt:number,victim:Point & {vi
       if(g.clock>=e.shock.at) {
         const line=e.shock;
         for(const actor of [g.player,...g.pets.filter(p=>p.hp>0)])
-          if(inShockLane(actor,line.origin,line.target,38) && g.attackLineClear(e,actor)) {
+          if(inShockLane(actor,line.origin,line.target) && g.attackLineClear(e,actor)) {
             if(actor===g.player)g.hurt(e.damage,"magic",false,"chulong:poison");
             else g.hurtPet(actor as typeof g.pets[number],e.damage,"magic");
           }
         const dx=line.target.x-e.x,dy=line.target.y-e.y,len=Math.max(1,Math.hypot(dx,dy));
-        for(let d=40;d<400;d+=48)g.effect("poison",e.x+dx/len*d,e.y+dy/len*d,0,.7);
+        for(let d=40;d<len;d+=48)g.effect("poison",e.x+dx/len*d,e.y+dy/len*d,0,.7);
         e.shock=undefined;e.staggerUntil=g.clock+.7;
       }
     }else if(e.shockCD===0 && canStartMajorAttack(g,e) && victim.visible && Math.hypot(victim.x-e.x,victim.y-e.y)<420 && g.attackLineClear(e,victim)) {
-      const dx=victim.x-e.x,dy=victim.y-e.y,len=Math.max(1,Math.hypot(dx,dy));
-      e.shock={origin:{x:e.x,y:e.y},target:{x:e.x+dx/len*400,y:e.y+dy/len*400},at:g.clock+.9,remaining:1};
+      e.shock={origin:{x:e.x,y:e.y},target:lockEndpoint(g,e,victim,400),at:g.clock+.9,remaining:1};
       g.monsterSound(e,"attack");
       e.shockCD=e.bossPhase===2 ? 4 : 6;
     }

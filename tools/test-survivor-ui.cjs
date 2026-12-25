@@ -75,8 +75,8 @@ async function check(browser,width,height){
   await byName('继续').click();
   // Use the actual pool to show a skill and a passive together, independent of RNG.
   await p.evaluate(async()=>{
-   const g=window.__MAFA__,{survivalChoices}=await import('/src/survivor.ts');
-   const pool=Array.from({length:50},()=>survivalChoices(g)).flat();
+   const g=window.__MAFA__,{survivalChoicePool}=await import('/src/survivor.ts');
+   const pool=survivalChoicePool(g);
    g.choices=['s:fireball','s:lightning','p:area'].map(id=>pool.find(c=>c.id===id));
    g.phase='upgrade';g.emit();
   });
@@ -90,8 +90,8 @@ async function check(browser,width,height){
     return ctx&&ctx.getImageData(0,0,48,48).data.some((v,i)=>i%4===3&&v>0);
   });
   await p.evaluate(async()=>{
-   const g=window.__MAFA__,{survivalChoices}=await import('/src/survivor.ts');
-   const boot=Array.from({length:50},()=>survivalChoices(g)).flat().find(c=>c.id==='p:swift');
+   const g=window.__MAFA__,{survivalChoicePool}=await import('/src/survivor.ts');
+   const boot=survivalChoicePool(g).find(c=>c.id==='p:swift');
    g.choices[2]=boot;g.emit();
   });
   await p.getByText('靴',{exact:true}).waitFor();

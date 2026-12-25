@@ -13,7 +13,7 @@ const skillId=z.enum(SKILL_IDS);
 const monster=z.string().refine(v=>MONSTERS.some(m=>m.id===v));
 const item=z.string().refine(v=>ITEMS.some(i=>i.id===v));
 const enemy=entity.extend({kind:monster,hp:n,maxHp:n,speed:n,damage:n,exp:n,dir:n,windup:n,attackCD:n,hitAt:n,burnAt:n,elite:z.boolean(),born:n,
- ...Object.fromEntries(['level','attackTarget','agility','defense','magicDefense','trapUntil','revealUntil','bossPhase','bossJumpUntil','bossSummonCD','bossJumpCD','bossJumpWindupUntil','rangedCD','chargeUntil','chargeWindupUntil','chargeCD','stompAt','stompCD','staggerUntil','awakenAt','rangedFireAt','shockCD'].map(k=>[k,n.optional()])),
+ ...Object.fromEntries(['level','meleeAim','attackTarget','agility','defense','magicDefense','trapUntil','revealUntil','bossPhase','bossJumpUntil','bossSummonCD','bossJumpCD','bossJumpWindupUntil','rangedCD','chargeUntil','chargeWindupUntil','chargeCD','stompAt','stompCD','staggerUntil','awakenAt','rangedFireAt','shockCD'].map(k=>[k,n.optional()])),
  ...Object.fromEntries(['revealTags','revealDetails','ranged','dormant','summoned'].map(k=>[k,z.boolean().optional()])),
  ...Object.fromEntries(['bossJumpTarget','bossJumpOrigin','chargeTarget','stompOrigin','rangedTarget'].map(k=>[k,point.optional()])),
  greenPoison:z.object({until:n,tickAt:n,damage:n,origin:z.literal('evolution:poison').optional()}).optional(),redPoison:z.object({until:n,reduction:n}).optional(),

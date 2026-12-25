@@ -1,3 +1,4 @@
+import {enemyDangerZones} from './encounters';
 import type {Enemy} from './game';
 import {isBossKind} from './content';
 import {rangedTiming} from './ranged-timing';
@@ -8,6 +9,11 @@ export function enemyActionCue(e:Enemy,clock:number,survivorMode:boolean):EnemyA
  if(!survivorMode||e.hp<=0||!e.elite&&!isBossKind(e.kind))return null;
  if(['whiteBoar','redMoon'].includes(e.kind)&&(e.staggerUntil??0)>clock){
   return {text:'反击时机',progress:Math.max(0,Math.min(1,(e.staggerUntil!-clock)/stompRecovery(e.kind,survivorMode))),state:'recovery'};
+ }
+ const zone=enemyDangerZones(e,clock,true)[0];
+ if(zone){
+  const text=zone.shape==='sector'?'横扫':zone.shape==='lane'?zone.charge?'冲锋':zone.venom?'毒雾':'冲击波':e.bossJumpTarget?'跃击':'震地';
+  return {text:'! '+text,progress:zone.progress,state:'windup'};
  }
  if(!e.ranged)return null;
  const timing=rangedTiming(e.kind,survivorMode);

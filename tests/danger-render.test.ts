@@ -28,15 +28,19 @@ it('fills the same locked attack lane during the impact without a stroke',()=>{
  expect(calls[1].args).toEqual([[{x:10,y:36},{x:110,y:36},{x:110,y:4},{x:10,y:4}],true]);
 });
 
-it('marks the true stomp radius in both flash modes, with a separate windup clock',()=>{
+it('marks the true stomp radius in both flash modes, with segmented ground markers',()=>{
  for(const reduced of [false,true]){
   for(const progress of [.25,.75]){
    const {g,calls}=graphics();
    drawDanger(g,{id:'stomp',shape:'circle',x:50,y:70,radius:130,progress,until:1},0,reduced,true);
-   expect(calls.find(c=>c.method==='strokeCircle')?.args).toEqual([50,70,130]);
-   const arc=calls.find(c=>c.method==='arc')?.args;
-   expect(arc?.[2]).toBeLessThan(130);
-   expect(Number(arc?.[4])-Number(arc?.[3])).toBeCloseTo(progress*Math.PI*2);
+   expect(calls.some(c=>c.method==='strokeCircle'||c.method==='fillCircle')).toBe(false);
+   const segments=calls.filter(c=>c.method==='fillPoints');
+   expect(segments.length).toBe(16);
+   for(const segment of segments){
+    const [left,tip,right]=segment.args[0] as {x:number;y:number}[];
+    for(const point of [left,right])expect(Math.hypot(point.x-50,point.y-70)).toBeCloseTo(130);
+    expect(Math.hypot(tip.x-50,tip.y-70)).toBeLessThan(130);
+   }
   }
  }
 });

@@ -2,12 +2,12 @@ import {footstepKey} from './footsteps';
 import {WARD_RADIUS} from './chapter-challenge';
 import {enemyActionCue} from "./enemy-action-cue";
 import {ordinaryHealthBarIds} from './health-bar-visibility';
-import {rangedTiming} from "./ranged-timing";
+
 import {runtimeDiagnostics,observeRuntime} from "./runtime-diagnostics";
 import {visualPreferences,DEFAULT_VISUAL,floatingPresentation,effectOpacity} from './visual-settings';
 import {atlasResidency,unusedAtlasPages} from './asset-residency';
 import {eliteScale,monsterName,enemyDangerZones,type DangerZone} from './encounters';
-import {drawDanger} from './danger-render';
+import {DANGER_DEPTH,drawDanger,enemyMagic} from './danger-render';
 import {eligibleEvolutions} from './survivor-evolutions';
 import {invisible} from "./taoist";
 import {cameraWorldView,frameBounds,intersectsView,type ViewRect} from './render-visibility';
@@ -174,7 +174,7 @@ class BattleScene extends Phaser.Scene {
       console.error("Asset loading failed",file.key,file.src);
     });
     this.bars = this.add.graphics().setDepth(5000);
-    this.danger = this.add.graphics().setDepth(game.survivorMode ? 4100 : 1900);
+    this.danger = this.add.graphics().setDepth(game.survivorMode ? DANGER_DEPTH : 1900);
     this.movementInput = new MovementInput(
       window,
       () => game.phase === "battle",
@@ -723,6 +723,8 @@ class BattleScene extends Phaser.Scene {
     this.seenLabels.clear();
     this.bars.clear();
     this.danger.clear();
+    const groundDepth=game.survivorMode?DANGER_DEPTH:1900;
+    if(this.danger.depth!==groundDepth)this.danger.setDepth(groundDepth);
     const lootLabels:Phaser.Geom.Rectangle[]=[];
     if(game.survivorMode)for(const chest of game.survival.chests){
       const {x,y,eligible}=chest;
@@ -803,6 +805,7 @@ class BattleScene extends Phaser.Scene {
             1 - (t - c.at),
           ),
         );
+      const activeZones=new Set<string>();
       for (const e of game.enemies) {
         const airborne=e.bossJumpTarget && game.clock>=(e.bossJumpWindupUntil ?? Infinity) && game.clock<(e.bossJumpUntil ?? 0);
         const jumpHeight=airborne ? Math.sin(Math.PI*Math.max(0,Math.min(1,(game.clock-(e.bossJumpWindupUntil ?? 0))/0.6)))*75 : 0;
@@ -854,15 +857,19 @@ class BattleScene extends Phaser.Scene {
             this.bars.lineStyle(1,0xffe5ce,.95).lineBetween(e.x-w/2,cy-1,e.x-w/2,cy+5).lineBetween(e.x+w/2,cy-1,e.x+w/2,cy+5);
           }
         }
-        if((e.elite||isBossKind(e.kind))&&e.rangedFireAt!==undefined){
-          this.fx('enemy-cast-'+e.id,'cast',e.x,e.y,Math.max(0,t-(e.rangedFireAt-rangedTiming(e.kind,game.survivorMode).windup)),Math.max(2100,e.y+300));
-          this.bodies.get('enemy-cast-'+e.id)?.setTint(0xff6555);
-        }
         if(e.elite||isBossKind(e.kind)){
-          for(const zone of enemyDangerZones(e,t,game.survivorMode)){drawDanger(this.danger,zone,0,game.survivorMode&&visualPreferences.reduceFlash,game.survivorMode);this.dangerMemory.set(zone.id,zone);}
+          const zone=enemyDangerZones(e,t,game.survivorMode)[0];
+          if(zone){
+            drawDanger(this.danger,zone,0,game.survivorMode&&visualPreferences.reduceFlash,game.survivorMode);
+            if(!game.survivorMode){activeZones.add(zone.id);this.dangerMemory.set(zone.id,zone);}
+          }
+          if(game.survivorMode&&!isGraybox){
+            enemyMagic(e,zone,t,visualPreferences.reduceFlash).forEach((f,i)=>
+              this.fx('enemy-magic-'+e.id+'-'+i,f.name,f.x,f.y,f.time,f.depth,f.scale,12,0,f.alpha));
+          }
         }else {
         if (e.windup > 0) {
-          this.bars
+          (game.survivorMode?this.danger:this.bars)
             .lineStyle(2, 0xf1b070, 0.6)
             .strokeEllipse(
               e.x,
@@ -894,11 +901,10 @@ class BattleScene extends Phaser.Scene {
         if((e.awakenAt ?? 0)>game.clock) this.danger.fillStyle(0xe7803e,.28).fillCircle(e.x,e.y,42);
         }
       }
-      const activeZones=new Set(game.enemies.flatMap(e=>enemyDangerZones(e,t,game.survivorMode).map(z=>z.id)));
       for(const [id,zone] of this.dangerMemory){
         if(activeZones.has(id))continue;
         const living=game.enemies.some(e=>e.id===Number(id.split(':')[0])&&e.hp>0);
-        if(living&&t>=zone.until&&t-zone.until<.25)drawDanger(this.danger,zone,1-(t-zone.until)/.25,game.survivorMode&&visualPreferences.reduceFlash,game.survivorMode);
+        if(!game.survivorMode&&living&&t>=zone.until&&t-zone.until<.25)drawDanger(this.danger,zone,1-(t-zone.until)/.25);
         else this.dangerMemory.delete(id);
       }
       for (const p of game.pets) {

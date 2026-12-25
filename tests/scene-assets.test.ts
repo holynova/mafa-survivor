@@ -3,7 +3,7 @@ import type {Manifest} from '../src/renderer';
 import {indexSceneAssets} from '../src/scene-assets';
 import type {WorldLayout} from '../src/world';
 
-it('includes only shared pages, the selected chapter and the selected class kit',()=>{
+it('includes only shared pages, the selected chapter and the selected class kit and enemy magic in background loading',()=>{
  const frame=(texture:string)=>({texture,dx:0,dy:0,width:1,height:1,originX:0,originY:0});
  const actors=['spider','boss','orcBrave','thrust','wolf','scarecrow','cleave','fireball','talisman','talismanHit','beast','beastflame','summonedSkeleton'];
  const frames=Object.fromEntries(actors.map(name=>[name+'/0',frame(name)]));
@@ -21,7 +21,7 @@ it('includes only shared pages, the selected chapter and the selected class kit'
  expect([...other]).toEqual(expect.arrayContaining(['core','masonry','fireball']));
  expect(other.has('cleave')).toBe(false);
  const tao=index.selectionPages({classId:'taoist',mapId:'woma'});
- expect([...tao]).toEqual(expect.arrayContaining(['core','masonry','talisman','talismanHit','beast','beastflame','summonedSkeleton']));
- for(const excluded of ['forest','scarecrow','cleave','fireball','wolf']) expect(tao.has(excluded)).toBe(false);
+ expect([...tao]).toEqual(expect.arrayContaining(['core','masonry','cleave','talisman','talismanHit','beast','beastflame','summonedSkeleton']));
+ for(const excluded of ['forest','scarecrow','fireball','wolf']) expect(tao.has(excluded)).toBe(false);
  expect(index.selectionPages({classId:'taoist',mapId:'woma'})).toBe(tao);
 });

@@ -61,11 +61,14 @@ export function survivalGrowth(id:SkillId){return [...SKILL_GROWTH[id],...surviv
  return labels[id]?.[index]?{...step,label:labels[id]![index]}:step;
 });}
 export function survivalBonuses(s:Skill){const b=canonicalBonuses(s.id,Math.min(6,s.rank));for(const step of survivalLateGrowth(s.id).slice(0,Math.max(0,s.rank-6)))for(const [key,value] of Object.entries(step.add))if(key in b)b[key as keyof typeof b]+=value;return b;}
-export function survivalChoices(g:Game):Upgrade[]{const pool:Upgrade[]=[];
+export function survivalChoicePool(g:Game):Upgrade[]{const pool:Upgrade[]=[];
  for(const s of g.skills.filter(s=>s.rank<8))pool.push({id:'s:'+s.id,kind:'skill',skill:s.id,name:getSkill(s.id).name+` ${s.rank}→${s.rank+1}`,description:survivalGrowth(s.id)[s.rank].label,value:0});
  if(g.skills.length<6)for(const s of SKILLS.filter(s=>s.classId===g.classId&&!g.skills.some(x=>x.id===s.id)))pool.push({id:'s:'+s.id,kind:'skill',skill:s.id,name:'学习 '+s.name,description:survivalGrowth(s.id)[0].label,value:0});
  for(const c of CHARMS){if((c.id==='flame'&&g.classId!=='wizard')||(c.id==='edge'&&g.classId!=='warrior')||(c.id==='spirit'&&g.classId!=='taoist'))continue;const n=g.survival.charms[c.id]??0;if(n>=5||(!n&&Object.keys(g.survival.charms).length>=6))continue;pool.push({id:'p:'+c.id,kind:'stat',stat:c.stat as StatKey,value:c.value,name:`${c.name} ${n}→${n+1}`,description:`${c.stat==='detection_range'?'侦测距离':c.stat==='move_speed'?'移动速度':c.stat==='hp_max'?'最大生命':c.stat==='hp_regen'?'每秒生命恢复':c.stat==='cooldown_reduction'?'冷却缩减':c.stat==='skill_radius'?'技能范围':c.stat==='pickup_radius'?'拾取范围':'职业伤害'} +${c.value}${['hp_max','hp_regen'].includes(c.stat)?'':'%'}`});}
- const choices=focusedChoices(g,g.rng.shuffle(pool));
+ return pool;
+}
+export function survivalChoices(g:Game):Upgrade[]{
+ const choices=focusedChoices(g,g.rng.shuffle(survivalChoicePool(g)));
  g.survival.seenSkills=[...new Set([...g.survival.seenSkills,...g.skills.map(s=>s.id),...choices.flatMap(c=>c.skill?[c.skill]:[])])];return choices;
 }
 export function chooseSurvival(g:Game,id:string){const c=g.choices.find(x=>x.id===id);if(!c)return;
@@ -95,6 +98,8 @@ export function tuneSurvivalEnemy(g:Game,e:Enemy,tier:'normal'|'elite'|'boss'){
   const ramp=Math.min(1,g.clock/360);
   e.hp=e.maxHp=e.maxHp*(tier==='boss'?.68:tier==='elite'?.78+.14*ramp:.82+.13*ramp);
   e.damage*=.80+.16*ramp;
+  // The first two mine encounters arrive in tight lanes before armor is reliable.
+  if(g.mapId==='mine'&&tier==='boss')e.damage*=.78+.22*Math.min(1,g.clock/FINAL_BOSS_AT);
  }
  e.speed*=threat.speed;
  e.damage*=(tier==='normal'?.7:1)/Math.sqrt(pressure)*threat.damage;

@@ -1,3 +1,4 @@
+import {ENEMY_MAGIC} from './danger-render';
 import {chapterMonsterWeight} from './survivor-director';
 import {survivalStarter} from './survivor';
 import {MAPS,ITEMS,isBossKind,NATIVE_ELITES,type MapId} from './content';
@@ -75,6 +76,7 @@ export function indexSceneAssets(assets: Manifest) {
     if(existing) return existing;
     const kinds=sceneMonsterKinds(mapId,classId);
     const pages=pagesFor([
+      ...ENEMY_MAGIC,
       classId, startingAppearance.body, startingAppearance.body+'-shadow', startingAppearance.weapon!,
       'world-'+mapId,'hit','heal',
       ...sceneClassSkills(classId).flatMap(skillAssetModels),

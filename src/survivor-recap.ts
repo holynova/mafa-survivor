@@ -19,7 +19,7 @@ export function survivorRecap(g:Game){
  let tip='留意首领蓄力后的停顿，利用空档输出并拾取奖励。';
  if(g.survival.timedOut)tip='决战输出不足。先完成主攻进化，首领停顿时靠近输出。';
  else if(attack==='charge'||attack==='shock')tip='看准冲击路线，往侧面移出预警区域。等敌人停下再靠近。';
- else if(attack==='stomp'||attack==='jump')tip='先走出预警圈，落地后再回身反击。';
+ else if(attack==='stomp'||attack==='jump')tip='先走到火焰边界外，落地后再回身反击。';
  else if(attack==='projectile'||attack==='poison')tip='横向移动避开远程攻击，绕过墙角再回身清怪。';
  else if(!g.survival.evolved.length&&g.skills.some(s=>s.rank===8&&EVOLUTIONS[s.id]))tip='已有满级主攻技能：下一局留意进化配方缺项，并主动拾取进化宝箱。';
  else if(g.clock<120)tip='绕着怪群外圈走，回身捡金币升级。先把起手技能升到四级。';
