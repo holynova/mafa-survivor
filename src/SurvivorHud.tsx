@@ -1,3 +1,5 @@
+import './survivor-battle.css';
+import {MAPS} from './content';
 import {skillStatus} from './skill-status';
 import {game,type Skill} from './game';
 import {getSkill,type SkillId} from './spells';
@@ -9,18 +11,34 @@ import firesword from './assets/bronze/skill-firesword.webp';
 const approvedArt: Partial<Record<SkillId,string>>={cleave,firesword};
 export function SkillIcon({id}:{id:SkillId}){return isGraybox||id==='reveal'?<span className="mir-skill-fallback" title={getSkill(id).name}>{getSkill(id).name.slice(0,1)}</span>:<img className="mir-skill-icon" src={approvedArt[id]??assetUrl(`ui/skills/${id}.png`)} alt="" draggable={false}/>;}
 export function skillCooldownView(skill:Skill,globalCDR:number,survivorMode=false){const total=skillCooldown(skill,globalCDR,survivorMode);return {remaining:Math.max(0,skill.cd),ratio:total>0?Math.max(0,Math.min(1,skill.cd/total)):0};}
+const clockText=(seconds:number)=>[Math.floor(seconds/60),Math.floor(seconds%60)]
+ .map(n=>String(n).padStart(2,'0')).join(':');
+
+export function battleClock(seconds:number,state:Pick<typeof game.survival,'finalBossDefeated'|'finalBossId'|'overtimeEndsAt'>){
+ const overtime=seconds>=SURVIVAL_SECONDS&&!state.finalBossDefeated;
+ const left=Math.max(0,Math.ceil((state.overtimeEndsAt||SURVIVAL_SECONDS+FINAL_OVERTIME_SECONDS)-seconds));
+ const target=clockText(SURVIVAL_SECONDS);
+ const objective=overtime?'限时击败首领':state.finalBossDefeated?`守至 ${target}`:
+  state.finalBossId?'击败最终首领':seconds>=1050?'首领将至 '+Math.max(0,Math.ceil(1080-seconds))+'秒':`生存至 ${target}`;
+ return {timer:clockText(overtime?left:seconds),objective,overtime};
+}
+
 export function SurvivorHud({onSkillClick,interactive}: {onSkillClick:(id:SkillId)=>void;interactive:boolean}){
  const hp=Math.max(0,Math.min(1,game.player.hp/game.maxHP));
- const time=`${Math.floor(game.clock/60).toString().padStart(2,'0')}:${Math.floor(game.clock%60).toString().padStart(2,'0')}`;
- const overtime=game.clock>=SURVIVAL_SECONDS&&!game.survival.finalBossDefeated;
- const left=Math.max(0,Math.ceil((game.survival.overtimeEndsAt||SURVIVAL_SECONDS+FINAL_OVERTIME_SECONDS)-game.clock));
- const timer=overtime?`决战 ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`:time;
+ const {timer,objective,overtime}=battleClock(game.clock,game.survival);
  return <>
   <header className="bronze-hud-top" aria-hidden={!interactive} inert={!interactive}>
-   <time className="bronze-clock" aria-label={overtime?`决战剩余 ${left}秒`:`生存时间 ${time}`}>{timer}</time>
+   <div className="bronze-battle-location">
+    <strong>{MAPS[game.mapId].name}</strong>
+    <span>击杀 {game.kills}</span>
+   </div>
+   <div className="bronze-clock" data-overtime={overtime}>
+    <time aria-label={overtime?`决战剩余 ${timer}`:`生存时间 ${timer}`}>{timer}</time>
+    <span>{objective}</span>
+   </div>
    <button className="bronze-pause-button" aria-label="暂停游戏" onClick={()=>game.pause()}/>
   </header>
-  <footer className="mir-survival-hud" aria-hidden={!interactive} inert={!interactive} data-skills={game.skills.length}>
+  <footer className="mir-survival-hud" aria-hidden={!interactive} inert={!interactive} data-skills={game.skills.length} data-critical={hp>0&&hp<=.3}>
    <div className="mir-vital" role="img" aria-label={`生命 ${Math.ceil(game.player.hp)}/${game.maxHP}`}>
     <div className="mir-orb-fill" style={{clipPath:`inset(${(1-hp)*100}% 0 0)`}}/>
     <span>{Math.ceil(game.player.hp)}/{game.maxHP}</span>

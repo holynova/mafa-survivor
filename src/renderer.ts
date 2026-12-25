@@ -8,6 +8,7 @@ import {visualPreferences,DEFAULT_VISUAL,floatingPresentation,effectOpacity} fro
 import {atlasResidency,unusedAtlasPages} from './asset-residency';
 import {eliteScale,monsterName,enemyDangerZones,type DangerZone} from './encounters';
 import {drawDanger} from './danger-render';
+import {eligibleEvolutions} from './survivor-evolutions';
 import {invisible} from "./taoist";
 import {cameraWorldView,frameBounds,intersectsView,type ViewRect} from './render-visibility';
 import Phaser from "phaser";
@@ -173,7 +174,7 @@ class BattleScene extends Phaser.Scene {
       console.error("Asset loading failed",file.key,file.src);
     });
     this.bars = this.add.graphics().setDepth(5000);
-    this.danger = this.add.graphics().setDepth(1900);
+    this.danger = this.add.graphics().setDepth(game.survivorMode ? 4100 : 1900);
     this.movementInput = new MovementInput(
       window,
       () => game.phase === "battle",
@@ -326,7 +327,9 @@ class BattleScene extends Phaser.Scene {
         for (let x = 0; x < WORLD.w; x += f.width) paint("ground/3", x, y);
     }
     texture.refresh();
-    this.worldObjects.push(this.add.image(0, 0, "terrain").setOrigin(0).setDepth(-100));
+    // Tone down the bright grass and canopy together, preserving source strip opacity.
+    const landscapeTint=game.survivorMode && mapId==="biche" ? 0xc3c9d6 : 0xffffff;
+    this.worldObjects.push(this.add.image(0, 0, "terrain").setOrigin(0).setDepth(-100).setTint(landscapeTint));
     const alphaMasks = new Map<string, Uint8Array>();
     if (map)
       for (const o of map.objects) {
@@ -339,6 +342,7 @@ class BattleScene extends Phaser.Scene {
           .image(o.x, o.y, f.texture, key)
           .setOrigin(0, 1)
           .setDepth(mapObjectDepth(o, map.cellHeight))
+          .setTint(landscapeTint)
           .setAlpha(mapObjectAlpha(o, f.width, f.height, mapObjectDepth(o, map.cellHeight), null));
         this.worldObjects.push(image);
         if (!alphaMasks.has(key)) {
@@ -454,12 +458,14 @@ class BattleScene extends Phaser.Scene {
     return !progress.loading;
   }
   /** Reuse the exact source silhouette; contrast both light leaves and dark trunks. */
-  private coverSilhouette(key:string,frame:string,x:number,y:number,depth:number,alpha:number,scale=1,tint=0xffe2a0){
+  private coverSilhouette(key:string,frame:string,x:number,y:number,depth:number,alpha:number,scale=1,tint=0xffe2a0,reveal=false){
     for(const [index,[dx,dy]] of [[-1,0],[1,0],[0,-1],[0,1]].entries()){
       const edge=`${key}-edge-${index}`;
       this.draw(edge,frame,x+dx,y+dy,depth-.3,alpha*.85,scale);
-      this.bodies.get(edge)?.setTintFill(0x181509);
+      this.bodies.get(edge)?.setTintFill(reveal?0xffe29a:0x181509);
     }
+    // Replay the actual equipped frame above the occluder, including its original colors.
+    if(reveal){this.draw(key,frame,x,y,depth,alpha,scale);return;}
     this.draw(key,frame,x,y,depth,alpha*.62,scale);
     this.bodies.get(key)?.setTintFill(tint);
   }
@@ -494,10 +500,10 @@ class BattleScene extends Phaser.Scene {
     const crowd=game.survivorMode&&game.phase!=="lobby"&&this.crowdCoversHero(x,y);
     if(import.meta.env.DEV)cameraStatus.heroCrowdCovered=crowd;
     if (environment||crowd) {
-      const cueAlpha=environment?alpha:alpha*.75;
-      this.coverSilhouette("hero-cover",frame,x,y,5100,cueAlpha);
+
+      this.coverSilhouette("hero-cover",frame,x,y,5100,alpha,1,undefined,game.survivorMode);
       if (weapon) {
-        this.coverSilhouette("weapon-cover",weapon,x,y,5100+(weaponBehind(motion,dir,index)?-.1:.1),cueAlpha);
+        this.coverSilhouette("weapon-cover",weapon,x,y,5100+(weaponBehind(motion,dir,index)?-.1:.1),alpha,1,undefined,game.survivorMode);
       }
     }
   }
@@ -718,7 +724,18 @@ class BattleScene extends Phaser.Scene {
     this.seenLabels.clear();
     this.bars.clear();
     this.danger.clear();
-    if(game.survivorMode)for(const chest of game.survival.chests){this.bars.fillStyle(chest.eligible?0xd8b36f:0x94acbb,1);this.bars.fillRect(chest.x-11,chest.y-9,22,18);this.bars.lineStyle(2,0x342718);this.bars.strokeRect(chest.x-11,chest.y-9,22,18);}
+    const lootLabels:Phaser.Geom.Rectangle[]=[];
+    if(game.survivorMode)for(const chest of game.survival.chests){
+      const {x,y,eligible}=chest;
+      if(!this.inView(x-65,y-50,130,70))continue;
+      const color=eligible?0xffd477:0xb5deee;
+      const diamond=[{x,y:y-12},{x:x+12,y},{x,y:y+12},{x:x-12,y}];
+      this.bars.fillStyle(0x241a11,.96).fillPoints(diamond,true);
+      this.bars.lineStyle(2,color,1).strokePoints(diamond,true);
+      this.bars.fillStyle(color,1).fillCircle(x,y,4);
+      const name=eligible?(eligibleEvolutions(game).length?'可进化':'精英宝箱'):'强化宝箱';
+      lootLabels.push(this.label(-4000000-chest.id,name,x,y-27,eligible?'#ffe29a':'#c5e9ff',1,12,true).getBounds());
+    }
     const challenge = game.survival.challenge;
     if (game.survivorMode && challenge.status === 'active' && challenge.ward) {
       const {x, y} = challenge.ward;
@@ -820,9 +837,10 @@ class BattleScene extends Phaser.Scene {
           if(elite){
             this.bars.lineStyle(1,0xd9b36d,.9).strokeRect(e.x-w/2-2,y-2,w+4,h+4);
             const label=this.label(-2000000-e.id,cue?.text??(game.survivorMode&&game.survival.challenge.status==='active'&&game.survival.challenge.enemyId===e.id?'悬赏 · ':'精英 · ')+monsterName(e.kind),e.x,y-14,cue?.state==='windup'?'#ffe5ce':'#ffd398',1,cue?14:12);
-            const background=cue?'#21160e':'rgba(0,0,0,0)',padding=cue?4:0;
+            const backed=cue||game.survivorMode;
+            const background=backed?'#21160eea':'rgba(0,0,0,0)',padding=backed?4:0;
             if(label.style.backgroundColor!==background)label.setBackgroundColor(background);
-            if(label.padding.left!==padding)label.setPadding(padding,cue?2:0);
+            if(label.padding.left!==padding)label.setPadding(padding,backed?2:0);
           }
           if(cue){
             if(!elite){
@@ -842,7 +860,7 @@ class BattleScene extends Phaser.Scene {
           this.bodies.get('enemy-cast-'+e.id)?.setTint(0xff6555);
         }
         if(e.elite||isBossKind(e.kind)){
-          for(const zone of enemyDangerZones(e,t,game.survivorMode)){drawDanger(this.danger,zone,0,game.survivorMode&&visualPreferences.reduceFlash);this.dangerMemory.set(zone.id,zone);}
+          for(const zone of enemyDangerZones(e,t,game.survivorMode)){drawDanger(this.danger,zone,0,game.survivorMode&&visualPreferences.reduceFlash,game.survivorMode);this.dangerMemory.set(zone.id,zone);}
         }else {
         if (e.windup > 0) {
           this.bars
@@ -881,7 +899,7 @@ class BattleScene extends Phaser.Scene {
       for(const [id,zone] of this.dangerMemory){
         if(activeZones.has(id))continue;
         const living=game.enemies.some(e=>e.id===Number(id.split(':')[0])&&e.hp>0);
-        if(living&&t>=zone.until&&t-zone.until<.25)drawDanger(this.danger,zone,1-(t-zone.until)/.25,game.survivorMode&&visualPreferences.reduceFlash);
+        if(living&&t>=zone.until&&t-zone.until<.25)drawDanger(this.danger,zone,1-(t-zone.until)/.25,game.survivorMode&&visualPreferences.reduceFlash,game.survivorMode);
         else this.dangerMemory.delete(id);
       }
       for (const p of game.pets) {
@@ -907,9 +925,13 @@ class BattleScene extends Phaser.Scene {
           .fillRect(p.x - 18, p.y - 54, (36 * p.hp) / p.maxHp, 3);
       }
       const mouse=this.cameras.main.getWorldPoint(this.input.activePointer.x,this.input.activePointer.y);
-      const lootLabels:Phaser.Geom.Rectangle[]=[];
       for (const d of game.drops) {
         if(!this.inView(d.x-180,d.y-200,360,240))continue;
+        if(game.survivorMode&&(d.itemId||d.heal)){
+          const color=d.heal?0xff9370:0xffd477;
+          this.bars.lineStyle(4,0x281200,.9).strokeEllipse(d.x,d.y+6,24,9);
+          this.bars.lineStyle(2,color,1).strokeEllipse(d.x,d.y+6,24,9);
+        }
         for(const [i,part] of dropVisuals(d).entries()) {
           const key=`drop-${d.id}-${i}`;
           this.draw(key+"-shadow",part.frame,d.x+part.dx+1,d.y+part.dy-1,-31,.45,1,false);
@@ -998,9 +1020,15 @@ class BattleScene extends Phaser.Scene {
           game.player.y + 1,
           1,
         );
-      if(hero.motion!=="death")this.bars
-        .lineStyle(1, 0xe4cc83, 0.65)
-        .strokeEllipse(game.player.x, game.player.y + 3, 30, 15);
+      if(hero.motion!=="death"){
+        const {x,y}=game.player;
+        if(game.survivorMode){
+          const color=game.player.hp<=game.maxHP*.3?0xff9270:0xffe498;
+          this.bars.lineStyle(4,0x291706,.92).strokeEllipse(x,y+3,37,17);
+          this.bars.lineStyle(2,color,1).strokeEllipse(x,y+3,37,17);
+          this.bars.fillStyle(color,1).fillTriangle(x-4,y+13,x+4,y+13,x,y+18);
+        }else this.bars.lineStyle(1,0xe4cc83,.65).strokeEllipse(x,y+3,30,15);
+      }
       for (const f of floatingPresentation(game.floating,visual.numbers))this.label(f.id,f.text,f.x,f.y,f.color,Math.min(1,f.life*2),15);
     }
     for (const [id, label] of this.labels)

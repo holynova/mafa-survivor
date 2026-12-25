@@ -9,7 +9,7 @@ import {SurvivorGuide} from './SurvivorGuide';
 import {survivorGuide} from './survivor-guide';
 import {SurvivorResult} from './SurvivorResult';
 import {SurvivorQuickSettings} from './SurvivorBronze';
-import edgeCharm from './assets/bronze/charm-edge.webp';
+import {choiceEffect,charmArt,nextEvolution} from './upgrade-copy';
 import {ControlSettings} from './ControlSettings';
 import {visualPreferences} from './visual-settings';
 import {VisualSettings} from './VisualSettings';
@@ -123,10 +123,14 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
     <SurvivorGuide place="upgrade"/>
     <div className="survivor-choices">{game.choices.map(c=>{
      const recipes=selectingEvolution?[]:mainRecipeForChoice(game,c);
+     const evolution=!selectingEvolution&&c.skill?nextEvolution(game,c.skill):'';
      return <button className="survivor-choice" key={c.id} onClick={()=>game.choose(c.id)}>
-      {c.skill?<SkillIcon id={c.skill}/>:!isGraybox&&c.name.startsWith('锋锐戒指')?<img className="mir-skill-icon" src={edgeCharm} alt=""/>:<span className="mir-passive-icon" aria-label="被动属性">{c.name.slice(0,1)}</span>}
-      <span className="bronze-choice-copy"><strong>{c.name}</strong><span>{c.description}</span>
+      {c.skill?<SkillIcon id={c.skill}/>:<span className="mir-passive-icon" aria-label="被动属性">
+       {isGraybox?c.name.slice(0,1):<SurvivorArt name={'package/'+charmArt[c.id.slice(2) as keyof typeof charmArt]}/>}
+      </span>}
+      <span className="bronze-choice-copy"><strong>{c.name}</strong><span>{choiceEffect(c)}</span>
        {!selectingEvolution&&c.skill&&game.survival.mainSkills.includes(c.skill)&&<small className="survivor-recipe">主修技能</small>}
+       {evolution&&<small className="survivor-recipe">{evolution}</small>}
        {recipes.length>0&&<small className="survivor-recipe">{recipes.map(id=>getSkill(id).name).join('／')}的进化配方</small>}
       </span>
      </button>;
