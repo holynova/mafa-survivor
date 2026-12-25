@@ -31,7 +31,7 @@ export const CHARMS=[
  {id:'recovery',name:'回春戒指',stat:'hp_regen',value:.5},
 ] as const;
 import {difficultyRules,type Difficulty} from './survivor-difficulty';
-export function newSurvival(){return {difficulty:'normal' as Difficulty,challenge:newChapterChallenge(),spawnAt:0,contactReadyAt:0,manualGear:false,bag:[] as {itemId:string;paid:number}[],legacyPace:false,eliteAt:60,bossAt:PHASE_INTERVAL,finalBossId:0,finalBossDefeated:false,overtimeEndsAt:0,timedOut:false,respecs:2,supplyBosses:[] as number[],suppliesBought:0,equipmentPreference:'offense' as EquipmentPreference,equipmentLocks:[] as Slot[],seenSkills:[] as SkillId[],mainSkills:[] as SkillId[],focusMisses:{} as Partial<Record<SkillId,number>>,eliteDefeats:0,rerolls:3,charms:{} as Record<string,number>,evolved:[] as SkillId[],evoReadyAt:{} as Partial<Record<SkillId,number>>,chests:[] as {id:number;x:number;y:number;eligible:boolean}[],nextChest:1,choiceChest:false,toast:'',end:false};}
+export function newSurvival(){return {difficulty:'normal' as Difficulty,challenge:newChapterChallenge(),spawnAt:0,storedEvolution:false,contactReadyAt:0,manualGear:false,bag:[] as {itemId:string;paid:number}[],legacyPace:false,eliteAt:60,bossAt:PHASE_INTERVAL,finalBossId:0,finalBossDefeated:false,overtimeEndsAt:0,timedOut:false,respecs:2,supplyBosses:[] as number[],suppliesBought:0,equipmentPreference:'offense' as EquipmentPreference,equipmentLocks:[] as Slot[],seenSkills:[] as SkillId[],mainSkills:[] as SkillId[],focusMisses:{} as Partial<Record<SkillId,number>>,eliteDefeats:0,rerolls:3,charms:{} as Record<string,number>,evolved:[] as SkillId[],evoReadyAt:{} as Partial<Record<SkillId,number>>,chests:[] as {id:number;x:number;y:number;eligible:boolean}[],nextChest:1,choiceChest:false,toast:'',end:false};}
 /** The three starters unlock a combat effect at rank four in addition to the shared stat growth. */
 export const survivalLateGrowth=(id:SkillId)=>SURVIVAL_LATE_GROWTH[id];
 export function survivalDescription(id:SkillId){
@@ -163,10 +163,40 @@ export function survivalTick(g:Game,dt=0){
   state.bossAt=g.clock+(legacy?300:PHASE_INTERVAL);
   if(!g.enemies.some(e=>e.hp>0&&isBossKind(e.kind))){const boss=g.spawnEnemy(MAPS[g.mapId].boss);tuneSurvivalEnemy(g,boss,'boss');announceEncounter(g,boss);}
  }
- for(const c of [...state.chests])if(Math.hypot(g.player.x-c.x,g.player.y-c.y)<55){state.chests=state.chests.filter(x=>x.id!==c.id);const candidates=eligibleEvolutions(g);
- if(c.eligible&&candidates.length===1){evolveSkill(g,candidates[0].id);}
- else if(c.eligible&&candidates.length>1){state.choiceChest=true;state.toast='选择进化';g.choices=candidates.map(s=>({id:'evo:'+s.id,kind:'skill',skill:s.id,name:EVOLUTIONS[s.id]!.name,description:EVOLUTIONS[s.id]!.description,value:0}));g.phase='upgrade';}
- else{g.choices=survivalChoices(g);if(g.choices.length){state.choiceChest=true;g.phase='upgrade';}else g.player.hp=g.maxHP;state.toast='宝箱强化';}g.input={x:0,y:0};g.emit();break;}
+ if(state.storedEvolution && openEvolution(g))return;
+ const chest=state.chests.find(c=>Math.hypot(g.player.x-c.x,g.player.y-c.y)<(legacy?55:80));
+ if(!chest)return;
+ state.chests=state.chests.filter(c=>c.id!==chest.id);
+ if(chest.eligible){
+  if(openEvolution(g))return;
+  // Save the first unspent gold chest. Further ones still give a normal upgrade.
+  if(!legacy&&!state.storedEvolution){
+   state.storedEvolution=true;
+   g.emit();
+   return;
+  }
+ }
+ g.choices=survivalChoices(g);
+ if(g.choices.length){state.choiceChest=true;g.phase='upgrade';}
+ else g.player.hp=g.maxHP;
+ state.toast='宝箱强化';
+ g.input={x:0,y:0};g.emit();
+}
+
+// Consume only when there is a valid recipe. A multi-choice prompt itself
+// owns the reward, including after reloading in the middle of the choice.
+function openEvolution(g:Game){
+ const candidates=eligibleEvolutions(g);
+ if(!candidates.length)return false;
+ const state=g.survival;
+ state.storedEvolution=false;
+ if(candidates.length===1)evolveSkill(g,candidates[0].id);
+ else{
+  state.choiceChest=true;state.toast='选择进化';
+  g.choices=candidates.map(s=>({id:'evo:'+s.id,kind:'skill',skill:s.id,name:EVOLUTIONS[s.id]!.name,description:EVOLUTIONS[s.id]!.description,value:0}));
+  g.phase='upgrade';g.input={x:0,y:0};g.touchInput={x:0,y:0};g.emit();
+ }
+ return true;
 }
 export function survivalDeath(g:Game,e:Enemy){
  completeChapterChallenge(g,e);
@@ -175,7 +205,11 @@ export function survivalDeath(g:Game,e:Enemy){
  if(e.summoned)return;
  const boss=isBossKind(e.kind);
  if(!boss&&!e.elite)return;
- // Elites still give XP/equipment/recovery; every second defeat adds a skill chest.
- if(!boss&&++g.survival.eliteDefeats%2!==0)return;
- g.survival.chests.push({id:g.survival.nextChest++,x:e.x,y:e.y,eligible:e.born>=(g.survival.legacyPace?480:EVOLUTION_CHEST_AFTER)});
+ const state=g.survival;
+ if(!boss){
+  state.eliteDefeats++;
+  if(state.legacyPace&&state.eliteDefeats%2!==0)return;
+ }
+ const eligible=state.legacyPace?e.born>=480:g.clock>=EVOLUTION_CHEST_AFTER;
+ state.chests.push({id:state.nextChest++,x:e.x,y:e.y,eligible});
 }

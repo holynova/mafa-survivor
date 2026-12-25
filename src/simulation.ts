@@ -131,7 +131,7 @@ export function simulationInput(g:Game,previous={x:0,y:0},options:{seekChests?:b
   const emergency=!!drop?.heal && health<.7;
   const ready=g.survivorMode && eligibleEvolutions(g).length>0;
   const chest=options.seekChests && g.survivorMode ? g.survival.chests
-    .filter(c=>(!c.eligible || ready) && (!g.navigation || g.navigation.connected(p,c)))
+    .filter(c=>(!c.eligible || ready || (!g.survival.legacyPace && !g.survival.storedEvolution)) && (!g.navigation || g.navigation.connected(p,c)))
     .sort((a,b)=>Number(b.eligible)-Number(a.eligible) || distance(p,a)-distance(p,b))[0] : undefined;
   // Match the final-objective HUD: an older stationary phase boss must not
   // pull the test controller away from the mandatory final kill.

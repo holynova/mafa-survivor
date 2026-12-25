@@ -5,7 +5,7 @@ export const PHASE_INTERVAL=135;
 export const LEGACY_DURATION=1200;
 export const LEGACY_FINAL_AT=1080;
 export const FINAL_OVERTIME_SECONDS=120;
-export const EVOLUTION_CHEST_AFTER=240;
+export const EVOLUTION_CHEST_AFTER=120;
 
 /** Chapter rosters and mob budgets share a normalized 0–1200 timeline.
  * Attack windups, movement and player cooldowns always use real seconds. */

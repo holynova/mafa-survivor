@@ -1,3 +1,10 @@
+# v1.2.3 进化节奏 · 2026-12-25
+
+- pnpm test 通过 135 个文件、1,387 项。pnpm run build 和 pnpm run assets:check 通过，主包仍有体积警告。覆盖 02:00 前后击杀、精英与首领掉落、召唤单位排除、存箱续玩、重复拾取、双配方选择、主修与护符提示、二十分钟旧档。
+- 27 个普通难度样本使用比奇、矿区、赤月，三个职业，种子 176、12、99。旧版 20 局进化，首次进化中位时间 304.4 秒，4 分钟内 0 局。新版 27 局进化，首次进化中位时间 204.6 秒，4 分钟内 25 局，21 局至少进化两项，264 次存档检查。中位数只含完成进化的场次。按新规则更新了模拟器的主动存箱与护符选择时机，模拟优先追精英、经验与进化。新版脚本通关 26/27，需实玩评估后半程压力，不代表真人胜率。
+- 复测用 node tools/simulate-survival.mjs --strategy=dual --seek-experience --seek-chests --use-recovery --focus-evolutions --hunt-elites --maps=biche,mine,redmoon --seeds=176,12,99 --out=.artifacts/evolution/final.json --difficulty=normal --check-save。历史对照使用 a583d2f 同参数，输出 before.json。
+- Chrome 隔离会话 390×844。法师固定战场 D 键拾取金箱、存档回大厅再继续、6→7 自动进化、第二个金箱手选雷霆连锁通过。道士开发试玩 W 键拾取金箱，手选圣兽并恢复战斗通过。已查看方向提示、存箱状态、人物地面、树冠、两类升级卡截图。测试会话关闭。截图和模拟日志在 .artifacts/evolution/，当前机器可在开发服务下运行 node .artifacts/evolution/qa.cjs 和 node .artifacts/evolution/demo.cjs 重建截图。
+
 # v1.2.2 道士双召唤 · 2026-12-25
 
 - pnpm test 共 134 个文件、1,380 项通过。覆盖各级上限、满编停止、单只补位、狭窄地形、八只读档、经典模式。pnpm run build、pnpm run assets:check 通过，主包体积仍有警告。开发用 tools/summon-trial.html 不进入生产构建。

@@ -88,3 +88,5 @@
 }
 
 .mir-skill-slot .mir-pack-count{position:absolute;left:0;bottom:0;z-index:1;padding:0 2px;background:#171109eb;color:#ffe2a2;font:600 11px/13px system-ui,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none}
+.survivor-bronze .survivor-controls .chest-guide {padding:5px 9px;line-height:1.45;background:#1c120bea;border:1px solid #a67639;color:#ffdf9d;text-shadow:1px 1px #000;pointer-events:none}
+.survivor-bronze .chest-guide b {font-size:14px;color:#ffe7a7}

@@ -1,7 +1,7 @@
 import {getItem} from './content';
 import type {Game} from './game';
 import {damageSourceName} from './damage-taken';
-import {EVOLUTIONS} from './survivor-evolutions';
+import {EVOLUTIONS,evolutionRank} from './survivor-evolutions';
 import {getSkill} from './spells';
 export function survivorRecap(g:Game){
  const result=g.result;
@@ -22,7 +22,7 @@ export function survivorRecap(g:Game){
  else if(attack==='charge'||attack==='shock')tip='看准冲击路线，往侧面移出预警区域。等敌人停下再靠近。';
  else if(attack==='stomp'||attack==='jump')tip='先走到火焰边界外，落地后再回身反击。';
  else if(attack==='projectile'||attack==='poison')tip='横向移动避开远程攻击，绕过墙角再回身清怪。';
- else if(!g.survival.evolved.length&&g.skills.some(s=>s.rank===8&&EVOLUTIONS[s.id]))tip='已有满级主攻技能：下一局留意进化配方缺项，并主动拾取进化宝箱。';
+ else if(!g.survival.evolved.length&&g.skills.some(s=>s.rank>=evolutionRank(g.survival.legacyPace)&&EVOLUTIONS[s.id]))tip='技能已达到进化等级。记得选配套护符，并拾取进化宝箱。';
  else if(g.clock<120)tip='绕着怪群外圈走，回身捡金币升级。先把起手技能升到四级。';
  else if(g.survivorMode&&g.clock>=300&&g.classId==='warrior'&&g.equipment.weapon&&getItem(g.equipment.weapon.itemId).tier<=1)tip=g.survival.equipmentLocks.includes('weapon')?'武器仍为1阶且已锁定：下一局可在暂停中解锁，让更高阶掉落自动换上。':'武器仍为1阶：下一局血量充足时尝试清理落单精英，拾取装备后再迎战首领；精英装备为随机掉落。';
  else if(top[0]?.id.endsWith(':projectile'))tip='主要承伤来自弹体：尝试横向走位，利用地形切断远程敌人的射线。';

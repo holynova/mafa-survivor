@@ -737,7 +737,7 @@ class BattleScene extends Phaser.Scene {
       this.bars.fillStyle(0x241a11,.96).fillPoints(diamond,true);
       this.bars.lineStyle(2,color,1).strokePoints(diamond,true);
       this.bars.fillStyle(color,1).fillCircle(x,y,4);
-      const name=eligible?(eligibleEvolutions(game).length?'可进化':'精英宝箱'):'强化宝箱';
+      const name=eligible?(eligibleEvolutions(game).length?'可进化':game.survival.storedEvolution?'金箱强化':'进化金箱'):'强化宝箱';
       lootLabels.push(this.label(-4000000-chest.id,name,x,y-27,eligible?'#ffe29a':'#c5e9ff',1,12,true).getBounds());
     }
     const challenge = game.survival.challenge;

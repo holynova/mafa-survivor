@@ -34,12 +34,13 @@
     const {survivalBonuses}=await import('/src/survivor.ts');
     const {SURVIVOR_SAVE_KEY}=await import('/src/survivor-save.ts');
     const {survivorGuide}=await import('/src/survivor-guide.ts');
+    const evolution=new URLSearchParams(location.search).has('evolution');
     const g=new Game();
     g.survivorMode=true;
     g.start('normal',176,'taoist',false,'biche','skeleton');
     g.skills.push(g.newSkill('beast'));
     for(const skill of g.skills){
-      skill.rank=8;
+      skill.rank=evolution&&skill.id==='beast'?7:8;
       Object.assign(skill,survivalBonuses(skill));
       for(let i=0;i<(skill.id==='skeleton'?3:1);i++){
         skill.cd=0;
@@ -49,6 +50,25 @@
     if(g.pets.length!==8)throw Error('召唤物数量异常');
     g.survival.seenSkills=['skeleton','beast'];
     g.survival.toast='道士八宠试玩';
+    if(evolution){
+      document.title='玛法幸存者 · 道士进化试玩';
+      const talisman=g.newSkill('talisman');
+      talisman.rank=7;
+      Object.assign(talisman,survivalBonuses(talisman));
+      g.skills.push(talisman);
+      g.survival.seenSkills.push('talisman');
+      g.survival.charms.spirit=1;
+      g.upgrades.sc_bonus_pct=(g.upgrades.sc_bonus_pct??0)+8;
+      g.recompute();
+      g.clock=120;
+      g.survival.eliteAt=180;
+      // A reachable nearby drop triggers the real pickup and two-recipe choice.
+      const point=g.navigation.reachablePoints(g.player,105,150)
+        .find(p=>g.attackLineClear(g.player,p)&&g.freePoint(p.x,p.y,0));
+      if(!point)throw Error('无可达的宝箱位置');
+      g.survival.chests.push({id:g.survival.nextChest++,x:point.x,y:point.y,eligible:true});
+      g.survival.toast='道士进化试玩';
+    }
     survivorGuide.skip();
     localStorage.setItem(SURVIVOR_SAVE_KEY,JSON.stringify(g.snapshotSurvival()));
     // Enter the normal pause screen. The player decides when combat starts.

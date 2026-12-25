@@ -1,3 +1,4 @@
+import {ChestGuide} from './ChestGuide';
 import {BAG_SIZE} from './auto-equipment';
 import {useAdventure} from './use-adventure';
 import type {SurvivorSave} from './survivor-save';
@@ -112,8 +113,7 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
     <EncounterHud/><SurvivorGuide place="battle"/><SurvivorJoystick/>
     <div className="survivor-controls"><div>
      <ChapterChallenge wardUnlocked={progress.wardUnlocked} onOpen={()=>{game.pause();setShowChallenge(true);}}/>
-     {game.survival.chests.length>0?<p>宝箱 {game.survival.chests.length} · 靠近拾取</p>:
-       game.clock>=(game.survival.legacyPace?120:60)&&game.clock<(game.survival.legacyPace?129:69)&&game.enemies.some(e=>e.elite)&&<p>精英出现 · 每击败两只掉落宝箱</p>}
+     <ChestGuide/>
      {game.skills.some(s=>s.id==='teleport')&&<button onClick={()=>game.useManualSkill()}>瞬息移动</button>}
      {game.survival.bag.length>0&&<button className="bronze-open-bag" onClick={()=>{game.pause();setSkillPanel({tab:'equipment',skill:null});}}>
       {game.survival.bag.length===BAG_SIZE?'背包已满':'背包 '+game.survival.bag.length+'/'+BAG_SIZE}
@@ -129,7 +129,7 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
     ? <button className="game-popup-reopen" autoFocus data-pending-popup="upgrade" onClick={()=>setUpgradeHidden(false)}>继续选强化</button>
     : <section className="survivor-panel survivor-upgrade" role="dialog" aria-modal="true" aria-labelledby="bronze-upgrade-title">
     <GamePopupClose label="收起强化面板" onClose={()=>setUpgradeHidden(true)}/>
-    <h2 id="bronze-upgrade-title">{selectingEvolution?'选择武器进化':game.survival.choiceChest?'宝箱强化':'选择强化'}</h2>
+    <h2 id="bronze-upgrade-title">{selectingEvolution?'选择技能进化':game.survival.choiceChest?'宝箱强化':'选择强化'}</h2>
     <SurvivorGuide place="upgrade"/>
     <div className="survivor-choices">{game.choices.map(c=>{
      const recipes=selectingEvolution?[]:mainRecipeForChoice(game,c);

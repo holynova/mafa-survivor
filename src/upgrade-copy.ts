@@ -35,7 +35,7 @@ export function nextEvolution(g:Game,id:SkillId){
  const r=evolutionReadiness(g,id);
  if(!r||r.evolved)return '';
  const missing=[];
- if(r.rank+1<8)missing.push('升至8级');
+ if(r.rank+1<r.requiredRank)missing.push('升至'+r.requiredRank+'级');
  if(!r.hasCharm)missing.push(CHARMS.find(c=>c.id===r.recipe.charm)!.name);
- return r.recipe.name+' · '+(missing.length?missing.join(' + '):r.eligibleChests?'选后拾取金色宝箱':'选后追猎第'+(g.survival.legacyPace?8:4)+'分钟起登场的精英');
+ return r.recipe.name+' · '+(missing.length?missing.join(' + '):r.stored?'选后自动进化':r.eligibleChests?'选后拾取金色宝箱':g.survival.legacyPace?'追猎第8分钟起登场的精英':'02:00 起击败精英或首领');
 }

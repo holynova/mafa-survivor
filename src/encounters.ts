@@ -29,16 +29,20 @@ export function enemyDangerZones(e:Enemy,clock:number,survivorMode=false):Danger
  return [];
 }
 
+export function compassBearing(dx:number,dy:number){
+ const directions=['东','东南','南','西南','西','西北','北','东北'];
+ const arrows=['→','↘','↓','↙','←','↖','↑','↗'];
+ const sector=(Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8;
+ return {direction:directions[sector],arrow:arrows[sector]};
+}
+
 /** A bearing, not a path: never suggests walking straight through source walls. */
 export function finalBossBearing(g:Game,e:Enemy){
  if(!g.survivorMode||e.hp<=0||e.id!==g.survival.finalBossId)return null;
  const dx=e.x-g.player.x,dy=e.y-g.player.y,distance=Math.hypot(dx,dy);
  const blocked=!g.attackLineClear(g.player,e);
  if(distance<=80&&!blocked)return null;
- const directions=['东','东南','南','西南','西','西北','北','东北'];
- const arrows=['→','↘','↓','↙','←','↖','↑','↗'];
- const sector=(Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8;
- return {direction:directions[sector],arrow:arrows[sector],
+ return {...compassBearing(dx,dy),
    status:blocked?'视线受阻':distance>g.detectionRange?'远处':'',blocked};
 }
 

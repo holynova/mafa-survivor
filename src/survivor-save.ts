@@ -1,3 +1,4 @@
+import {evolutionRank} from './survivor-evolutions';
 import {WARD_SECONDS} from './chapter-challenge';
 import {BAG_SIZE,EQUIPMENT_PREFERENCES} from './auto-equipment';
 import {z} from 'zod';
@@ -25,6 +26,7 @@ const charmId=z.string().refine(v=>CHARMS.some(c=>c.id===v));
 const challenge=z.object({status:z.enum(['idle','active','won','expired']),enemyId:z.number().int().nonnegative(),endsAt:z.number().finite().nonnegative(),ward:z.object({x:n,y:n,held:z.number().finite().min(0).max(WARD_SECONDS)}).strict().optional()}).strict().default(()=>({status:'idle' as const,enemyId:0,endsAt:0}));
 import {DIFFICULTIES} from './survivor-difficulty';
 const survival=z.object({
+ storedEvolution:z.boolean().default(false),
  contactReadyAt:n.nonnegative().default(0),
  manualGear:z.boolean().default(false),
  bag:z.array(z.object({itemId:item.refine(v=>ITEMS.some(i=>i.id===v&&i.kind==='equipment')),paid:n.nonnegative()}).strict()).max(BAG_SIZE).default(()=>[]),
@@ -50,7 +52,7 @@ export const survivorSaveSchema=z.object({version:z.literal(1),savedAt:z.number(
   if(challenge.status!=='idle'&&(challenge.enemyId<1||challenge.enemyId>=v.nextId))return false;
   if(challenge.status==='active'&&!v.state.enemies.some(e=>e.id===challenge.enemyId&&e.hp>0))return false;
  }
- return v.state.survival.suppliesBought<=v.state.survival.supplyBosses.length&&actors.every(a=>a.id<v.nextId)&&v.state.projectiles.every(p=>p.majorSource===undefined||p.majorSource<v.nextId)&&new Set(actors.map(a=>a.id)).size===actors.length&&new Set(v.state.skills.map(s=>s.id)).size===v.state.skills.length&&v.state.survival.evolved.every(id=>v.state.skills.some(s=>s.id===id&&s.rank===8));
+ return v.state.survival.suppliesBought<=v.state.survival.supplyBosses.length&&actors.every(a=>a.id<v.nextId)&&v.state.projectiles.every(p=>p.majorSource===undefined||p.majorSource<v.nextId)&&new Set(actors.map(a=>a.id)).size===actors.length&&new Set(v.state.skills.map(s=>s.id)).size===v.state.skills.length&&v.state.survival.evolved.every(id=>v.state.skills.some(s=>s.id===id&&s.rank>=evolutionRank(v.state.survival.legacyPace)));
 });
 export type SurvivorSave=z.infer<typeof survivorSaveSchema>;
 export function snapshotSurvival(g:Game,nextId:number):SurvivorSave|null{

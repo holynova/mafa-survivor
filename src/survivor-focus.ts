@@ -9,11 +9,17 @@ export function focusedChoices(g:Game,shuffled:Upgrade[]):Upgrade[]{
  const selected:Upgrade[]=[];
  const add=(choice:Upgrade|undefined)=>{if(choice&&!selected.includes(choice)&&selected.length<3)selected.push(choice);};
  for(const id of eligible)if((g.survival.focusMisses[id]??0)>=2)add(shuffled.find(c=>c.skill===id));
- // Keep the existing owned-skill guarantee, even when the main slots track unlearned skills.
- add(shuffled.find(c=>c.skill&&g.skills.some(s=>s.id===c.skill)));
+ // A learned main with a recipe gets a slot while working toward rank six.
+ // Keep the owned-skill guarantee when both main slots track unlearned skills.
+ const owned=(c:Upgrade)=>g.skills.some(s=>s.id===c.skill);
+ if(!g.survival.legacyPace){
+  const primary=mains.find(id=>EVOLUTIONS[id]&&g.skills.some(s=>s.id===id&&s.rank<6));
+  if(primary)add(shuffled.find(c=>c.skill===primary));
+ }
+ if(g.survival.legacyPace||!selected.some(owned))add(shuffled.find(owned));
  for(const id of mains) {
   const recipe=EVOLUTIONS[id];
-  if(recipe && !g.survival.charms[recipe.charm] && g.skills.some(s=>s.id===id&&s.rank===8)) {
+  if(recipe && !g.survival.evolved.includes(id) && !g.survival.charms[recipe.charm] && g.skills.some(s=>s.id===id&&s.rank>=(g.survival.legacyPace?8:4))) {
    add(shuffled.find(c=>c.id==='p:'+recipe.charm));
   }
  }

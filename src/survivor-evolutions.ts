@@ -13,8 +13,9 @@ export const EVOLUTIONS:Partial<Record<SkillId,{name:string;charm:string;descrip
  beast:{name:'圣兽',charm:'spirit',description:'喷火引发额外灵焰，扩大灼烧覆盖范围。'},
 };
 
-export function evolutionReadiness(g:Game,id:SkillId){const recipe=EVOLUTIONS[id];if(!recipe)return null;const skill=g.skills.find(s=>s.id===id);return {recipe,rank:skill?.rank??0,hasCharm:(g.survival.charms[recipe.charm]??0)>0,evolved:g.survival.evolved.includes(id),eligibleChests:g.survival.chests.filter(c=>c.eligible).length};}
-export function eligibleEvolutions(g:Game){return g.skills.filter(s=>{const r=evolutionReadiness(g,s.id);return r&&r.rank===8&&r.hasCharm&&!r.evolved;});}
+export const evolutionRank=(legacy:boolean)=>legacy?8:7;
+export function evolutionReadiness(g:Game,id:SkillId){const recipe=EVOLUTIONS[id];if(!recipe)return null;const skill=g.skills.find(s=>s.id===id);return {recipe,requiredRank:evolutionRank(g.survival.legacyPace),stored:g.survival.storedEvolution,rank:skill?.rank??0,hasCharm:(g.survival.charms[recipe.charm]??0)>0,evolved:g.survival.evolved.includes(id),eligibleChests:g.survival.chests.filter(c=>c.eligible).length};}
+export function eligibleEvolutions(g:Game){return g.skills.filter(s=>{const r=evolutionReadiness(g,s.id);return r&&r.rank>=r.requiredRank&&r.hasCharm&&!r.evolved;});}
 export function evolveSkill(g:Game,id:SkillId){if(!eligibleEvolutions(g).some(s=>s.id===id))return;g.survival.evolved.push(id);g.survival.toast='进化完成：'+EVOLUTIONS[id]!.name;g.survival.choiceChest=false;g.choices=[];if(g.phase==='battle')g.pause();else g.phase='paused';g.input={x:0,y:0};g.touchInput={x:0,y:0};g.emit();}
 function ready(g:Game,id:SkillId,seconds:number){if(g.clock<(g.survival.evoReadyAt[id]??0))return false;g.survival.evoReadyAt[id]=g.clock+seconds;return true;}
 export function survivalSplash(g:Game,e:Enemy,damage:number,id:string){if(!g.survival.evolved.includes(id as SkillId))return;
