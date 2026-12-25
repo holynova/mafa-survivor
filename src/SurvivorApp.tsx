@@ -91,10 +91,10 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
    <h2>开始新的冒险？</h2>
    {saved&&<p>当前冒险 · {summary(saved)}</p>}
    {reserve&&<p>保留位已使用 · {summary(reserve)}</p>}
-   <p>{damaged?'有记录损坏，开始新局将替换无法读取的记录。':'替换后无法恢复这局。已解锁内容和战绩会保留。'}</p>
-   {!reserve&&!damaged&&<button className="survivor-primary" onClick={()=>play('keep')}>保留当前冒险并出战</button>}
+   <p>{damaged?'部分存档无法读取。可用的冒险列在上方。替换后无法恢复，永久进度保留。':'替换后无法恢复这局。已解锁内容和战绩会保留。'}</p>
+   {saved&&!reserve&&<button className="survivor-primary" onClick={()=>play('keep')}>保留当前冒险并出战</button>}
    <button className="survivor-secondary" onClick={()=>setConfirm(false)}>取消</button>
-   <button className="slot-replace" onClick={()=>play('replace')}>替换当前冒险并出战</button>
+   <button className="slot-replace" onClick={()=>play('replace')}>{saved?'替换当前冒险并出战':'替换损坏记录并出战'}</button>
   </section>}
   {error&&<p className="survivor-error" role="alert">{error}</p>}
   <div inert={stale||confirm} style={{display:'contents'}}>

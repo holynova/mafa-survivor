@@ -25,15 +25,19 @@ export function SurvivorResult({progress,clock,onRetry,onLeave,onSetup}: {
   const boss=monsterName(MAPS[game.mapId].boss);
   return <section className="survivor-panel survivor-result" role="dialog" aria-modal="true" aria-labelledby="bronze-result-title">
     <GamePopupClose label="关闭结算，返回大厅" onClose={onLeave}/>
+    <div className="survivor-result-summary">
     <h1 className="bronze-plaque" id="bronze-result-title">{won?'击败首领':'本局结束'}</h1>
     <p className="bronze-result-time">生存时间 <strong>{clock}</strong></p>
     <div className="result-focus">
      <strong>{won?MAPS[game.mapId].name+' · 通关':recap.cause}{recap.remaining!==null?' · 首领剩余 '+recap.remaining+'%':''}</strong>
      <p>{won?(next?'下一站推荐 '+MAPS[next].name:'十章已通关，可继续收集技能进化。'):recap.tip}</p>
     </div>
+    </div>
+    <div className="survivor-result-actions">
     <button className="survivor-primary" onClick={onRetry}>再战一次</button>
     <button className="survivor-secondary" onClick={()=>onSetup(won&&next?next:game.mapId)}>{won&&next?'前往 '+MAPS[next].name:'调整配装'}</button>
     <button className="bronze-return" onClick={onLeave}>返回大厅</button>
+    </div>
     <p className="result-progress">{difficultyRules[game.survival.difficulty].name} · 已通关 {progress.won.length}/10 章 · 已收集 {progress.evolved.length} 项进化</p>
     <dl className="bronze-result-ledger">
       <div><dt>获得金币</dt><dd>{number.format(game.totalGold)}</dd></div>

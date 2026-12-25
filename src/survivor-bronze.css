@@ -1,4 +1,5 @@
 .survivor-bronze {
+  --camp-backdrop:url('./assets/bronze/chapter-background.webp');
   --bronze-ink:#f8e7bc;
   --bronze-muted:#d1bb8d;
   --bronze-line:#8b7047;
@@ -132,7 +133,7 @@
   flex-direction:column;
   align-items:stretch;
   padding:max(20px,env(safe-area-inset-top) + 12px) 22px max(14px,env(safe-area-inset-bottom));
-  background:linear-gradient(#12110870,#1e170dd1 93%),url('./assets/bronze/chapter-background.webp') center/cover;
+  background:linear-gradient(#12110870,#1e170dd1 93%),var(--camp-backdrop) center/cover;
 }
 .survivor-chapters > .bronze-plaque { margin:32px auto 18px; flex:none; }
 .bronze-chapter-list { min-height:0; overflow:auto; display:grid; align-content:start; gap:7px; overscroll-behavior:contain; padding:4px 3px 8px; }

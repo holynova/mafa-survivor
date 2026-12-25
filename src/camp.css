@@ -1,5 +1,5 @@
 .survivor-bronze[data-phase=lobby] {
- background:linear-gradient(#140c06ad,#090806f2),url('./assets/bronze/chapter-background.webp') center/cover;
+ background:linear-gradient(#140c06ad,#090806f2),var(--camp-backdrop) center/cover;
 }
 .camp {
  --pad:clamp(16px,5vw,26px);
@@ -104,4 +104,37 @@
  .camp-roles .camp-hero {bottom:39px;transform:scale(1.08)}
  .camp-party .warrior {bottom:17%;transform:scale(1.72)}
  .camp-party .camp-hero:not(.warrior) {bottom:21%;transform:scale(1.38)}
+}
+@media(max-height:740px) {
+ .camp-setup {padding: max(4px,env(safe-area-inset-top)) 13px max(6px,env(safe-area-inset-bottom))}
+ .camp-setup header {margin-bottom:5px;padding-bottom:0}
+ .camp-setup h2 {font-size:20px}
+ .camp-setup .camp-roles button {min-height:100px}
+ .camp-setup .camp-roles .camp-hero {bottom:33px;transform:scale(.96)}
+ .camp-roles strong {font-size:15px;bottom:2px}
+ .camp-setup h3 {font-size:14px;margin:4px 0;line-height:19px}
+ .camp-trait {font-size:12px!important;margin:4px auto}
+ .camp-setup .camp-starts {gap:4px}
+ .camp-starts button,.camp .camp-location {padding:4px 8px;min-height:51px;font-size:14px;gap:8px}
+ .camp-setup .bronze-chapter-thumb {min-height:48px}
+ .camp-setup small {font-size:12px;line-height:16px}
+ .camp-setup .survivor-tabs {margin:6px 0 3px}
+ .camp-setup .survivor-tabs button {border-width:9px;padding:0;min-height:44px}
+ .camp-setup .camp-go {min-height:48px;margin:4px 0 0;font-size:19px}
+}
+@media(min-width:630px) and (max-height:500px) {
+ .camp-setup {max-width:900px;display:grid;grid-template-columns:1fr 1fr;gap:0 20px;align-content:center}
+ .camp-setup header {grid-column:1/-1}
+ .camp-destination {align-self:center}
+ .camp-kit,.camp-destination {min-width:0}
+ .camp-setup .camp-destination h3 {margin-top:0}
+ .survivor-bronze .survivor-result {max-width:760px;display:grid;grid-template-columns:1.15fr 1fr;gap:0 20px}
+ .survivor-result>:not(.survivor-result-summary,.survivor-result-actions,.game-popup-close) {grid-column:1/-1}
+ .survivor-result>.game-popup-close {grid-area:1/2;justify-self:end;align-self:start}
+ .survivor-result-summary {grid-area:1/1}
+ .survivor-result-actions {grid-area:1/2;align-self:center;padding-top:44px}
+ .survivor-result .survivor-result-summary .bronze-plaque {max-width:260px}
+}
+@media(max-height:350px) {
+ .camp-setup {align-content:start}
 }

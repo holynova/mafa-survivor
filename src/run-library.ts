@@ -13,7 +13,7 @@ export class RunLibrary {
  damaged=false;
  constructor(private store:Store){
   this.raw=store.getItem(SURVIVOR_SAVE_KEY);
-  if(!this.raw)return;
+  if(this.raw===null)return;
   try{
    const data=JSON.parse(this.raw);
    const active=data.version===2?data.current:data;
@@ -23,10 +23,13 @@ export class RunLibrary {
    this.slots={current:current??reserve,reserve:current?reserve:null};
   }catch{this.damaged=true;}
  }
+ assertCurrent(){
+  if(this.store.getItem(SURVIVOR_SAVE_KEY)!==this.raw)throw new StaleRun();
+ }
  private publish(slots:Slots){
   const started=performance.now();
   const next=JSON.stringify({version:2,revision:crypto.randomUUID(),...slots});
-  if(this.store.getItem(SURVIVOR_SAVE_KEY)!==this.raw)throw new StaleRun();
+  this.assertCurrent();
   saveMetrics.serializeMS=performance.now()-started;
   saveMetrics.characters=next.length;
   const write=performance.now();

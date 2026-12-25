@@ -4,8 +4,7 @@ import {useState} from 'react';
 import type {ReactNode} from 'react';
 import {game} from './game';
 import {MAPS,type MapId} from './content';
-import {CHAPTER_PATH,recommendedChapter,chapterGoal,chapterUnlocked,type SurvivorProgress} from './survivor-progress';
-import {SURVIVAL_OPEN_MAP_TEST} from './survivor';
+import {CHAPTER_PATH,recommendedChapter,type SurvivorProgress} from './survivor-progress';
 import {sounds} from './sound';
 import {MONSTER_SOUND_EVENTS} from './monster-audio';
 import {isGraybox} from './release';
@@ -33,7 +32,7 @@ export function ChapterPicker({map,progress,onChange,onClose}: {
     <h2 className="bronze-plaque" id="chapter-picker-title">选择章节</h2>
     <div className="bronze-chapter-list" aria-label="章节">
       {CHAPTER_PATH.map(id => <button className="bronze-chapter" key={id} type="button" aria-pressed={selected===id}
-        disabled={!SURVIVAL_OPEN_MAP_TEST&&!chapterUnlocked(progress,id)} onClick={()=>setSelected(id)}>
+        onClick={()=>setSelected(id)}>
         <ChapterThumbnail map={id}/><span>{MAPS[id].name}
          <small>{monsterName(MAPS[id].boss)} · {progress.won.includes(id)?'已通关':id===recommended?'推荐':progress.best[id]?'已挑战':'未挑战'}</small>
         </span>
@@ -41,7 +40,6 @@ export function ChapterPicker({map,progress,onChange,onClose}: {
     </div>
     <p className="camp-threat">{selected==='mine'?'狭道进阶 · ':''}{MAPS[selected].theme.split('。')[0]}<br/>
       {progress.best[selected]?'最佳生存 '+Math.floor(progress.best[selected]!/60)+' 分 '+Math.floor(progress.best[selected]!%60)+' 秒':'尚无生存记录'}</p>
-    {!SURVIVAL_OPEN_MAP_TEST&&<p className="survivor-goal">{chapterGoal(progress,selected)}</p>}
     <button className="survivor-primary" onClick={()=>onChange(selected)}>确认</button>
     <button className="bronze-return" onClick={onClose}>返回整装</button>
   </section>;

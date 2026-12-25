@@ -80,6 +80,7 @@ export function Camp(p:Props){
   </>:<>
    <header><button className="camp-link" onClick={home}>‹ 大厅</button><h2>{subtitle}</h2></header>
    {page==='setup'&&<>
+    <div className="camp-kit">
     <div className="camp-roles">{roles.map(id=><button key={id} onClick={()=>p.onRole(id)} aria-pressed={role===id}>
       <Hero id={id}/><strong>{CLASSES[id].name}</strong>
     </button>)}</div>
@@ -91,14 +92,17 @@ export function Camp(p:Props){
       <SkillIcon id={id}/><span>{getSkill(id).name}<small>{unlocked?START_DESCRIPTIONS[id]:'本职业生存5分钟解锁'}</small></span>
      </button>;
     })}</div>
+    </div>
+    <div className="camp-destination">
     <h3>出征地点</h3>
     <button className="camp-location" onClick={()=>show('map')}><ChapterThumbnail map={map}/><span>{MAPS[map].name}<small>{MAPS[map].theme.split("。")[0]}</small></span><b>›</b></button>
     <div className="survivor-tabs" role="group" aria-label="难度">
      {DIFFICULTIES.map(d=><button key={d} aria-pressed={d===p.difficulty} onClick={()=>p.onDifficulty(d)}>{difficultyRules[d].name}</button>)}
     </div>
-    <p className="camp-trait">{p.difficulty==='normal'?'标准敌人强度':p.difficulty==='story'?'敌人生命减少 20%，攻击降低 35%':'敌人生命增加 12%，攻击提高 20%'} · 各难度共享解锁</p>
+    <p className="camp-trait">{p.difficulty==='normal'?'标准敌人强度':p.difficulty==='story'?'敌人生命减少 20%，攻击降低 35%':'敌人生命增加 12%，攻击提高 20%'} · 共享解锁</p>
     <AssetProgress classId={role} mapId={map}/>
     <button className="survivor-primary camp-go" disabled={p.busy||!p.ready} onClick={p.onStart}>{p.ready?'出战':'准备战场…'}</button>
+    </div>
    </>}
    {page==='slots'&&saved&&<>
     <h3>当前冒险</h3><Adventure cp={saved}/>{resume(saved,'继续冒险')}

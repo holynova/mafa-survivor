@@ -1,4 +1,4 @@
-import {saveMetrics} from './survivor-persistence';
+import {writeSurvivalCheckpoint} from './survivor-persistence';
 import {useEffect,useRef,useState} from 'react';
 import {game} from './game';
 import {RunLibrary,StaleRun,type StartMode} from './run-library';
@@ -50,16 +50,13 @@ export function useAdventure(update:()=>void){
     if(!active.current||game.runId!==runId)return;
     const ended=game.phase==='won'||game.phase==='dead';
     if(ended||abandon){
+     library.assertCurrent();
      setProgress(updateSurvivorProgress(game,localStorage));
      if(ended)recordSurvival(game,localStorage);
      library.close(runId);
      active.current=false;
     }else{
-     const start=performance.now();
-     const cp=game.snapshotSurvival();
-     saveMetrics.snapshotMS=performance.now()-start;
-     if(!cp)return;
-     library.save(cp);
+     if(!writeSurvivalCheckpoint(game,library))return;
      setProgress(updateSurvivorProgress(game,localStorage));
     }
     game.telemetry.persist(game,localStorage);

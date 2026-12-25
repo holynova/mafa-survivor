@@ -42,3 +42,9 @@ it('recovers from an invalid active record without replacing a good reserve',()=
  const lib=new RunLibrary(db);expect(lib.slots.current?.state.runId).toBe(a.state.runId);
  expect(lib.damaged).toBe(true);
 });
+it('allows a new game to preserve the one readable slot after recovery',()=>{
+ const previous=run('taoist'),db=storage(JSON.stringify({version:2,current:{},reserve:previous}));
+ const lib=new RunLibrary(db);
+ lib.begin(run('wizard'),'keep');
+ expect(new RunLibrary(db).slots.reserve?.state.runId).toBe(previous.state.runId);
+});
