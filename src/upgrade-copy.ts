@@ -37,5 +37,5 @@ export function nextEvolution(g:Game,id:SkillId){
  const missing=[];
  if(r.rank+1<8)missing.push('升至8级');
  if(!r.hasCharm)missing.push(CHARMS.find(c=>c.id===r.recipe.charm)!.name);
- return r.recipe.name+' · '+(missing.length?missing.join(' + '):r.eligibleChests?'选后拾取金色宝箱':'选后追猎第8分钟起登场的精英');
+ return r.recipe.name+' · '+(missing.length?missing.join(' + '):r.eligibleChests?'选后拾取金色宝箱':'选后追猎第'+(g.survival.legacyPace?8:4)+'分钟起登场的精英');
 }

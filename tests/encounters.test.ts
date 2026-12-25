@@ -8,7 +8,7 @@ it('enlarges elites and keeps a final-first boss roster even when bosses are off
  const g=run(),elite=g.spawnEnemy('orc');elite.elite=true;expect(eliteScale(elite)).toBe(1.45);const a=g.spawnEnemy('boss'),b=g.spawnEnemy('corpseKing');g.survival.finalBossId=b.id;expect(activeBosses(g).map(e=>e.id)).toEqual([b.id,a.id]);b.hp=0;expect(activeBosses(g).map(e=>e.id)).toEqual([a.id]);
 });
 it('announces scheduled elites and bosses once and preserves final-boss priority',()=>{
- const g=run();g.clock=120;survivalTick(g);expect(g.encounterAlert?.boss).toBe(false);const until=g.encounterAlert!.until;g.clock=121;survivalTick(g);expect(g.encounterAlert!.until).toBe(until);g.clock=300;survivalTick(g);expect(g.encounterAlert?.boss).toBe(true);g.clock=1080;survivalTick(g);expect(g.encounterAlert?.final).toBe(true);expect(g.encounterAlert!.until).toBe(1084);
+ const g=run();g.clock=120;survivalTick(g);expect(g.encounterAlert?.boss).toBe(false);const until=g.encounterAlert!.until;g.clock=121;survivalTick(g);expect(g.encounterAlert!.until).toBe(until);g.clock=300;survivalTick(g);expect(g.encounterAlert?.boss).toBe(true);g.clock=510;survivalTick(g);expect(g.encounterAlert?.final).toBe(true);expect(g.encounterAlert!.until).toBe(514);
 });
 it('uses the locked damage center, radius, width and cast time for warnings',()=>{
  const g=run(),e=g.spawnEnemy('corpseKing');e.stompAt=10;e.stompOrigin={x:500,y:700};let z=enemyDangerZones(e,9.5)[0];expect(z).toMatchObject({shape:'circle',x:500,y:700,radius:130,progress:.5});
@@ -16,7 +16,7 @@ it('uses the locked damage center, radius, width and cast time for warnings',()=
 });
 it('retains dodge windows while growing fixed-time pressure and shortening late elite cadence',()=>{
  expect(survivalThreatScale(0,'normal').hp).toBeGreaterThan(1);expect(survivalThreatScale(1200,'normal').hp).toBeGreaterThan(survivalThreatScale(0,'normal').hp);expect(survivalThreatScale(0,'boss').damage).toBe(1.25);
- expect(survivorSpawnInterval(600)).toBeGreaterThanOrEqual(.14);const g=run();g.clock=600;survivalTick(g);expect(g.survival.eliteAt).toBe(690);
+ expect(survivorSpawnInterval(600)).toBeGreaterThanOrEqual(.14);const g=run();g.clock=300;survivalTick(g);expect(g.survival.eliteAt).toBe(345);
 });
 
 it('keeps offscreen encounter audio in a saturated queue without losing player death',()=>{

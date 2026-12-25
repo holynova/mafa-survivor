@@ -39,7 +39,7 @@ function Adventure({cp}:{cp:SurvivorSave}){
  return <div className="camp-save">
   <ChapterThumbnail map={s.mapId}/>
   <div><strong>{CLASSES[s.classId].name} · 等级 {s.level} · {time(s.clock)}</strong>
-   <small>{difficultyRules[s.survival.difficulty].name} · {MAPS[s.mapId].name} · {getSkill(s.skills[0].id as SkillId).name} {s.skills[0].rank}级</small>
+   <small>{difficultyRules[s.survival.difficulty].name} · {s.survival.legacyPace?'旧版20分钟 · ':''}{MAPS[s.mapId].name} · {getSkill(s.skills[0].id as SkillId).name} {s.skills[0].rank}级</small>
    <small>{new Date(cp.savedAt).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} 已保存</small>
   </div>
  </div>;
@@ -71,7 +71,7 @@ export function Camp(p:Props){
    </div>
    <div className="camp-actions">
     {saved?<><Adventure cp={saved}/>{p.hasLegacyRun&&<small>本局结束后，还可继续旧版保留的冒险。</small>}
-     <button className="survivor-primary resume-current" disabled={p.busy} onClick={()=>p.onResume(saved)}>继续冒险</button></>:<p className="camp-goal">守住二十分钟，击败最终首领</p>}
+     <button className="survivor-primary resume-current" disabled={p.busy} onClick={()=>p.onResume(saved)}>继续冒险</button></>:<p className="camp-goal">守住十分钟，击败最终首领</p>}
     <button className={saved?'survivor-secondary':'survivor-primary'} onClick={()=>show('setup')}>{saved?'重新开始':'开始冒险'}</button>
     <nav>{([['book','技能图鉴'],['records','征战录'],['settings','设置']] as const).map(([id,text])=><button key={id} onClick={()=>show(id)}>{text}</button>)}</nav>
    </div>
@@ -109,8 +109,8 @@ export function Camp(p:Props){
     <p>{survivorStartGuide(bookRole,bookRole===role?starter:undefined).text}</p>
     <SurvivorGrowthBook expanded classId={bookRole} key={bookRole}/>
     <h3>生存法则</h3><p>拖动走位，自动攻击。电脑可用 WASD 或方向键移动，按 Q 喝药。升级时优先强化一到两项主攻。</p>
-    <p>最多携带六项技能和六件护符。技能升到八级，带上对应护符后拾取金色宝箱。击败第八分钟起登场的精英有机会获得金色宝箱。</p>
-    <p>18 分钟时最终首领登场。生存满 20 分钟且击败首领即可通关。若尚未击败，最多加时 2 分钟。</p>
+    <p>最多携带六项技能和六件护符。技能升到八级，带上对应护符后拾取金色宝箱。击败第 4 分钟起登场的精英有机会获得金色宝箱。</p>
+    <p>8 分 30 秒最终首领登场。击败它并生存至 10 分钟即可通关，到时未击败则挑战失败。</p>
     <p>完成一次悬赏可解锁守阵。战士击杀回复 0.5 点生命，与装备回复共用每秒 5 点上限。</p>
    </>}
    {page==='records'&&<>

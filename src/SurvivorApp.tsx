@@ -110,7 +110,7 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
     <div className="survivor-controls"><div>
      <ChapterChallenge wardUnlocked={progress.wardUnlocked} onOpen={()=>{game.pause();setShowChallenge(true);}}/>
      {game.survival.chests.length>0?<p>宝箱 {game.survival.chests.length} · 靠近拾取</p>:
-       game.clock>=120&&game.clock<129&&game.enemies.some(e=>e.elite)&&<p>精英出现 · 击败后拾取宝箱</p>}
+       game.clock>=(game.survival.legacyPace?120:60)&&game.clock<(game.survival.legacyPace?129:69)&&game.enemies.some(e=>e.elite)&&<p>精英出现 · 每击败两只掉落宝箱</p>}
      {game.skills.some(s=>s.id==='teleport')&&<button onClick={()=>game.useManualSkill()}>瞬息移动</button>}
      <button className="bronze-potion" aria-label={`使用血瓶，剩余${potionCount}瓶`}
       disabled={!potionCount||game.player.hp<=0||game.player.hp>=game.maxHP||game.potions.cd>0} onClick={()=>game.useBloodPotion()}>

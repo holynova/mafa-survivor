@@ -5,7 +5,7 @@ import type {Slot} from './content';
 import {awardSupply} from './survivor-supplies';
 import {focusedChoices} from './survivor-focus';
 import {announceEncounter} from './encounters';
-import {EVOLUTION_CHEST_AFTER,survivorSpawnInterval,survivalThreatScale} from './survivor-pacing';
+import {directorTime,tenMinuteInterval,PHASE_INTERVAL,FINAL_BOSS_AT,LEGACY_FINAL_AT,LEGACY_DURATION,SURVIVAL_SECONDS,FINAL_OVERTIME_SECONDS,EVOLUTION_CHEST_AFTER,survivorSpawnInterval,survivalThreatScale} from './survivor-pacing';
 import {SURVIVAL_LATE_GROWTH} from './survivor-growth';
 import {EVOLUTIONS,eligibleEvolutions,evolveSkill} from './survivor-evolutions';
 export {EVOLUTIONS,survivalSplash,evolutionReadiness} from './survivor-evolutions';
@@ -15,8 +15,7 @@ import {getSkill,SKILLS,MAPS,NATIVE_ELITES,STATIONARY_MONSTERS,CHAPTER_PRESSURE,
 import type {SkillId} from './spells';
 import {canonicalBonuses,SKILL_GROWTH} from './skill-growth';
 import {SURVIVOR_POISON_COOLDOWN} from './skill-metrics';
-export const SURVIVAL_SECONDS=1200;
-export const FINAL_OVERTIME_SECONDS=120;
+export {SURVIVAL_SECONDS,FINAL_OVERTIME_SECONDS};
 export const survivalStarter=(id:ClassId)=>id==='warrior'?'cleave':CLASSES[id].startingSkill;
 export const BUILD_GUIDES={wizard:{main:['fireball','lightning'],text:'火球清怪，雷电补足精英伤害；优先火焰戒指与广域护符。'},warrior:{main:['cleave','thrust'],text:'半月清理近身怪群，刺杀沿直线贯穿；优先广域护符用于半月进化，烈火可作后续爆发。'},taoist:{main:['talisman','beast'],text:'火符负责前期，神兽形成双核；灵魂项链同时满足两条进化配方。'}} as const;
 export const CHARMS=[
@@ -32,7 +31,7 @@ export const CHARMS=[
  {id:'recovery',name:'回春戒指',stat:'hp_regen',value:.5},
 ] as const;
 import {difficultyRules,type Difficulty} from './survivor-difficulty';
-export function newSurvival(){return {difficulty:'normal' as Difficulty,challenge:newChapterChallenge(),spawnAt:0,eliteAt:120,bossAt:300,finalBossId:0,finalBossDefeated:false,overtimeEndsAt:0,timedOut:false,respecs:2,supplyBosses:[] as number[],suppliesBought:0,equipmentPreference:'offense' as EquipmentPreference,equipmentLocks:[] as Slot[],seenSkills:[] as SkillId[],mainSkills:[] as SkillId[],focusMisses:{} as Partial<Record<SkillId,number>>,eliteDefeats:0,rerolls:3,charms:{} as Record<string,number>,evolved:[] as SkillId[],evoReadyAt:{} as Partial<Record<SkillId,number>>,chests:[] as {id:number;x:number;y:number;eligible:boolean}[],nextChest:1,choiceChest:false,toast:'',end:false};}
+export function newSurvival(){return {difficulty:'normal' as Difficulty,challenge:newChapterChallenge(),spawnAt:0,legacyPace:false,eliteAt:60,bossAt:PHASE_INTERVAL,finalBossId:0,finalBossDefeated:false,overtimeEndsAt:0,timedOut:false,respecs:2,supplyBosses:[] as number[],suppliesBought:0,equipmentPreference:'offense' as EquipmentPreference,equipmentLocks:[] as Slot[],seenSkills:[] as SkillId[],mainSkills:[] as SkillId[],focusMisses:{} as Partial<Record<SkillId,number>>,eliteDefeats:0,rerolls:3,charms:{} as Record<string,number>,evolved:[] as SkillId[],evoReadyAt:{} as Partial<Record<SkillId,number>>,chests:[] as {id:number;x:number;y:number;eligible:boolean}[],nextChest:1,choiceChest:false,toast:'',end:false};}
 /** The three starters unlock a combat effect at rank four in addition to the shared stat growth. */
 export const survivalLateGrowth=(id:SkillId)=>SURVIVAL_LATE_GROWTH[id];
 export function survivalDescription(id:SkillId){
@@ -77,20 +76,26 @@ export function chooseSurvival(g:Game,id:string){const c=g.choices.find(x=>x.id=
 }
 /** Every chapter starts at level one in this mode; legacy chapter stats assumed prior equipment. */
 export function tuneSurvivalEnemy(g:Game,e:Enemy,tier:'normal'|'elite'|'boss'){
+ const time=directorTime(g.clock,g.survival.legacyPace);
  const pressure=g.mapId==='bairimen'?2:CHAPTER_PRESSURE[g.mapId];
  // Original chapter HP assumed carried equipment. These two chapters restart at level one.
  const bossHealth = g.mapId === 'shimu' ? .8 : g.mapId === 'bairimen' ? .65 : 1;
  const hp = tier === 'boss'
-  ? bossHealth * (.7 + g.clock / 1200) / Math.sqrt(pressure)
+  ? bossHealth * (.7 + time / LEGACY_DURATION) / Math.sqrt(pressure)
   : (tier === 'normal' ? .65 : 1) / pressure;
- const threat=survivalThreatScale(g.clock,tier);
+ const threat=survivalThreatScale(time,tier);
  // The mine's narrow lanes and charging skeletons arrive before defensive gear.
- const ordinaryHP=g.mapId==='mine' ? .95+.65*Math.min(1,g.clock/360)
-   : g.mapId==='biche' ? 2 : 1.05+.95*Math.min(1,g.clock/180);
+ const ordinaryHP=g.mapId==='mine' ? .95+.65*Math.min(1,time/360)
+   : g.mapId==='biche' ? 2 : 1.05+.95*Math.min(1,time/180);
  e.hp=e.maxHp=Math.max(8,e.maxHp*hp*threat.hp)*(tier==='normal'?ordinaryHP:1);
  const difficulty=difficultyRules[g.survival.difficulty];
  e.hp=e.maxHp=e.maxHp*difficulty.hp;
  e.damage*=difficulty.damage;
+ if(!g.survival.legacyPace){
+  const ramp=Math.min(1,g.clock/360);
+  e.hp=e.maxHp=e.maxHp*(tier==='boss'?.68:tier==='elite'?.78+.14*ramp:.82+.13*ramp);
+  e.damage*=.80+.16*ramp;
+ }
  e.speed*=threat.speed;
  e.damage*=(tier==='normal'?.7:1)/Math.sqrt(pressure)*threat.damage;
  e.defense=(e.defense??0)/pressure;e.magicDefense=(e.magicDefense??0)/pressure;
@@ -100,23 +105,29 @@ const rangedKinds=new Set(['spider','skeletonArcher','flameWoma','zumaArcher',..
 export const survivalRangedBudget=(seconds:number)=>Math.min(24,6+Math.floor(Math.max(0,seconds)/60));
 /** More melee early; ranged units cannot accumulate into an unbounded firing line. */
 export function survivalSpawnKind(g:Game){
+ const time=directorTime(g.clock,g.survival.legacyPace);
  const ordinary=MAPS[g.mapId].monsterPool.filter(id=>!isBossKind(id)&&!NATIVE_ELITES.includes(id));
  const rangedCount=g.enemies.filter(e=>e.hp>0&&e.ranged).length;
- const allowed=ordinary.filter(id=>chapterMonsterWeight(g.mapId,g.clock,id)>0&&(!rangedKinds.has(id)||rangedCount<chapterRangedLimit(g.mapId,g.clock,survivalRangedBudget(g.clock))));
+ const allowed=ordinary.filter(id=>chapterMonsterWeight(g.mapId,time,id)>0&&(!rangedKinds.has(id)||rangedCount<chapterRangedLimit(g.mapId,time,survivalRangedBudget(time))));
  const pool=allowed.length?allowed:ordinary;
- const meleeWeight=g.clock<300?4:2;
- return g.rng.pick(pool.flatMap(id=>Array((rangedKinds.has(id)?1:meleeWeight)*chapterMonsterWeight(g.mapId,g.clock,id)).fill(id) as string[]));
+ const meleeWeight=time<300?4:2;
+ return g.rng.pick(pool.flatMap(id=>Array((rangedKinds.has(id)?1:meleeWeight)*chapterMonsterWeight(g.mapId,time,id)).fill(id) as string[]));
 }
-export function survivalTick(g:Game,dt=0){const state=g.survival;tickChapterChallenge(g,dt);g.wave=Math.min(12,1+Math.floor(g.clock/100));
- if(g.clock>=SURVIVAL_SECONDS&&state.finalBossDefeated){g.finish(true);return;}
- if(g.clock>=SURVIVAL_SECONDS){
-  state.overtimeEndsAt ||= SURVIVAL_SECONDS+FINAL_OVERTIME_SECONDS;
-  if(g.clock>=state.overtimeEndsAt){state.timedOut=true;g.finish(false);return;}
+export function survivalTick(g:Game,dt=0){
+ const state=g.survival,legacy=state.legacyPace;
+ const end=legacy?LEGACY_DURATION:SURVIVAL_SECONDS,finalAt=legacy?LEGACY_FINAL_AT:FINAL_BOSS_AT;
+ tickChapterChallenge(g,dt);
+ g.wave=Math.min(12,1+Math.floor(g.clock/(legacy?100:50)));
+ if(g.clock>=end){
+  if(!legacy)g.clock=end;
+  if(state.finalBossDefeated){g.finish(true);return;}
+  if(legacy)state.overtimeEndsAt ||= end+FINAL_OVERTIME_SECONDS;
+  if(!legacy||g.clock>=state.overtimeEndsAt){state.timedOut=true;g.finish(false);return;}
  }
  // The final encounter is mandatory and cannot be blocked by the ordinary population cap.
- if(g.clock>=1080&&!state.finalBossId){
+ if(g.clock>=finalAt&&!state.finalBossId){
   const boss=g.spawnEnemy(MAPS[g.mapId].boss);
-  if(STATIONARY_MONSTERS.includes(boss.kind)&&g.navigation){
+  if((!legacy||STATIONARY_MONSTERS.includes(boss.kind))&&g.navigation){
    const visiblePoints=(min:number,max:number)=>g.navigation!.reachablePoints(g.player,min,max)
     .filter(p=>g.canStand(p.x,p.y)&&g.attackLineClear(g.player,p));
    const preferred=visiblePoints(160,260);
@@ -131,18 +142,18 @@ export function survivalTick(g:Game,dt=0){const state=g.survival;tickChapterChal
    }
   }
   tuneSurvivalEnemy(g,boss,'boss');
-  boss.hp=boss.maxHp=boss.maxHp*1.5;
+  boss.hp=boss.maxHp=boss.maxHp*(legacy?1.5:g.mapId==='biche'?.92:1.12);
   state.finalBossId=boss.id;
   state.toast='';
   announceEncounter(g,boss);
  }
- if(g.clock<SURVIVAL_SECONDS&&g.clock>=state.spawnAt&&g.enemies.length<220){const e=g.spawnEnemy(survivalSpawnKind(g));tuneSurvivalEnemy(g,e,'normal');state.spawnAt=g.clock+survivorSpawnInterval(g.clock);}
- if(g.clock>=state.eliteAt&&g.clock<1080){const native=MAPS[g.mapId].monsterPool.filter(id=>NATIVE_ELITES.includes(id));const e=g.spawnEnemy(native.length?g.rng.pick(native):survivalSpawnKind(g));if(!e.elite){e.elite=true;e.hp=e.maxHp=e.maxHp*4;}tuneSurvivalEnemy(g,e,'elite');e.exp=Math.max(4,Math.round(e.exp*1.5));state.eliteAt=g.clock+(g.clock>=600?90:120);announceEncounter(g,e);}
+ if(g.clock<end&&g.clock>=state.spawnAt&&g.enemies.length<220){const e=g.spawnEnemy(survivalSpawnKind(g));tuneSurvivalEnemy(g,e,'normal');state.spawnAt=g.clock+(legacy?survivorSpawnInterval:tenMinuteInterval)(g.clock);}
+ if(g.clock>=state.eliteAt&&g.clock<finalAt){const native=MAPS[g.mapId].monsterPool.filter(id=>NATIVE_ELITES.includes(id));const e=g.spawnEnemy(native.length?g.rng.pick(native):survivalSpawnKind(g));if(!e.elite){e.elite=true;e.hp=e.maxHp=e.maxHp*4;}tuneSurvivalEnemy(g,e,'elite');e.exp=Math.max(4,Math.round(e.exp*1.5));state.eliteAt=g.clock+(legacy?(g.clock>=600?90:120):(g.clock>=300?45:60));announceEncounter(g,e);}
  // A missed phase kill must not silently multiply chapter bosses. The next
- // five-minute opportunity is skipped, not banked for an immediate respawn.
+ // phase opportunity is skipped, not banked for an immediate respawn.
  // The mandatory final boss above remains independent of this phase budget.
- if(g.clock>=state.bossAt&&g.clock<1080){
-  state.bossAt=g.clock+300;
+ if(g.clock>=state.bossAt&&g.clock<finalAt){
+  state.bossAt=g.clock+(legacy?300:PHASE_INTERVAL);
   if(!g.enemies.some(e=>e.hp>0&&isBossKind(e.kind))){const boss=g.spawnEnemy(MAPS[g.mapId].boss);tuneSurvivalEnemy(g,boss,'boss');announceEncounter(g,boss);}
  }
  for(const c of [...state.chests])if(Math.hypot(g.player.x-c.x,g.player.y-c.y)<55){state.chests=state.chests.filter(x=>x.id!==c.id);const candidates=eligibleEvolutions(g);
@@ -159,5 +170,5 @@ export function survivalDeath(g:Game,e:Enemy){
  if(!boss&&!e.elite)return;
  // Elites still give XP/equipment/recovery; every second defeat adds a skill chest.
  if(!boss&&++g.survival.eliteDefeats%2!==0)return;
- g.survival.chests.push({id:g.survival.nextChest++,x:e.x,y:e.y,eligible:e.born>=EVOLUTION_CHEST_AFTER});
+ g.survival.chests.push({id:g.survival.nextChest++,x:e.x,y:e.y,eligible:e.born>=(g.survival.legacyPace?480:EVOLUTION_CHEST_AFTER)});
 }

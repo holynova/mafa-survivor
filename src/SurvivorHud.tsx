@@ -4,7 +4,7 @@ import {skillStatus} from './skill-status';
 import {game,type Skill} from './game';
 import {getSkill,type SkillId} from './spells';
 import {assetUrl,isGraybox} from './release';
-import {SURVIVAL_SECONDS,FINAL_OVERTIME_SECONDS} from './survivor';
+import {SURVIVAL_SECONDS,FINAL_BOSS_AT,LEGACY_DURATION,LEGACY_FINAL_AT,FINAL_OVERTIME_SECONDS} from './survivor-pacing';
 import {skillCooldown} from './skill-metrics';
 export function SkillIcon({id}:{id:SkillId}){
  if(isGraybox||id==='reveal')return <span aria-hidden="true" className="mir-skill-fallback">{id==='reveal'?'启':getSkill(id).name[0]}</span>;
@@ -14,12 +14,13 @@ export function skillCooldownView(skill:Skill,globalCDR:number,survivorMode=fals
 const clockText=(seconds:number)=>[Math.floor(seconds/60),Math.floor(seconds%60)]
  .map(n=>String(n).padStart(2,'0')).join(':');
 
-export function battleClock(seconds:number,state:Pick<typeof game.survival,'finalBossDefeated'|'finalBossId'|'overtimeEndsAt'>){
- const overtime=seconds>=SURVIVAL_SECONDS&&!state.finalBossDefeated;
- const left=Math.max(0,Math.ceil((state.overtimeEndsAt||SURVIVAL_SECONDS+FINAL_OVERTIME_SECONDS)-seconds));
- const target=clockText(SURVIVAL_SECONDS);
+export function battleClock(seconds:number,state:Pick<typeof game.survival,'finalBossDefeated'|'finalBossId'|'overtimeEndsAt'>&{legacyPace?:boolean}){
+ const end=state.legacyPace?LEGACY_DURATION:SURVIVAL_SECONDS, finalAt=state.legacyPace?LEGACY_FINAL_AT:FINAL_BOSS_AT;
+ const overtime=!!state.legacyPace&&seconds>=end&&!state.finalBossDefeated;
+ const left=Math.max(0,Math.ceil((state.overtimeEndsAt||end+FINAL_OVERTIME_SECONDS)-seconds));
+ const target=clockText(end);
  const objective=overtime?'限时击败首领':state.finalBossDefeated?`守至 ${target}`:
-  state.finalBossId?'击败最终首领':seconds>=1050?'首领将至 '+Math.max(0,Math.ceil(1080-seconds))+'秒':`生存至 ${target}`;
+  state.finalBossId?(state.legacyPace?'击败最终首领':'决战剩余 '+clockText(Math.ceil(Math.max(0,end-seconds)))):seconds>=finalAt-30?'首领将至 '+Math.max(0,Math.ceil(finalAt-seconds))+'秒':`生存至 ${target}`;
  return {timer:clockText(overtime?left:seconds),objective,overtime};
 }
 

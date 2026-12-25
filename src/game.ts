@@ -2,9 +2,9 @@ import {resolveSurvivorStart,survivorStartGuide} from './survivor-starts';
 import {SurvivorTelemetry} from "./survivor-telemetry";
 import {stompWindup,stompRecovery} from './boss-timing';
 import {canStartMajorAttack} from './attack-budget';
-import {survivorExpNeeded} from './survivor-pacing';
+import {LEGACY_DURATION,survivorExpNeeded} from './survivor-pacing';
 import {snapshotSurvival,parseSurvivalSave} from './survivor-save';
-import {survivalBonuses,survivalGrowth,tuneSurvivalEnemy,newSurvival,survivalTick,survivalChoices,chooseSurvival,survivalDeath,survivalSplash,SURVIVAL_SECONDS,FINAL_OVERTIME_SECONDS,BUILD_GUIDES} from "./survivor";
+import {survivalBonuses,survivalGrowth,tuneSurvivalEnemy,newSurvival,survivalTick,survivalChoices,chooseSurvival,survivalDeath,survivalSplash,FINAL_OVERTIME_SECONDS,BUILD_GUIDES} from "./survivor";
 import {
   ITEMS,
   MONSTERS,
@@ -610,7 +610,7 @@ export class Game {
     this.survivorMode=true;this.unlockedMaps.add(saved.state.mapId);
     this.start('normal',saved.state.seed,saved.state.classId,false,saved.state.mapId);
     Object.assign(this,saved.state);
-    if(this.clock>=SURVIVAL_SECONDS&&!this.survival.overtimeEndsAt)this.survival.overtimeEndsAt=this.clock+FINAL_OVERTIME_SECONDS;
+    if(this.survival.legacyPace&&this.clock>=LEGACY_DURATION&&!this.survival.overtimeEndsAt)this.survival.overtimeEndsAt=this.clock+FINAL_OVERTIME_SECONDS;
     if(!this.survival.seenSkills.length)this.survival.seenSkills=[...new Set([...this.survival.seenSkills,...this.skills.map(s=>s.id),...this.choices.flatMap(c=>c.skill?[c.skill]:[])])];
     this.id=saved.nextId-1;this.rng=new Rng(saved.rngState);
     for(const skill of this.skills)Object.assign(skill,survivalBonuses(skill));
@@ -2207,7 +2207,8 @@ export class Game {
           (this.rng.next() < 0.65 ? Math.round(4*CHAPTER_PRESSURE[this.mapId]) : 0) *
             (1 + (this.stats.gold_gain ?? 0) / 100),
         ) * (e.elite ? 4 : 1);
-      const exp = Math.round(e.exp * (1 + (this.stats.exp_gain ?? 0) / 100));
+      const paceXP=this.survivorMode&&!this.survival.legacyPace?(this.level===1?2.4:1.6):1;
+      const exp = Math.round(e.exp * paceXP * (1 + (this.stats.exp_gain ?? 0) / 100));
       // Elite drops a class-appropriate equipment item (GDD §10.4).
       let itemId: string | undefined;
       if (e.elite) {

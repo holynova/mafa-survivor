@@ -4,7 +4,7 @@ import {survivalChoices,survivalTick,survivalBonuses} from '../src/survivor';
 const run=()=>{const g=new Game();g.survivorMode=true;g.start('normal',176);return g;};
 describe('continuous survival isolation and progression',()=>{
  it('does not clear enemies or enter a shop at 75 seconds',()=>{const g=run();g.clock=74.99;g.waveTime=74.99;g.exp=0;const e=g.spawnEnemy();g.step(.02);expect(g.phase).toBe('battle');expect(g.enemies.some(x=>x.id===e.id)).toBe(true);});
- it('20 minutes alone cannot bypass the final boss',()=>{const g=run();g.clock=1199.99;g.step(.02);expect(g.phase).toBe('battle');expect(g.survival.finalBossId).toBeGreaterThan(0);g.survival.finalBossDefeated=true;g.step(.02);expect(g.phase).toBe('won');expect(g.result?.crystals).toBe(0);});
+ it('ends at ten minutes without overtime when the final boss survives',()=>{const g=run();g.clock=510;survivalTick(g);expect(g.survival.finalBossId).toBeGreaterThan(0);g.clock=599.99;g.step(.02);expect(g.phase).toBe('dead');expect(g.clock).toBe(600);expect(g.survival.timedOut).toBe(true);expect(g.survival.overtimeEndsAt).toBe(0);});
  it('pause never advances clock or director',()=>{const g=run();g.pause();g.step(40);expect(g.clock).toBe(0);expect(g.enemies.length).toBe(0);});
  it('rank eight progresses independently of legacy wave lock',()=>{const g=run();const s=g.skills[0];s.rank=7;g.phase='upgrade';g.choices=survivalChoices(g);const c=g.choices.find(c=>c.skill===s.id)!;expect(c).toBeTruthy();g.choose(c.id);expect(s.rank).toBe(8);expect(s.power).toBe(survivalBonuses(s).power);});
  it('full inventory never offers new skills or a seventh passive',()=>{const g=run();g.skills=['fireball','lightning','firewall','shield','ice','nova'].map(id=>g.newSkill(id as 'fireball',6));g.skills.forEach(s=>s.rank=8);g.survival.charms={flame:5,haste:5,area:5,life:5,magnet:5,recovery:5};expect(survivalChoices(g)).toEqual([]);});
@@ -16,16 +16,16 @@ describe('continuous survival isolation and progression',()=>{
 
 describe('survival director and role-specific growth',()=>{
  it('clears touch input when pausing',()=>{const g=run();g.touchInput={x:1,y:-1};g.pause();expect(g.touchInput).toEqual({x:0,y:0});});
- it('spawns the chapter boss at five minutes without a shop',()=>{const g=run();g.clock=300;survivalTick(g);expect(g.enemies.some(e=>e.kind==='boss')).toBe(true);expect(g.phase).toBe('battle');const n=g.enemies.length;survivalTick(g);expect(g.enemies).toHaveLength(n);});
+ it('spawns the chapter boss at 2:15 without a shop',()=>{const g=run();g.clock=135;survivalTick(g);expect(g.enemies.some(e=>e.kind==='boss')).toBe(true);expect(g.phase).toBe('battle');const n=g.enemies.length;survivalTick(g);expect(g.enemies).toHaveLength(n);});
  it('never offers unrelated class damage charms',()=>{const g=run();for(let i=0;i<100;i++)expect(survivalChoices(g).some(c=>['p:edge','p:spirit'].includes(c.id))).toBe(false);});
  it('support skill rank seven extends control instead of adding useless damage',()=>{const g=run();const s=g.newSkill('repulse');s.rank=7;const b=survivalBonuses(s);expect(b.localCDR).toBe(15);expect(b.power).toBe(0);});
  it('lightning evolution jumps beyond the first target radius',()=>{const g=run();g.survival.evolved=['lightning'];const a=g.spawnEnemy('scarecrow'),b=g.spawnEnemy('scarecrow'),c=g.spawnEnemy('scarecrow');[a,b,c].forEach((e,i)=>{e.x=800+i*150;e.y=700;e.hp=100;});g.hit(a,30,'lightning');expect(b.hp).toBeLessThan(100);expect(c.hp).toBeLessThan(b.hp+5);expect(c.hp).toBeGreaterThan(b.hp);});
 });
 
-it('doubles survivor ordinary HP with a three-minute ramp in harder chapters',async()=>{
+it('legacy pace doubles survivor ordinary HP with a three-minute ramp in harder chapters',async()=>{
  const {tuneSurvivalEnemy}=await import('../src/survivor');
  const g=run();
- const forest=g.spawnEnemy('scarecrow');
+ g.survival.legacyPace=true;const forest=g.spawnEnemy('scarecrow');
  const forestHP=forest.hp;
  tuneSurvivalEnemy(g,forest,'normal');
  expect(forest.hp).toBeCloseTo(Math.max(8,forestHP*.65*1.2)*2);

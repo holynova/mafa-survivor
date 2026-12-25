@@ -21,7 +21,7 @@ export function readSurvivorProgress(storage:Pick<Storage,'getItem'>):SurvivorPr
 }
 export function chapterRequirement(map:MapId){const index=CHAPTER_PATH.indexOf(map);return index<=0?null:{map:CHAPTER_PATH[index-1],seconds:index===1?300:index===2?480:600};}
 export function chapterUnlocked(progress:SurvivorProgress,map:MapId){const requirement=chapterRequirement(map);return !requirement||progress.visited.includes(map)||(progress.best[requirement.map]??0)>=requirement.seconds;}
-export function chapterGoal(progress:SurvivorProgress,map:MapId){const next=CHAPTER_PATH[CHAPTER_PATH.indexOf(map)+1];if(!next)return '最终目标：生存20分钟，完成赤月挑战';const requirement=chapterRequirement(next)!;return chapterUnlocked(progress,next)?`已开放${MAPS[next].name}；本章挑战20分钟与两次进化`:`本章生存${requirement.seconds/60}分钟，解锁${MAPS[next].name}`;}
+export function chapterGoal(progress:SurvivorProgress,map:MapId){const next=CHAPTER_PATH[CHAPTER_PATH.indexOf(map)+1];if(!next)return '最终目标：生存10分钟，完成赤月挑战';const requirement=chapterRequirement(next)!;return chapterUnlocked(progress,next)?`已开放${MAPS[next].name}；本章挑战10分钟与两次进化`:`本章生存${requirement.seconds/60}分钟，解锁${MAPS[next].name}`;}
 export function updateSurvivorProgress(g:Game,storage:Pick<Storage,'getItem'|'setItem'>):SurvivorProgress{
  const progress=readSurvivorProgress(storage);if(!g.survivorMode||g.mode!=='normal'||!['battle','upgrade','paused','won','dead'].includes(g.phase))return progress;
  progress.roleBest[g.classId]=Math.max(progress.roleBest[g.classId]??0,Math.min(1200,g.clock));
