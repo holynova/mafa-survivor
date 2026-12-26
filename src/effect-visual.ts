@@ -1,6 +1,6 @@
 import type {Enemy,Fx} from "./game";
 export type EffectSprite = {animation:string;x:number;y:number;time:number;depth:number;frameRate?:number;scale?:number;rotation?:number};
-export function effectSprites(f:Fx):EffectSprite[]{
+export function effectSprites(f:Fx,classic=false):EffectSprite[]{
  if(f.kind==="hellfire") {
   const angle=f.aimAngle??((f.dir??4)-2)*Math.PI/4,age=f.total-f.life;
   // Fixed ground-fire patches retain their original pixels; the cast direction
@@ -14,6 +14,20 @@ export function effectSprites(f:Fx):EffectSprite[]{
  if(f.kind==="beastflame") {
   const offset=Math.PI/5*((f.spread??1)-1),angle=((f.dir??4)-2)*Math.PI/4;
   return (offset>0 ? [-offset,0,offset] : [0]).map(rotation=>({animation:`beastflame/${f.dir??4}`,x:f.x,y:f.y,time:f.total-f.life,depth:Math.max(2100,f.y+300),scale:f.radius/140,rotation:rotation+(f.aimAngle??angle)-angle}));
+ }
+ if(classic&&f.kind==='nova'){
+  return [{animation:'nova',x:f.x,y:f.y,time:f.total-f.life,depth:f.y-.5,
+    frameRate:8/f.total,scale:f.radius/140}];
+ }
+ if(classic&&f.kind==='beam'){
+  const dir=f.dir??4,native=(dir-2)*Math.PI/4;
+  const rotation=(f.aimAngle??native)-native;
+  // The eight original sprites are foreshortened. Keep the launch point
+  // at the caster's hands when rotating, independent of the reach multiplier.
+  const scale=f.radius/[300,512,435,512,300,512,435,512][dir];
+  return [{animation:'beam/'+dir,x:f.x-32*scale*Math.sin(rotation),
+   y:f.y+32*(scale*Math.cos(rotation)-1),time:f.total-f.life,depth:f.y+.25,
+   scale,frameRate:6/f.total,rotation}];
  }
  if(f.kind==="beam") {
   const angle=f.aimAngle??((f.dir??4)-2)*Math.PI/4,spread=Math.max(0,((f.width??36)-36)/2);

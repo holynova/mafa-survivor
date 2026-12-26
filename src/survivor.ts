@@ -13,7 +13,7 @@ import {EVOLUTIONS,eligibleEvolutions,evolveSkill} from './survivor-evolutions';
 export {EVOLUTIONS,survivalSplash,evolutionReadiness} from './survivor-evolutions';
 import {CLASSES,type ClassId} from './classes';
 import type {Game,Enemy,Skill,Upgrade} from './game';
-import {getSkill,SKILLS,MAPS,NATIVE_ELITES,STATIONARY_MONSTERS,CHAPTER_PRESSURE,EXPANSION_RANGED,isBossKind,type StatKey} from './content';
+import {getSkill,SKILLS,MAPS,FIELD_ROSTER,NATIVE_ELITES,STATIONARY_MONSTERS,CHAPTER_PRESSURE,EXPANSION_RANGED,isBossKind,type StatKey} from './content';
 import type {SkillId} from './spells';
 import {canonicalBonuses,SKILL_GROWTH} from './skill-growth';
 import {SURVIVOR_POISON_COOLDOWN} from './skill-metrics';
@@ -140,6 +140,7 @@ export const survivalRangedBudget=(seconds:number)=>Math.min(24,6+Math.floor(Mat
 export function survivalSpawnKind(g:Game){
  const time=directorTime(g.clock,g.survival.legacyPace);
  const ordinary=MAPS[g.mapId].monsterPool.filter(id=>!isBossKind(id)&&!NATIVE_ELITES.includes(id));
+ if(!g.survival.legacyPace&&g.clock>=75)ordinary.push(...(FIELD_ROSTER[g.mapId]??[]).filter(id=>!NATIVE_ELITES.includes(id)));
  const rangedCount=g.enemies.filter(e=>e.hp>0&&e.ranged).length;
  const allowed=ordinary.filter(id=>chapterMonsterWeight(g.mapId,time,id)>0&&(!rangedKinds.has(id)||rangedCount<chapterRangedLimit(g.mapId,time,survivalRangedBudget(time))));
  const pool=allowed.length?allowed:ordinary;
@@ -192,15 +193,27 @@ export function survivalTick(g:Game,dt=0){
   const e=g.spawnEnemy(survivalSpawnKind(g));
   tuneSurvivalEnemy(g,e,'normal');
   if(!legacy&&g.clock<finalAt)state.pressure.admitted+=e.maxHp;
-  state.spawnAt=g.clock+(legacy?survivorSpawnInterval(g.clock):tenMinuteInterval(g.clock)/spawnRate(g));
+  const extraWave=g.clock>=45&&g.clock<finalAt&&g.player.hp>g.maxHP*.35&&
+    g.clock>=state.pressure.holdUntil&&state.pressure.rate>=1&&g.clock%PHASE_INTERVAL>=16;
+  state.spawnAt=g.clock+(legacy?survivorSpawnInterval(g.clock):tenMinuteInterval(g.clock)/spawnRate(g)/(extraWave?1.13:1));
  }
- if(g.clock>=state.eliteAt&&g.clock<finalAt){const native=MAPS[g.mapId].monsterPool.filter(id=>NATIVE_ELITES.includes(id));const e=g.spawnEnemy(native.length?g.rng.pick(native):survivalSpawnKind(g));if(!e.elite){e.elite=true;e.hp=e.maxHp=e.maxHp*4;}tuneSurvivalEnemy(g,e,'elite');e.exp=Math.max(4,Math.round(e.exp*1.5));state.eliteAt=g.clock+(legacy?(g.clock>=600?90:120):(g.clock>=300?45:60));announceEncounter(g,e);}
+ if(g.clock>=state.eliteAt&&g.clock<finalAt){
+  const native=MAPS[g.mapId].monsterPool.filter(id=>NATIVE_ELITES.includes(id));
+  if(!legacy)native.push(...(FIELD_ROSTER[g.mapId]??[]).filter(id=>NATIVE_ELITES.includes(id)));
+  const kind=native.length?g.rng.pick(native):legacy?survivalSpawnKind(g):g.mapId==='mine'?'skeletonWarrior':'zumaGuard';
+  const e=g.spawnEnemy(kind);
+  if(!e.elite){e.elite=true;e.hp=e.maxHp=e.maxHp*4;}
+  tuneSurvivalEnemy(g,e,'elite');
+  e.exp=Math.max(4,Math.round(e.exp*1.5));
+  state.eliteAt=g.clock+(legacy?(g.clock>=600?90:120):(g.clock>=300?45:60));
+  announceEncounter(g,e);
+ }
  // A missed phase kill must not silently multiply chapter bosses. The next
  // phase opportunity is skipped, not banked for an immediate respawn.
  // The mandatory final boss above remains independent of this phase budget.
  if(g.clock>=state.bossAt&&g.clock<finalAt){
   state.bossAt=g.clock+(legacy?300:PHASE_INTERVAL);
-  if(!g.enemies.some(e=>e.hp>0&&isBossKind(e.kind))){const boss=g.spawnEnemy(MAPS[g.mapId].boss);tuneSurvivalEnemy(g,boss,'boss');announceEncounter(g,boss);}
+  if(!g.enemies.some(e=>e.hp>0&&isBossKind(e.kind))){const boss=g.spawnEnemy(MAPS[g.mapId].boss);tuneSurvivalEnemy(g,boss,'boss');if(!legacy)boss.riftReadyAt=g.clock+1.6;announceEncounter(g,boss);}
  }
  if(state.storedEvolution && openEvolution(g))return;
  const chest=state.chests.find(c=>Math.hypot(g.player.x-c.x,g.player.y-c.y)<(legacy?55:80));

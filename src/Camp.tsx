@@ -9,6 +9,8 @@ import {readSurvivorRecords} from './survivor-records';
 import {SURVIVOR_STARTS,START_DESCRIPTIONS,survivorStartGuide,availableSurvivorStarts} from './survivor-starts';
 import {chapterHint,ChapterPicker,ChapterThumbnail} from './SurvivorBronze';
 import {AssetProgress} from './AssetProgress';
+import {sounds} from './sound';
+import {EvolutionBook} from './EvolutionBook';
 import {SurvivorGrowthBook} from './SurvivorGrowthBook';
 import {SkillIcon} from './SurvivorHud';
 import {AudioSettings} from './AudioSettings';
@@ -63,7 +65,12 @@ export function Camp(p:Props){
  },[page,saved?.state.runId]);
  if(page==='map')return <ChapterPicker map={map} progress={progress} onChange={id=>{p.onMap(id);show('setup');}} onClose={()=>show('setup')}/>;
  const subtitle={home:'',setup:'整装出发',settings:'游戏设置',records:'征战录',book:'技能图鉴'}[page];
- return <main className={'camp camp-'+page} key={page} data-saved={!!saved}>
+ return <main onClickCapture={()=>{
+   if(!sounds.musicStatus.track&&!sounds.muted){
+    void sounds.unlock();
+    sounds.syncMusic('biche','lobby',false,true);
+   }
+ }} className={'camp camp-'+page} key={page} data-saved={!!saved}>
   {page==='home'?<>
    <div className="camp-scene" aria-hidden="true"/>
    <h1>玛法幸存者</h1>
@@ -110,12 +117,18 @@ export function Camp(p:Props){
    {page==='book'&&<>
     <div className="survivor-tabs">{roles.map(id=><button key={id} aria-pressed={bookRole===id} onClick={()=>view(id)}>{CLASSES[id].name}</button>)}</div>
     <p>{survivorStartGuide(bookRole,bookRole===role?starter:undefined).text}</p>
+    <EvolutionBook classId={bookRole}/>
+    <h3>十分钟生存手册</h3>
+    <ol className="field-steps">
+     <li><b>开局</b>拖动走位，或用方向键、WASD。自动攻击会瞄准敌人，绕着怪群收金币升级。碰到怪物会掉血，按 Q 喝药。</li>
+     <li><b>升级</b>优先练一两招主攻。技能、护符各有六格，先留出配方需要的位置。暂停后可在「技能与装备 → 进化」核对材料。</li>
+     <li><b>02:00</b>开始猎杀精英拿金箱。看到地面变色，往最近的空隙横移。蓄力结束才结算伤害。</li>
+     <li><b>08:30</b>最终首领登场。躲过追击再贴近反击。本人或召唤物近身时对它增伤 25%，神兽进入喷火射程也算。</li>
+     <li><b>10:00</b>击败最终首领并活到计时结束。提前击杀仍要撑过余下的怪潮。</li>
+    </ol>
+    <details><summary>换装、回复与守阵</summary><p>手动换装时，空位直接穿戴。替换件放进六格背包，打开背包可暂停比较、换回或回收。</p>
+    <p>战士每次击杀回复 0.5 点生命，与装备回复共用每秒 5 点上限。完成一次悬赏可解锁守阵。</p></details>
     <SurvivorGrowthBook expanded classId={bookRole} key={bookRole}/>
-    <h3>生存法则</h3><p>拖动走位，自动攻击。电脑可用 WASD 或方向键移动，按 Q 喝药。升级时优先强化一到两项主攻。</p>
-    <p>最多携带六项技能和六件护符。有配方的技能达到七级并带上对应护符，即可用金箱进化。02:00 起击败精英或首领必掉金箱，可提前存一只。</p>
-    <p>8 分 30 秒最终首领登场。击败它并生存至 10 分钟即可通关，到时未击败则挑战失败。本人或召唤物近身时，对最终首领的伤害提高 25%。神兽进入喷火射程也能触发。</p>
-    <p>勾选手动换装后，空位自动穿戴，替换件进入六格背包。点背包暂停比较，旧装备可换回或回收。</p>
-    <p>完成一次悬赏可解锁守阵。战士击杀回复 0.5 点生命，与装备回复共用每秒 5 点上限。</p>
    </>}
    {page==='records'&&<>
     <h3>章节通关 · {progress.won.length}/{CHAPTER_PATH.length}</h3>

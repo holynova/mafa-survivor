@@ -2196,7 +2196,7 @@ export class Game {
       );
       if (nearby.length < 4-(skillExtras(s).triggerReduction??0)) return;
       for (const e of nearby) this.hit(e, this.magicDamage(20, s), s.id);
-      this.effect("nova", this.player.x, this.player.y, rad(140));
+      this.effect("nova", this.player.x, this.player.y, rad(140), .64);
     } else if (s.id === "explosion" || s.id === "ice") {
       const radius = rad(s.id === "ice" ? 110 : 80),
         center = this.densest(targets, radius);

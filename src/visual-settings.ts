@@ -17,3 +17,11 @@ export function floatingPresentation(items:readonly Floating[],mode:VisualPrefer
  return [...important,...[...cells.values()].slice(-12)];
 }
 export function effectOpacity(kind:string,mode:VisualPreferences['effects']){return mode==='full'?1:kind==='firewall'?.45:kind==='poison'?.6:kind==='hit'?.55:.8;}
+
+const spellKey='mafa-classic-spells-v1';
+export let classicSpells=true;
+try{if(typeof window!=='undefined')classicSpells=localStorage.getItem(spellKey)!=='off';}catch{/* session default */}
+export function setClassicSpells(value:boolean){
+ classicSpells=value;
+ try{localStorage.setItem(spellKey,value?'on':'off');}catch{/* session setting */}
+}

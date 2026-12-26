@@ -144,7 +144,7 @@ export class OriginalSounds {
   get musicStatus(){return this.music?.status??{track:null,playing:false,decks:0,error:""};}
   suspendMusic(){this.music?.suspend();}
   syncMusic(map:MapId,phase:string,boss:boolean,enabled:boolean,finalEncounter=false){
-    this.music?.sync(enabled&&phase!=="lobby"&&phase!=="dead"&&phase!=="won" ? encounterMusic(map,finalEncounter) : null,phase==="battle"&&!this.muted&&this.volume>0&&this.musicVolume>0,boss);
+    this.music?.sync(enabled&&phase!=="dead"&&phase!=="won" ? (phase==="lobby"?"field":encounterMusic(map,finalEncounter)) : null,(phase==="battle"||phase==="lobby")&&(typeof document==='undefined'||!document.hidden)&&!this.muted&&this.volume>0&&this.musicVolume>0,boss);
   }
   setVolume(channel:"master"|"music"|"combat",value:number){
     if(!Number.isFinite(value))return;value=Math.max(0,Math.min(1,value));

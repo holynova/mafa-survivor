@@ -1,3 +1,4 @@
+import {signature,strikePlan} from './signatures';
 import {canStartMajorAttack} from './attack-budget';
 import {lockEndpoint} from './enemy-attack';
 import type {Enemy, Game} from './game';
@@ -7,6 +8,7 @@ import type {Point} from './world';
 export type Rift = {
   center: Point;
   lanes: {origin:Point; target:Point}[];
+  blasts?: (Point & {radius:number})[];
   width: number;
   angle: number;
   at: number;
@@ -26,26 +28,42 @@ function lockRift(g:Game,e:Enemy,previous?:Rift):Rift|undefined {
   const ahead=lockEndpoint(g,p,{x:p.x+g.input.x,y:p.y+g.input.y},
     Math.min(1,speed)*(previous?92:60));
   const center=g.attackLineClear(e,ahead)?ahead:{x:p.x,y:p.y};
-  const count=boss?(previous&&enraged?3:2):1;
-  const reach=boss?310:320;
+  const spec=signature(e.kind);
   const lanes=[];
-  for(let i=0;i<count;i++){
-    const a=angle+Math.PI*i/count;
-    const arm=(sign:number)=>lockEndpoint(g,center,
-      {x:center.x+sign*Math.cos(a),y:center.y+sign*Math.sin(a)},reach);
-    const origin=arm(-1),target=arm(1);
+  for(const {anchor,direction,back,front} of strikePlan(e.kind,center,angle,!!previous,enraged)){
+    if(!g.attackLineClear(center,anchor))continue;
+    const arm=(sign:number,reach:number)=>lockEndpoint(g,anchor,
+      {x:anchor.x+sign*Math.cos(direction),y:anchor.y+sign*Math.sin(direction)},reach);
+    const origin=arm(-1,back),target=arm(1,front);
     if(Math.hypot(origin.x-target.x,origin.y-target.y)>=16)lanes.push({origin,target});
   }
   if(!lanes.length)return;
-  const duration=(boss?(previous?1:1.12):1.02)+(g.survival.difficulty==='story'?.25:0);
+  const duration=(spec.windup-(previous?.12:0))+(g.survival.difficulty==='story'?.25:0);
+  // Pin the hammer impact or poison pools to the original cast, even across a save.
+  const blasts:(Point & {radius:number})[]=[];
+  const blast=(along:number,side:number,radius:number)=>{
+    const x=center.x+along*Math.cos(angle)-side*Math.sin(angle);
+    const y=center.y+along*Math.sin(angle)+side*Math.cos(angle);
+    if(g.attackLineClear(center,{x,y}))blasts.push({x,y,radius});
+  };
+  switch(e.kind){
+   case 'whiteBoar':blast(0,0,132);break;
+   case 'boss_kong':blast(170,0,107);break;
+   case 'giantBug':blast(118,0,115);break;
+   case 'evilSnake':blast(-135,115,92);break;
+   case 'chulong':if(!previous){blast(135,-102,95);blast(135,102,95);}break;
+   case 'redMoon':if(previous)blast(0,0,110);break;
+   case 'womaLord':if(!previous)blast(-180,0,92);break;
+   case 'boss_blood':blast(-168,0,98);break;
+  }
   e.dir=g.direction(dx,dy);
   g.monsterSound(e,'attack');
-  return {center,lanes,angle,width:boss?(count===3?92:112):176,
+  return {center,lanes,angle,...(blasts.length?{blasts}:{}),width:previous&&enraged?Math.min(92,spec.width):spec.width,
     duration,at:g.clock+duration,followUp:!!previous};
 }
 
 export function riftHits(r:Rift,point:Point){
-  return r.lanes.some(l=>inShockLane(point,l.origin,l.target,r.width/2));
+  return r.blasts?.some(b=>Math.hypot(point.x-b.x,point.y-b.y)<=b.radius)||r.lanes.some(l=>inShockLane(point,l.origin,l.target,r.width/2));
 }
 
 export function inRift(g:Game,r:Rift,actor:Point){
@@ -70,8 +88,24 @@ export function updateRift(g:Game,e:Enemy){
   const damage=e.damage*(boss?1.35:1.5);
   if(inRift(g,r,g.player))g.hurt(damage,'magic',false,e.kind+':rift');
   for(const pet of g.pets)if(pet.hp>0&&inRift(g,r,pet))g.hurtPet(pet,damage,'magic');
+  for(const b of r.blasts??[]){
+    const fx=g.effect(signature(e.kind).magic,b.x,b.y,b.radius,.55);
+    fx.ground=true;
+    fx.alpha=.8;
+  }
   for(const {origin,target} of r.lanes){
     const dx=target.x-origin.x,dy=target.y-origin.y;
+    const {magic}=signature(e.kind);
+    if(magic!=='hellfire'){
+      const steps=Math.ceil(Math.hypot(dx,dy)/(magic==='lightning'?160:112));
+      for(let i=0;i<steps;i++){
+        const t=(i+.5)/steps;
+        const fx=g.effect(magic,origin.x+dx*t,origin.y+dy*t,r.width*.55,.42);
+        fx.ground=true;
+        fx.alpha=.65;
+      }
+      continue;
+    }
     const fx=g.effect('hellfire',origin.x,origin.y,Math.hypot(dx,dy),.45,e.dir);
     fx.aimAngle=Math.atan2(dy,dx);
     fx.ground=true;

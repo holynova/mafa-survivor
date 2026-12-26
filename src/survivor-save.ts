@@ -20,7 +20,7 @@ const enemy=entity.extend({kind:monster,hp:n,maxHp:n,speed:n,damage:n,exp:n,dir:
  ...Object.fromEntries(['bossJumpTarget','bossJumpOrigin','chargeTarget','stompOrigin','rangedTarget'].map(k=>[k,point.optional()])),
  greenPoison:z.object({until:n,tickAt:n,damage:n,origin:z.literal('evolution:poison').optional()}).optional(),redPoison:z.object({until:n,reduction:n}).optional(),
  riftReadyAt:n.optional(),counterUntil:n.optional(),
- rift:z.object({center:point,lanes:z.array(z.object({origin:point,target:point})).min(1).max(3),
+ rift:z.object({center:point,blasts:z.array(point.extend({radius:n.positive().max(140)})).max(2).optional(),lanes:z.array(z.object({origin:point,target:point})).min(1).max(3),
   width:n.positive().max(176),angle:n,at:n,duration:n.positive().max(2),followUp:z.boolean()}).strict().optional(),
  lastSeen:point.extend({id:n,until:n}).optional(),shock:z.object({origin:point,target:point,at:n,remaining:n}).optional(),
 }).strict();

@@ -1,3 +1,4 @@
+import {signature} from './signatures';
 import {COUNTER_DURATION} from './rift';
 import {enemyDangerZones} from './encounters';
 import type {Enemy} from './game';
@@ -14,7 +15,7 @@ export function enemyActionCue(e:Enemy,clock:number,survivorMode:boolean):EnemyA
  }
  const zone=enemyDangerZones(e,clock,true)[0];
  if(zone){
-  const text=e.rift?(e.rift.followUp?'裂阵 · 追击':'狱火裂阵'):zone.shape==='sector'?'横扫':zone.shape==='lane'?zone.charge?'冲锋':zone.venom?'毒雾':'冲击波':e.bossJumpTarget?'跃击':'震地';
+  const text=e.rift?signature(e.kind).name+(e.rift.followUp?' · 追击':''):zone.shape==='sector'?'横扫':zone.shape==='lane'?zone.charge?'冲锋':zone.venom?'毒雾':'冲击波':e.bossJumpTarget?'跃击':'震地';
   return {text:'! '+text,progress:zone.progress,state:'windup'};
  }
  if(!e.ranged)return null;

@@ -1,4 +1,5 @@
-import {game} from './game';
+import {Recipe} from './EvolutionBook';
+import {EVOLUTIONS} from './survivor';
 import {useState} from 'react';
 import {SKILLS,type SkillId} from './spells';
 import type {ClassId} from './classes';
@@ -25,6 +26,6 @@ export function SurvivorGrowthBook({classId,skills=[],expanded=false}:{classId:C
    <li key={i} className={rank>=i+1?'survivor-met':''}>
     <b>{i+1}级{rank===i+1?' · 当前':''}</b><span>{skillText(step.label)}</span>
    </li>)}</ol>
-  <p>多发弹道分别攻击不同目标，受侦测距离和地形限制。{game.survival.legacyPace?'技能满级后，带上对应护符，拾取金色宝箱即可进化。':'有配方的技能达到7级，带上对应护符即可用金箱进化，随后仍可升至8级。'}</p>
+  <div className="recipe-book">{EVOLUTIONS[skill.id]?<Recipe id={skill.id} live={!expanded}/>:<p>这招没有金箱进化，升至 8 级即为满级。</p>}</div>
  </details>;
 }

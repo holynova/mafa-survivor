@@ -2,6 +2,7 @@ node_modules/
 dist/
 .wrangler/
 public/assets/mir/
+public/assets/field/
 .artifacts/
 .DS_Store
 

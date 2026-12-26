@@ -299,11 +299,21 @@ export const WAVE_BUDGET = [
 // Later chapters spend their threat budget on fewer, tougher enemies. Rewards
 // compensate for that lower count without changing the GDD monster HP/damage.
 export const CHAPTER_PRESSURE = { biche:1, mine:1.7, woma:2.8, zuma:3.8, mengzhong:3.2,centipede:3.5,stone:3.8,redmoon:4.2,bairimen:3.5,shimu:4 };
-export const NATIVE_ELITES = ["orcBrave","womaBrave","giantBug","evilPincer","evilSnake","oneEyeSpider"];
+export const FIELD_ROSTER:Partial<Record<MapId,string[]>>={
+ mine:['black_maggot'],stone:['black_maggot'],centipede:['black_maggot'],
+ woma:['moth'],zuma:['moth','boss_ox'],shimu:['moth'],
+ redmoon:['boss_kong','boss_blood'],bairimen:['boss_blood','boss_kong'],mengzhong:['boss_ox'],
+};
+export const NATIVE_ELITES = ["boss_kong","boss_blood","boss_ox","orcBrave","womaBrave","giantBug","evilPincer","evilSnake","oneEyeSpider"];
 export function waveSpawnBudget(mapId:MapId,wave:number,trial=false) {
   return Math.max(1,Math.ceil(WAVE_BUDGET[wave-1]/CHAPTER_PRESSURE[mapId]*(trial ? 0.7 : 1)));
 }
 export const MONSTERS = [
+  {id:"black_maggot",name:"黑色恶蛆",hp:65,damage:7,speed:85,exp:5},
+  {id:"moth",name:"楔蛾",hp:86,damage:9,speed:54,exp:7},
+  {id:"boss_kong",name:"血金刚",hp:610,damage:24,speed:62,exp:36},
+  {id:"boss_blood",name:"灰血恶魔",hp:580,damage:23,speed:52,exp:35},
+  {id:"boss_ox",name:"潘夜牛魔王",hp:550,damage:22,speed:56,exp:34},
   { id: "scarecrow", name: "稻草人", hp: 18, damage: 1, speed: 32, exp: 2 },
   { id: "cat", name: "多钩猫", hp: 22, damage: 2, speed: 54, exp: 2 },
   { id: "rakecat", name: "钉耙猫", hp: 26, damage: 3, speed: 48, exp: 3 },
@@ -344,7 +354,7 @@ export const MONSTERS = [
 ];
 export const STATIONARY_MONSTERS=["chulong","redMoon"];
 export const isBossKind = (kind: string) => ["boss", "corpseKing", "womaLord", "zumaLord","chulong","whiteBoar","redMoon","overlord"].includes(kind);
-export const EXPANSION_RANGED=["moonSpider","evilSnake","oneEyeSpider"];
+export const EXPANSION_RANGED=["moth","moonSpider","evilSnake","oneEyeSpider"];
 export const getItem = (id: string) => {
   const item = ITEMS.find((x) => x.id === id);
   if (!item) throw new Error("Unknown item: " + id);

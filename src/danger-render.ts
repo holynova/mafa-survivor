@@ -1,3 +1,4 @@
+import {signature} from './signatures';
 import type Phaser from 'phaser';
 import type {DangerZone} from './encounters';
 import type {Enemy} from './game';
@@ -5,17 +6,17 @@ import {rangedTiming} from './ranged-timing';
 
 // Terrain is -100, actor shadows are -40. Never draw ground marks in the HUD.
 export const DANGER_DEPTH=-50;
-export const ENEMY_MAGIC=['firewall','poison','explosion','cleave','firesword','hellfire','talismanHit'];
+export const ENEMY_MAGIC=['lightning','ice','nova','firewall','poison','explosion','cleave','firesword','hellfire','talismanHit'];
 const polar=(p:{x:number;y:number},angle:number,r:number)=>({x:p.x+Math.cos(angle)*r,y:p.y+Math.sin(angle)*r});
 type Graphic=Phaser.GameObjects.Graphics;
 type Point={x:number;y:number};
 // Only translucent ground color marks the hit area. The source magic frames
 // and the enemy's cast bar provide timing without drawing a second boundary.
-export function drawDanger(g:Graphic,z:DangerZone,impact=0,reduceFlash=false,survivor=false){
+export function drawDanger(g:Graphic,z:DangerZone,impact=0,reduceFlash=false,survivor=false,color?:number){
  const p=Math.max(0,Math.min(1,z.progress));
  const opacity=impact?impact*(reduceFlash?.08:.18):survivor?(reduceFlash?.27:.23+p*.17):.23+p*.13;
  const venom=z.shape==='lane'&&z.venom;
- g.fillStyle(venom?0x86b634:0xe64112,opacity);
+ g.fillStyle(color??(venom?0x86b634:0xe64112),opacity);
  if(z.shape==='circle'){
   g.fillCircle(z.x,z.y,z.radius);
   return;
@@ -60,7 +61,10 @@ export function enemyMagic(e:Enemy,zone:DangerZone|undefined,t:number,reduced:bo
    {x:point.x,y:point.y-(venom?0:16)},.42+.39*p,.92,0,e.y+.2);
  }else if(zone){
   const p=zone.progress;
-  if(zone.shape==='circle'){
+  if(zone.shape==='circle'&&zone.rift){
+   const {magic}=signature(e.kind);
+   add(magic==='lightning'?'nova':magic,zone,.44+.52*p,.84);
+  }else if(zone.shape==='circle'){
    for(let i=0;i<8;i++)add('firewall',polar(zone,Math.PI*i/4,zone.radius-9),.28+.27*p,.88,i*.13);
    add('firewall',zone,.35+p*.55,.92);
   }else if(zone.shape==='sector'){
@@ -70,7 +74,8 @@ export function enemyMagic(e:Enemy,zone:DangerZone|undefined,t:number,reduced:bo
    const count=Math.max(1,Math.ceil(Math.hypot(dx,dy)/76));
    for(let i=0;i<count;i++){
     const f=(i+.5)/count;
-    add('firewall',{x:zone.x+dx*f,y:zone.y+dy*f},.32+.28*p,.82,i*.11);
+    const {magic}=signature(e.kind);
+    add(magic==='hellfire'?'firewall':magic==='lightning'?'nova':magic,{x:zone.x+dx*f,y:zone.y+dy*f},.32+.28*p,.82,i*.11);
    }
   }else{
    const angle=Math.atan2(zone.toY-zone.y,zone.toX-zone.x);

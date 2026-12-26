@@ -1,7 +1,7 @@
 import {ENEMY_MAGIC} from './danger-render';
 import {chapterMonsterWeight} from './survivor-director';
 import {survivalStarter} from './survivor';
-import {MAPS,ITEMS,isBossKind,NATIVE_ELITES,type MapId} from './content';
+import {FIELD_ROSTER,MAPS,ITEMS,isBossKind,NATIVE_ELITES,type MapId} from './content';
 import {SKILLS,type SkillId} from './spells';
 import type {ClassId} from './classes';
 import {resolveAppearance} from './appearance';
@@ -14,7 +14,7 @@ export const startingAppearance=resolveAppearance('warrior',{weapon:{itemId:wood
 
 export function sceneMonsterKinds(mapId: MapId, classId?: ClassId) {
   const map=MAPS[mapId];
-  return [...new Set([...map.monsterPool,map.boss,
+  return [...new Set([...map.monsterPool,map.boss,...(FIELD_ROSTER[mapId]??[]),
     ...(classId==='taoist'?['beast','summonedSkeleton']:[])])];
 }
 

@@ -1,10 +1,12 @@
+import {signature} from './signatures';
+import {addFieldAssets} from './field-assets';
 import {footstepKey} from './footsteps';
 import {WARD_RADIUS} from './chapter-challenge';
 import {enemyActionCue} from "./enemy-action-cue";
 import {ordinaryHealthBarIds} from './health-bar-visibility';
 
 import {runtimeDiagnostics,observeRuntime} from "./runtime-diagnostics";
-import {visualPreferences,DEFAULT_VISUAL,floatingPresentation,effectOpacity} from './visual-settings';
+import {classicSpells,visualPreferences,DEFAULT_VISUAL,floatingPresentation,effectOpacity} from './visual-settings';
 import {atlasResidency,unusedAtlasPages} from './asset-residency';
 import {heroThreat,eliteScale,monsterName,enemyDangerZones,type DangerZone} from './encounters';
 import {drawHeroFooting,DANGER_DEPTH,drawDanger,enemyMagic} from './danger-render';
@@ -83,7 +85,8 @@ export function initializeGameAssets() {
   if(prepareEngine()) return;
   initializeRequest??=fetch(assetUrl("runtime.json"),{signal:AbortSignal.timeout(20000)}).then(async response=>{
     if(!response.ok) throw new Error("无法读取素材清单");
-    setAssetManifest(await response.json());
+    const manifest=await response.json();
+    setAssetManifest(isGraybox?manifest:addFieldAssets(manifest));
     manifestError=false;
     boot();
   }).catch(error=>{
@@ -231,6 +234,16 @@ class BattleScene extends Phaser.Scene {
     });
     document.addEventListener("clear-game-input", () => this.clearInput());
     this.scale.on("resize", () => this.syncViewport());
+    // Mobile orientation changes can resize the fixed host after Phaser's
+    // window resize event. Observe the actual available canvas rectangle.
+    if(typeof ResizeObserver!=='undefined'){
+      const observer=new ResizeObserver(([{contentRect:{width,height}}])=>{
+        if(width>0&&height>0&&(this.scale.width!==width||this.scale.height!==height))
+          this.scale.resize(Math.round(width),Math.round(height));
+      });
+      observer.observe(this.game.canvas.parentElement!);
+      this.events.once('shutdown',()=>observer.disconnect());
+    }
     rendererReady = true;
     for (const f of readyListeners) f();
     game.emit();
@@ -709,7 +722,7 @@ class BattleScene extends Phaser.Scene {
     const finalBossId = game.survival.finalBossId;
     const finalEncounter = finalBossId > 0 && !game.survival.finalBossDefeated;
     sounds.syncMusic(game.mapId, game.phase, game.enemies.some(e => e.hp > 0 && isBossKind(e.kind)),
-      game.survivorMode, finalEncounter);
+      game.survivorMode||game.phase==="lobby", finalEncounter);
     if (game.phase !== "lobby") {
       const audio=game.audioEvents.splice(0);
       for (const key of audio) sounds.play(key);
@@ -732,11 +745,8 @@ class BattleScene extends Phaser.Scene {
     if(game.survivorMode)for(const chest of game.survival.chests){
       const {x,y,eligible}=chest;
       if(!this.inView(x-65,y-50,130,70))continue;
-      const color=eligible?0xffd477:0xb5deee;
-      const diamond=[{x,y:y-12},{x:x+12,y},{x,y:y+12},{x:x-12,y}];
-      this.bars.fillStyle(0x241a11,.96).fillPoints(diamond,true);
-      this.bars.lineStyle(2,color,1).strokePoints(diamond,true);
-      this.bars.fillStyle(color,1).fillCircle(x,y,4);
+      this.draw('chest-'+chest.id,eligible?'item/金币（超）':'item/金币（大）',x,y,-30,1,1,false);
+      if(this.occluders.some(part=>coversActor(part,chest)))continue;
       const name=eligible?(eligibleEvolutions(game).length?'可进化':game.survival.storedEvolution?'金箱强化':'进化金箱'):'强化宝箱';
       lootLabels.push(this.label(-4000000-chest.id,name,x,y-27,eligible?'#ffe29a':'#c5e9ff',1,12,true).getBounds());
     }
@@ -863,7 +873,7 @@ class BattleScene extends Phaser.Scene {
         if(e.elite||isBossKind(e.kind)){
           const zones=enemyDangerZones(e,t,game.survivorMode);
           for(const zone of zones){
-            drawDanger(this.danger,zone,0,game.survivorMode&&visualPreferences.reduceFlash,game.survivorMode);
+            drawDanger(this.danger,zone,0,game.survivorMode&&visualPreferences.reduceFlash,game.survivorMode,zone.shape!=='sector'&&zone.rift?signature(e.kind).color:undefined);
             if(!game.survivorMode){activeZones.add(zone.id);this.dangerMemory.set(zone.id,zone);}
           }
           if(game.survivorMode&&!isGraybox){
@@ -914,11 +924,6 @@ class BattleScene extends Phaser.Scene {
       const mouse=this.cameras.main.getWorldPoint(this.input.activePointer.x,this.input.activePointer.y);
       for (const d of game.drops) {
         if(!this.inView(d.x-180,d.y-200,360,240))continue;
-        if(game.survivorMode&&(d.itemId||d.heal)){
-          const color=d.heal?0xff9370:0xffd477;
-          this.bars.lineStyle(4,0x281200,.9).strokeEllipse(d.x,d.y+6,24,9);
-          this.bars.lineStyle(2,color,1).strokeEllipse(d.x,d.y+6,24,9);
-        }
         for(const [i,part] of dropVisuals(d).entries()) {
           const key=`drop-${d.id}-${i}`;
           this.draw(key+"-shadow",part.frame,d.x+part.dx+1,d.y+part.dy-1,-31,.45,1,false);
@@ -926,6 +931,7 @@ class BattleScene extends Phaser.Scene {
           this.draw(key,part.frame,d.x+part.dx,d.y+part.dy,-30,1,1,false);
         }
         if(this.showLootNames || game.mode==="test" && game.test.lootLabels || d.itemId || d.heal || Math.hypot(mouse.x-d.x,mouse.y-d.y)<24) {
+          if(this.occluders.some(part=>coversActor(part,d)))continue;
           const label=this.label(-d.id,lootName(d),d.x,d.y-23,d.heal ? "#ffc5a7" : "#ffe3a0",1,13,true);
           let bounds=label.getBounds();
           for(let shift=0;shift<9 && lootLabels.some(old=>Phaser.Geom.Intersects.RectangleToRectangle(old,bounds));shift++) {
@@ -966,7 +972,7 @@ class BattleScene extends Phaser.Scene {
             ),
           );
         } else {
-          effectSprites(f).forEach((sprite,index)=>this.fx(
+          effectSprites(f,classicSpells).forEach((sprite,index)=>this.fx(
             "fx-" + f.id+"-"+index,
             sprite.animation,
             sprite.x,

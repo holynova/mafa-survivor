@@ -1,3 +1,8 @@
+# v1.3.0 进化图鉴与首领招式 · 2026-12-26
+
+- pnpm test --maxWorkers=1 通过 138 个文件、1418 项测试。新增覆盖 27 种招式蓄力与读档、五套八方向动作序列、经典电系帧序和光束长度。运行 pnpm run assets:check、pnpm run assets:visual-check、pnpm run build。基础素材校验不含补充图集。
+- 用 PLAYWRIGHT_PATH 指向可用的 Playwright，运行 node tools/test-field.cjs、node tools/test-survivor-ui.cjs。独立 Chrome 上下文，验证点击播放、三职业配方图标解码、键盘移动、缺一级及已寄存、横竖切换、原图怪物、地形遮挡、药品和电系技能。调试画面冻结模拟并设定阵容，不能代表自然掉落率。产物在 .artifacts/field-guide，通用 UI 脚本默认另存 .artifacts/mir。
+
 # v1.2.6 敌群节奏与绝境突围 · 2026-12-26
 
 - 设计参考[风与叶兮的讲解视频](https://www.bilibili.com/video/BV1qTk8zME9k/)。约 02:00 有效伤害，03:14 强化缓冲，03:50 补给，04:07 围困救急，05:30 按构筑判断收益，06:30 防止反馈失控，07:52 无渲染模拟。按十分钟制调整。刷怪只改变普通怪下一次入场的间隔，单体属性不接收反馈，溢出伤害、精英和首领伤害、援军不计入清怪量。每次最高上调 5 个百分点、下调 10 个百分点。救急限一次，不抵消致命伤。
