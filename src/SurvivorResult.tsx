@@ -3,7 +3,7 @@ import {game} from './game';
 import {CLASSES} from './classes';
 import {ITEMS,MAPS,getSkill,type MapId} from './content';
 import {monsterName} from './encounters';
-import {EVOLUTIONS} from './survivor';
+import {allRoutes} from './survivor-evolutions';
 import {START_UNLOCK_SECONDS,SURVIVOR_STARTS} from './survivor-starts';
 import {survivorRecap} from './survivor-recap';
 import {difficultyRules} from './survivor-difficulty';
@@ -58,7 +58,7 @@ export function SurvivorResult({progress,clock,onRetry,onLeave,onSetup}: {
       <SurvivorRecap/><SurvivorDiagnostics/>
       {sources.length>0&&<details className="survivor-more"><summary>伤害统计</summary>
         {sources.slice(0,6).map(([id,value])=><div className="survivor-row survivor-rule" key={id}>
-          <span>{id==='basic'?'普通攻击':id.startsWith('evolution:')?(EVOLUTIONS[id.slice(10) as keyof typeof EVOLUTIONS]?.name??id):(()=>{try{return getSkill(id as typeof game.skills[number]['id']).name;}catch{return id;}})()}</span>
+          <span>{id==='basic'?'普通攻击':id.startsWith('evolution:')?(allRoutes.find(r=>r.key===id.slice(10))?.recipe.name??id):(()=>{try{return getSkill(id as typeof game.skills[number]['id']).name;}catch{return id;}})()}</span>
           <b>{Math.round(value)}</b>
         </div>)}
       </details>}

@@ -28,7 +28,8 @@ import {getSkill,MAPS,type MapId} from './content';
 import {isReady,readyListeners,sceneAssetsReady,setBattleInset,setLobbyAssetSelection} from './renderer';
 import {AssetProgress} from './AssetProgress';
 import {AudioSettings} from './AudioSettings';
-import {CHARMS,EVOLUTIONS,survivalChoices,survivalStarter} from './survivor';
+import {routeFor,allRoutes,availableRoutes} from './survivor-evolutions';
+import {CHARMS,survivalChoices,survivalStarter} from './survivor';
 import type {CSSProperties} from 'react';
 import {SurvivorArt} from './SurvivorArt';
 import {assetUrl,isGraybox} from './release';
@@ -130,19 +131,21 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
     : <section className="survivor-panel survivor-upgrade" role="dialog" aria-modal="true" aria-labelledby="bronze-upgrade-title">
     <GamePopupClose label="收起强化面板" onClose={()=>setUpgradeHidden(true)}/>
     <h2 id="bronze-upgrade-title">{selectingEvolution?'选择技能进化':game.survival.choiceChest?'宝箱强化':'选择强化'}</h2>
-    <SurvivorGuide place="upgrade"/>
+    {selectingEvolution?<p>一箱选一招。选定分支后，同一招的另一条路线关闭。</p>:<SurvivorGuide place="upgrade"/>}
     <div className="survivor-choices">{game.choices.map(c=>{
      const hint=choiceHint(game,c);
+     const route=selectingEvolution?allRoutes.find(r=>'evo:'+r.key===c.id):undefined;
      const recipes=selectingEvolution?[]:mainRecipeForChoice(game,c);
      const icon=charmArt[c.id.slice(2) as keyof typeof charmArt];
      const evolution=!selectingEvolution&&c.skill?nextEvolution(game,c.skill):'';
      return <button className="survivor-choice" data-kind={selectingEvolution?'evolution':c.skill?'skill':'charm'} key={c.id} onClick={()=>game.choose(c.id)}>
-      {c.skill?<SkillIcon id={c.skill} evolved={selectingEvolution}/>:<span className="mir-passive-icon" aria-hidden="true">
-       {isGraybox?c.name[0]:icon?<SurvivorArt name={'package/'+icon}/>:c.id==='p:swift'?'靴':c.name[0]}</span>}
+      {c.skill?<SkillIcon id={c.skill} icon={route?.icon}/>:<span className="mir-passive-icon" aria-hidden="true">
+       {isGraybox?c.name[0]:icon?<SurvivorArt name={'package/'+icon}/>:c.id==='p:swift'?<img src={assetUrl('../field/icons/swift.png')} width="30" height="30" alt=""/>:c.name[0]}</span>}
       <span className="bronze-choice-copy"><strong>{c.name}{hint&&<small className="choice-reason" data-priority={hint.priority}>{hint.label}</small>}</strong><span>{choiceEffect(c)}</span>
+       {route&&<small className="survivor-recipe">{getSkill(route.id).name} ＋ {CHARMS.find(c=>c.id===route.recipe.charm)?.name}</small>}
        {!selectingEvolution&&c.skill&&game.survival.mainSkills.includes(c.skill)&&<small className="survivor-recipe">主修技能</small>}
        {evolution&&<small className="survivor-recipe">{evolution}</small>}
-       {recipes.length>0&&<small className="survivor-recipe">{recipes.map(id=>getSkill(id).name).join('／')}的进化配方</small>}
+       {recipes.length>0&&<small className="survivor-recipe">{recipes.map(id=>getSkill(id).name+' → '+availableRoutes(game,id).find(r=>'p:'+r.recipe.charm===c.id)?.recipe.name).join('／')}</small>}
       </span>
      </button>;
     })}</div>
@@ -160,7 +163,7 @@ export function SurvivorApp(){const [,update]=useReducer(x=>x+1,0);const [ready,
    {game.phase==='paused'&&!skillPanel&&!showChallenge&&<section className="survivor-panel survivor-pause" role="dialog" aria-modal="true" aria-labelledby="bronze-pause-title">
     <GamePopupClose label="关闭暂停菜单，继续战斗" onClose={continueBattle}/>
     <h2 id="bronze-pause-title">{game.survival.toast||'暂停'}</h2>
-    {game.survival.toast.startsWith('进化完成')&&recentEvolution&&<p>{EVOLUTIONS[recentEvolution]?.description}</p>}
+    {game.survival.toast.startsWith('进化完成')&&recentEvolution&&<p>{routeFor(game,recentEvolution)?.recipe.description}</p>}
     <p className="pause-run"><ChapterThumbnail map={game.mapId}/><strong>{MAPS[game.mapId].name} · {CLASSES[game.classId].name} {game.level} 级 · {clock(game.clock)}</strong></p>
     <button className="survivor-primary" onClick={continueBattle}>继续</button>
      <button className="survivor-secondary" onClick={saveAndLeave}>保存并回大厅</button>

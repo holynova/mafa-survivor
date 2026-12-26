@@ -1,3 +1,4 @@
+import {legion,empowered,lionRoar} from './woool';
 import type { Enemy, Game, Pet, Skill } from "./game";
 import type { SkillId } from "./spells";
 import { isBossKind } from "./content";
@@ -141,7 +142,7 @@ export function refreshSummons(g: Game) {
         ? 0
         : (((g.stats.sc_min ?? 0) + (g.stats.sc_max ?? 0)) / 2) * 5;
     p.maxHp =
-      (p.baseMaxHp + sc) *
+      (p.baseMaxHp + sc) * (source==='skeleton'&&legion(g)?1.45:1) *
       (1 + (g.stats.summon_hp ?? 0) / 100) *
       (1 + (skill?.summonHP ?? 0) / 100);
     p.hp = Math.max(0, Math.min(p.maxHp, p.maxHp * ratio));
@@ -216,7 +217,8 @@ function addSummon(g:Game,source:"skeleton"|"beast",point:{x:number;y:number}) {
     attackUntil: 0,
     moving: false,
   });
-  g.effect(source, point.x, point.y, 0, 1);
+  if(source==='skeleton'&&legion(g))g.effect('legion',point.x,point.y,0,.75).targetId=g.pets.at(-1)!.id;
+  else g.effect(source, point.x, point.y, 0, 1);
 }
 function hide(g: Game, id: number, s: Skill) {
   const buff = actorBuffs(g, id);
@@ -389,6 +391,13 @@ export function castTaoist(g: Game, s: Skill, targets: Enemy[]) {
     return true;
   }
   if (s.id === "trap") {
+    if(empowered(g,'trap')){
+      const range=radius(g,s,155);
+      if(!targets.some(t=>distance(t,g.player)<=range))return false;
+      const fired=lionRoar(g,taoDamage(g,32,s),range);
+      if(fired)revealOnAction(g,0);
+      return fired;
+    }
     const eligible = targets.filter(
       (e) =>
         !isBossKind(e.kind) &&

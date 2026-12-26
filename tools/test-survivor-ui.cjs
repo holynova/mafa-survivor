@@ -94,7 +94,9 @@ async function check(browser,width,height){
    const boot=survivalChoicePool(g).find(c=>c.id==='p:swift');
    g.choices[2]=boot;g.emit();
   });
-  await p.getByText('靴',{exact:true}).waitFor();
+  const boots=p.locator('.survivor-choice .mir-passive-icon img[src*="field/icons/swift.png"]');
+  await boots.waitFor();
+  assert(await boots.evaluate(async img=>{await img.decode();return img.naturalWidth>0}));
   await p.locator('.survivor-choice').first().click();
   await p.locator('.bronze-pause-button').waitFor();
   assert.equal(await p.evaluate(()=>window.__MAFA__.skills[0].rank),2);

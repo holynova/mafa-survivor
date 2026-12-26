@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>传世绝学 · 玛法演武场</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#362514,#17120e 65%);min-height:100vh;color:#eddbba;font:16px/1.6 'Songti SC',SimSun,serif}
+main{max-width:920px;margin:auto;padding:28px 22px}
+header{text-align:center}
+h1{color:#ffdfa0;letter-spacing:.22em;margin:0;font-size:32px}
+p{margin:6px auto 16px;color:#d8bd93;font:14px/1.7 system-ui}
+a{color:#f3cd88;text-decoration:none}
+section{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+h2{margin:16px 0 0;font-size:22px;color:#e9c383;text-align:center;border-block:1px solid #825f33;background:#21160d}
+article a{display:flex;gap:13px;align-items:center;border-bottom:1px solid #654527;padding:17px 7px}
+article a:hover,article a:focus-visible{background:#4b301c;outline:1px solid #a27940}
+img{width:46px;height:46px;border:1px solid #906837;box-shadow:0 0 0 3px #120d09;image-rendering:pixelated;object-fit:contain}
+b{font-size:19px}small{display:block;font:13px/1.6 system-ui;color:#dbc4a2}
+footer{text-align:center;margin-top:24px}
+@media(max-width:750px){section{grid-template-columns:1fr;gap:0}main{max-width:470px;padding:16px}article a{padding:11px 7px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>传世绝学</h1><p>玛法演武场 · 任选一招，满级入场<br>点「继续」开战，浏览器返回可换招。试玩不写入正式存档。</p></header>
+<section></section>
+<footer><a href="/?survivor">返回玛法大厅</a></footer>
+</main>
+<script type="module">
+import {allRoutes} from '/src/survivor-evolutions.ts';
+import {getSkill} from '/src/spells.ts';
+import {CHARMS} from '/src/survivor.ts';
+const tips={rush:'空格或点冲撞，沿路斩敌',wind:'开盾后受击，击退近敌',iron:'靠近怪群，挨打后反震',meteor:'连续落星，余火灼烧',moon:'贴近怪群，旋斩两轮',legion:'八只强化骷髅协同作战',roar:'敌人近身时震退并眩晕',dragon:'射线贯穿后连锁落雷',thunder:'刺杀命中后爆发剑气',curse:'骷髅近战命中引发冥火'};
+for(const [role,name] of Object.entries({wizard:'法师',warrior:'战士',taoist:'道士'})){
+ const article=document.createElement('article');
+ article.innerHTML='<h2>'+name+'</h2>';
+ for(const [icon,tip] of Object.entries(tips)){
+  const path=allRoutes.find(r=>r.icon===icon);
+  const skill=getSkill(path.id);
+  if(skill.classId!==role)continue;
+  const link=document.createElement('a');
+  link.href='./woool-trial.html?survivor&skill='+icon;
+  link.innerHTML='<img src="/assets/field/icons/'+icon+'.png" alt=""><span><b>'+path.recipe.name+'</b><small>'+skill.name+' ＋ '+CHARMS.find(c=>c.id===path.recipe.charm).name+'</small><small>'+tip+'</small></span>';
+  article.append(link);
+ }
+ document.querySelector('section').append(article);
+}
+</script>
+</body>
+</html>

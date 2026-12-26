@@ -1,6 +1,6 @@
 import type {Game,Upgrade} from './game';
 import {getSkill,type SkillId} from './spells';
-import {EVOLUTIONS,bankedEvolutionChoices} from './survivor-evolutions';
+import {EVOLUTIONS,availableRoutes,bankedEvolutionChoices} from './survivor-evolutions';
 
 /** Two missed offers trigger an eligible main-skill offer; no extra XP or ranks. */
 export function focusedChoices(g:Game,shuffled:Upgrade[]):Upgrade[]{
@@ -9,19 +9,25 @@ export function focusedChoices(g:Game,shuffled:Upgrade[]):Upgrade[]{
  const selected:Upgrade[]=[];
  const add=(choice:Upgrade|undefined)=>{if(choice&&!selected.includes(choice)&&selected.length<3)selected.push(choice);};
  for(const id of eligible)if((g.survival.focusMisses[id]??0)>=2)add(shuffled.find(c=>c.skill===id));
- // A learned main with a recipe gets a slot while working toward rank six.
+ // A learned main with a recipe gets a slot while working toward rank seven.
  // Keep the owned-skill guarantee when both main slots track unlearned skills.
  const owned=(c:Upgrade)=>g.skills.some(s=>s.id===c.skill);
  if(!g.survival.legacyPace){
-  const primary=mains.find(id=>EVOLUTIONS[id]&&g.skills.some(s=>s.id===id&&s.rank<6));
+  // Let the second main catch up before the three-minute mark. Once the
+  // wave has peaked, keep offering the last rank instead of stalling at six.
+  const limit=g.clock<175?6:7;
+  const primary=mains.find(id=>EVOLUTIONS[id]&&g.skills.some(s=>s.id===id&&s.rank<limit));
   if(primary)add(shuffled.find(c=>c.skill===primary));
  }
  if(g.survival.legacyPace||!selected.some(owned))add(shuffled.find(owned));
  for(const id of mains) {
-  const recipe=EVOLUTIONS[id];
-  if(recipe && !g.survival.evolved.includes(id) && !g.survival.charms[recipe.charm] && g.skills.some(s=>s.id===id&&s.rank>=(g.survival.legacyPace?8:4))) {
-   add(shuffled.find(c=>c.id==='p:'+recipe.charm));
-  }
+  if(g.survival.evolved.includes(id)||!g.skills.some(s=>s.id===id&&s.rank>=(g.survival.legacyPace?8:4)))continue;
+  const paths=availableRoutes(g,id);
+  if(!paths.length)continue;
+  // Keep one slot for the other main skill, even with two possible accessories.
+  if(paths.some(r=>g.survival.charms[r.recipe.charm]))continue;
+  const next=paths[(g.level+g.survival.rerolls)%paths.length];
+  add(shuffled.find(c=>c.id==='p:'+next.recipe.charm));
  }
  if(!g.survival.legacyPace){
   // Use a free slot to finish a banked recipe or help a wounded player.
@@ -41,7 +47,7 @@ export function toggleMainSkill(g:Game,id:SkillId){
  delete g.survival.focusMisses[id];g.emit();return true;
 }
 export function mainRecipeForChoice(g:Game,choice:Upgrade){
- return g.survival.mainSkills.filter(id=>EVOLUTIONS[id]?.charm===choice.id.slice(2)&&choice.id.startsWith('p:')&&!g.survival.evolved.includes(id));
+ return g.survival.mainSkills.filter(id=>availableRoutes(g,id).some(r=>r.recipe.charm===choice.id.slice(2))&&choice.id.startsWith('p:')&&!g.survival.evolved.includes(id));
 }
 
 /** Swap only the offer preference. Learned skills, ranks and gear are untouched. */

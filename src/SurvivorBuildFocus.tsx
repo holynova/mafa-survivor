@@ -1,7 +1,7 @@
 import { game } from "./game";
 import { SKILLS, getSkill } from "./spells";
 import { CHARMS } from "./survivor";
-import { evolutionReadiness } from "./survivor-evolutions";
+import { availableRoutes,evolutionReadiness } from "./survivor-evolutions";
 import { toggleMainSkill } from "./survivor-focus";
 import { SkillIcon } from "./SurvivorHud";
 export function SurvivorBuildFocus() {
@@ -17,18 +17,19 @@ export function SurvivorBuildFocus() {
 
       {mains.map((id) => {
         const state = evolutionReadiness(game, id);
+        const paths=availableRoutes(game,id);
         return (
           <article className="survivor-rule" key={id}>
             <b>
               {getSkill(id).name}
-              {state ? ` → ${state.recipe.name}` : ""}
+              {state ? ' → '+paths.map(p=>p.recipe.name).join(' / ') : ''}
             </b>
             {state?.evolved ? (
               <p className="survivor-met">已进化</p>
             ) : state ? (
               <p>
                 {state.rank < state.requiredRank ? `技能 ${state.rank}/${state.requiredRank} · ` : ""}
-                {!state.hasCharm ? `缺${CHARMS.find((c) => c.id === state.recipe.charm)?.name} · ` : ""}
+                {!state.hasCharm ? '缺'+paths.map(p=>CHARMS.find(c=>c.id===p.recipe.charm)?.name).join(' 或 ')+' · ' : ''}
                 {state.rank >= state.requiredRank && state.hasCharm
                   ? state.stored
                     ? "已存金箱，继续后进化"

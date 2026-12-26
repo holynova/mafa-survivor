@@ -1,27 +1,62 @@
-.recipe-book,.recipe {min-width:0;text-align:left}
-.recipe-book h3 {font-weight:600;color:#f2cb87}
-.recipe-book p,.camp .recipe-book p,.field-steps {font-size:14px;line-height:1.6;margin:6px 0;color:#ddc7a5}
-.recipe-book .recipe {margin:12px 0;padding:10px 12px;border:1px solid #705134;background:linear-gradient(110deg,#38251980,#14110edb);box-shadow:inset 0 0 0 2px #120c08}
-.recipe .recipe-name {display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap;color:#ffd282;font-size:17px;line-height:1.45}
-.recipe .recipe-name small {color:#e1b37b;font-size:13px}
-.recipe-parts {display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;gap:3px;margin:9px 0}
-.recipe-parts>div {min-width:0;align-self:stretch;text-align:center;display:grid;grid-template-rows:38px 1fr auto;justify-items:center;align-items:center;gap:3px;color:#f0dfbe;font-size:14px}
-.recipe-parts i {color:#a98252;font-style:normal}
-.recipe-parts img,.recipe-parts img.mir-skill-icon {display:block;width:34px;height:34px;object-fit:contain;image-rendering:pixelated;box-shadow:0 0 0 1px #866237,0 0 0 3px #120f0a;background:#100d09}
-.recipe-parts span {font-size:13px;line-height:1.4;color:#d8ab75;font-variant-numeric:tabular-nums}
-.recipe [data-met=true] span,.recipe[data-evolved=true] small {color:#9bd391}
-.recipe [data-met=true] img {box-shadow:0 0 0 1px #87ae66,0 0 0 3px #120f0a}
-.recipe-book .recipe p,.camp .recipe p {padding-top:7px;margin:0;border-top:1px solid #80613a66;font-size:13px}
+.recipe-book {--gilt:#ecc37c;--rule:#876134;--jade:#a6d689;min-width:0;text-align:left}
+.recipe-book h3 {font-weight:600;color:var(--gilt)}
+.recipe-book p,.camp .recipe-book p,.field-steps {font-size:14px;line-height:1.55;margin:6px 0;color:#ddc7a5}
+.recipe-book p.tree-notice {padding-left:9px;border-left:2px solid var(--rule);color:#f0cd97}
+.recipe-book .recipe {container-type:inline-size;min-width:0;text-align:left;margin:13px 0;padding:11px;border:1px solid #755436;background:linear-gradient(105deg,#3d291a90,#17120dee);box-shadow:inset 0 0 0 2px #120c08}
+.tree-root,.tree-path {display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);align-items:center;gap:4px}
+.tree-root>div,.tree-path>div {display:flex;align-items:center;justify-content:center;gap:8px;min-width:0}
+.tree-root i,.tree-path i {font-size:16px;text-align:center;font-style:normal;color:var(--gilt)}
+.recipe-book .recipe img,.recipe-book .recipe img.mir-skill-icon {width:33px;height:33px;flex:none;object-fit:contain;image-rendering:pixelated;box-shadow:0 0 0 1px var(--rule),0 0 0 3px #110b07;background:#100d09}
+.recipe-book .recipe span {display:flex;flex-direction:column;gap:2px}
+.recipe-book .recipe b,.recipe-book .recipe strong {color:#f2e1be;font-size:14px;line-height:1.4;font-weight:600}
+.recipe-book .recipe strong {color:#ffd68b;font-size:16px}
+.recipe-book .recipe small {font-size:13px;line-height:1.45;color:#d3b282;font-variant-numeric:tabular-nums}
+.recipe [data-met=true] small,.recipe [data-active=true] strong {color:var(--jade)}
+.recipe [data-met=true] img {outline:1px solid var(--jade)}
+.tree-fork {display:grid;position:relative;gap:10px;padding-top:17px}
+.tree-fork:before,.tree-leaf:before {content:"";position:absolute;top:0;height:10px;left:50%;border-left:1px solid var(--rule)}
+.tree-fork:before {top:5px;height:12px}
+.tree-leaf {position:relative;min-width:0;padding:10px 7px 7px;border-top:1px solid var(--rule);background:#0e09074d}
+.tree-leaf:before {display:none}
+.tree-leaf[data-active=true] {border-color:var(--jade);background:#21341b6b}
+.tree-leaf[data-closed=true] {filter:grayscale(1);opacity:.72}
+.recipe-book .recipe p,.camp .recipe p {font-size:13px;line-height:1.55;margin:9px 0 0;color:#d6c6af}
+@container (min-width: 552px) {
+ .tree-fork[data-dual=true] {grid-template-columns:1fr 1fr;padding-top:25px}
+ .tree-fork[data-dual=true]:after {content:"";position:absolute;top:16px;left:calc(25% - 2px);right:calc(25% - 2px);border-top:1px solid var(--rule)}
+ .tree-fork[data-dual=true] .tree-leaf:before {display:block;top:-10px}
+}
+@container (max-width: 551px) {
+ .tree-fork[data-dual=true] {margin:12px 0 0 3px;padding:0 0 0 10px;border-left:1px solid var(--rule)}
+ .tree-fork[data-dual=true]:before {display:none}
+ .tree-fork[data-dual=true] .tree-leaf:before {display:block;top:-1px;left:-11px;width:11px;border:0;border-top:1px solid var(--rule)}
+}
+@container (max-width: 310px){
+ .recipe-book .recipe img,.recipe-book .recipe img.mir-skill-icon {width:26px;height:26px}
+ .tree-root>div,.tree-path>div {gap:5px}
+ .recipe-book .recipe b,.recipe-book .recipe strong {font-size:13px}
+ .recipe-book .recipe small {font-size:12px}
+ .tree-root,.tree-path {gap:1px;grid-template-columns:1fr 14px 1fr}
+ .tree-leaf {padding-inline:2px}
+}
 .field-steps {padding:0;list-style:none}
 .field-steps li {display:grid;grid-template-columns:52px auto;gap:6px;padding:6px 0;border-bottom:1px solid #9a745833}
 .field-steps b {color:#efc882;font-variant-numeric:tabular-nums}
-@media (max-width:380px) {
- .recipe-book .recipe {padding:8px}
- .recipe-parts>div {font-size:13px}
- .recipe-parts span {font-size:12px}
-}
-.recipe-name strong {display:flex;align-items:center;gap:8px}
-.recipe-name img.mir-skill-icon {width:30px;height:30px;object-fit:contain;border:1px solid #b08b4d}
 .recipe-focus-row {display:flex;align-items:center;flex-wrap:wrap;gap:4px}
 .survivor-bronze .recipe-book button.recipe-focus {display:block;width:auto;min-width:0;min-height:36px;padding:5px 9px;margin:7px 0 0;color:#ffe3aa;font-size:14px}
 .survivor-bronze .recipe-book button.recipe-focus[aria-pressed=true] {color:#bce5a1}
+
+/* Keep the close button and tabs outside the scrolling diagram. */
+.survivor-bronze .survivor-panel.survivor-skill-panel[data-tree=true] {
+ display:flex;flex-direction:column;max-width:738px;
+ overflow:hidden;
+}
+.survivor-skill-panel[data-tree=true] > :not(.tree-scroll) {flex:none}
+.tree-scroll {min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#8b7047 #201a12}
+.tree-scroll:focus-visible {outline:1px solid #947348}
+.survivor-skill-panel[data-tree=true] .recipe {scroll-margin:6px}
+@media(max-height:510px){
+ .survivor-bronze .survivor-skill-panel[data-tree=true] .bronze-plaque {height:44px;margin:0 auto;font-size:22px}
+ .survivor-bronze .survivor-skill-panel[data-tree=true] .bronze-build-tabs {margin:3px 0}
+ .survivor-bronze .survivor-skill-panel[data-tree=true] button.bronze-return {margin:3px 0 0;min-height:35px}
+}

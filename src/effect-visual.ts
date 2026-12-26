@@ -2,6 +2,27 @@ import type {Enemy,Fx} from "./game";
 export type EffectSprite = {animation:string;x:number;y:number;time:number;depth:number;frameRate?:number;scale?:number;rotation?:number;flipX?:boolean};
 export function effectSprites(f:Fx,classic=false,storm=false):EffectSprite[]{
  const age=f.total-f.life;
+ const progress=age/f.total;
+ const sprite=(frames:number,scale:number,dy:number,dx=0):EffectSprite[]=>[
+  {animation:f.kind,x:f.x+dx,y:f.y+dy,time:age,depth:f.y+12,scale,frameRate:frames/f.total}
+ ];
+ switch(f.kind){
+  case 'meteorCast':return sprite(10,.74,-25);
+  case 'meteorDrop':return sprite(4,.75,-185*(1-progress)-10,95*(1-progress));
+  case 'meteor':return sprite(21,f.radius/111,-8);
+  case 'wind':return sprite(10,.84,-18);
+  case 'ironCast':return sprite(6,.78,-20);
+  case 'iron':return sprite(f.total*14,.72,-39);
+  case 'legion':return sprite(13,.50,-16);
+  case 'roarCast':return sprite(17,Math.min(1.5,f.radius/138),-20);
+  case 'roar':return sprite(6,.5,-18);
+  case 'roarWave':return sprite(7,.58,-18);
+  case 'moon':case 'rush':{
+   const dir=f.dir??4,moon=f.kind==='moon';
+   return [{animation:f.kind+'/'+(dir>4?8-dir:dir),flipX:dir>4,x:f.x,y:f.y-9,time:age,
+    depth:f.y+24,frameRate:(moon?6:5)/f.total,scale:f.radius/(moon?151:122)}];
+  }
+ }
  if(f.kind==='dragon'||f.kind==='dragonCast'||f.kind==='curse'){
   const [frames,scale,dy]=f.kind==='dragon'?[14,.58,4]:f.kind==='dragonCast'?[7,.7,-12]:[9,.62,-8];
   return [{animation:f.kind,x:f.x,y:f.y+dy,time:age,depth:f.y+24,frameRate:frames/f.total,scale}];

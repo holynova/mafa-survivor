@@ -80,7 +80,7 @@ export function indexSceneAssets(assets: Manifest) {
       classId, startingAppearance.body, startingAppearance.body+'-shadow', startingAppearance.weapon!,
       'world-'+mapId,'hit','heal',
       ...sceneClassSkills(classId).flatMap(skillAssetModels),
-      ...(classId==='wizard'?['dragon','storm']:classId==='warrior'?['thunder']:['curse']),
+      ...(classId==='wizard'?['dragon','storm','meteor','wind']:classId==='warrior'?['thunder','moon','rush','iron']:['curse','legion','roar']),
       ...kinds.flatMap(kind=>[kind,kind+'-shadow']),
       ...(mapId==='mine'||mapId==='zuma'?['arrow']:[]),
       ...(mapId==='woma'||mapId==='zuma'?['womaFlame','womaShock']:[]),

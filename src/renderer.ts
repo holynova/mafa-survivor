@@ -1,4 +1,4 @@
-import {wooolEffects} from './woool';
+import {legion,wooolEffects} from './woool';
 import {signature} from './signatures';
 import {addFieldAssets} from './field-assets';
 import {footstepKey} from './footsteps';
@@ -914,6 +914,7 @@ class BattleScene extends Phaser.Scene {
           hurt ? t-((p.hitUntil ?? 0)-PET_HIT_WINDOW) : t - p.born,
           p.y,
           invisible(game,p.id) ? 0.4 : 1,
+          p.source==="skeleton"&&legion(game)?1.18:1,
         );
         if(!game.survivorMode)this.bars
           .lineStyle(1, 0x83c88a, 0.8)

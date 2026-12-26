@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>玛法幸存者 · 传世三式试玩</title>
+  <title>玛法幸存者 · 传世绝学试玩</title>
   <base href="/">
 </head>
 <body style="background:#16120e;color:#ecd3a1">
@@ -25,8 +25,11 @@
     const {Game,game}=await import('/src/game.ts');
     game.survivorMode=true;
     const {setLobbyAssetSelection,initializeGameAssets,readyListeners}=await import('/src/renderer.ts');
-    const trials={dragon:['wizard','beam'],thunder:['warrior','thrust'],curse:['taoist','skeleton']};
-    const [role,id]=trials[new URLSearchParams(location.search).get('skill')]??trials.dragon;
+    const {allRoutes}=await import('/src/survivor-evolutions.ts');
+    const {getSkill}=await import('/src/spells.ts');
+    const trial=new URLSearchParams(location.search).get('skill')||'dragon';
+    const {id,recipe,branch}=allRoutes.find(r=>r.icon===trial)??allRoutes.find(r=>r.icon==='dragon');
+    const role=getSkill(id).classId;
     setLobbyAssetSelection(role,'biche');
     await new Promise(resolve=>{
       const ready=()=>{readyListeners.delete(ready);resolve()};
@@ -35,11 +38,12 @@
     });
     const {SURVIVOR_SAVE_KEY}=await import('/src/survivor-save.ts');
     const {survivorGuide}=await import('/src/survivor-guide.ts');
-    const {EVOLUTIONS,CHARMS}=await import('/src/survivor.ts');
+    const {CHARMS}=await import('/src/survivor.ts');
     const g=new Game();
     g.survivorMode=true;
     g.start('normal',176,role,false,'biche');
-    const recipe=EVOLUTIONS[id],charm=CHARMS.find(c=>c.id===recipe.charm);
+    if(branch==='alt')g.survival.branches[id]=branch;
+    const charm=CHARMS.find(c=>c.id===recipe.charm);
     g.survival.charms[charm.id]=1;
     g.upgrades[charm.stat]=charm.value;
     g.recompute();
@@ -65,7 +69,8 @@
       const e=g.spawnEnemy('orc');
       Object.assign(e,near[Math.floor(i*near.length/10)]);
     }
-    g.survival.toast=recipe.name+' · 试玩';
+    if(id==='dash')g.player.dir=2;
+    g.survival.toast=recipe.name+(id==='dash'?' · 按空格突斩':['shield','swordsmanship'].includes(id)?' · 受击触发':' · 试玩');
     document.title='玛法幸存者 · '+recipe.name+'试玩';
     survivorGuide.skip();
     localStorage.setItem(SURVIVOR_SAVE_KEY,JSON.stringify(g.snapshotSurvival()));

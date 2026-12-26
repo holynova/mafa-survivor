@@ -1,7 +1,7 @@
 import {getItem} from './content';
 import type {Game} from './game';
 import {damageSourceName} from './damage-taken';
-import {EVOLUTIONS,evolutionRank} from './survivor-evolutions';
+import {EVOLUTIONS,evolutionRank,routeFor} from './survivor-evolutions';
 import {getSkill} from './spells';
 export function survivorRecap(g:Game){
  const result=g.result;
@@ -12,7 +12,7 @@ export function survivorRecap(g:Game){
  const cause=g.survival.timedOut?'决战时间耗尽':result?.won?'生存目标完成':result?.deathSource?damageSourceName(result.deathSource):'本局结束';
  const combat=result?.combatHealing??g.combatRecovery.healing;
  const healing=[{name:'击杀回复',amount:combat.onKill},{name:'吸血回复',amount:combat.lifeSteal},...Object.entries(result?.healing??g.tao.healing).map(([id,amount])=>({name:id==='breakout'?'绝境突围':id==='bloodPotion'?'血瓶':(()=>{try{return `${getSkill(id as typeof g.skills[number]['id']).name}（含友方）`;}catch{return '其他治疗';}})(),amount}))].filter(x=>x.amount>0);
- const build=g.skills.map(s=>({id:s.id,name:getSkill(s.id).name,rank:s.rank,evolution:g.survival.evolved.includes(s.id)?EVOLUTIONS[s.id]?.name:undefined}));
+ const build=g.skills.map(s=>({id:s.id,name:getSkill(s.id).name,rank:s.rank,evolution:g.survival.evolved.includes(s.id)?routeFor(g,s.id)?.recipe.name:undefined}));
  const boss=g.enemies.find(e=>e.id===g.survival.finalBossId&&e.hp>0);
  const remaining=g.survival.timedOut&&boss?Math.ceil(boss.hp/boss.maxHp*100):null;
  const attack=result?.deathSource?.split(':')[1];

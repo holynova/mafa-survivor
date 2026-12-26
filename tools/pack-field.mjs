@@ -24,7 +24,7 @@ function atlas(dir){
  return {frames,animations,copy};
 }
 const local=atlas('public/assets/mir');
-for(const [id,key] of Object.entries({flame:'蛇眼戒指',edge:'六角戒指',spirit:'白金项链',haste:'金项链',area:'放大镜',gold:'金币（超）'})){
+for(const [id,key] of Object.entries({flame:'蛇眼戒指',edge:'六角戒指',spirit:'白金项链',haste:'金项链',area:'放大镜',life:'铁手镯',gold:'金币（超）'})){
  const name=(id==='gold'?'item/':'package/')+key;
  const icon=new PNG(local.frames[name]);
  local.copy(name,icon,0,0);

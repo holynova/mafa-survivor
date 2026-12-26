@@ -16,7 +16,7 @@ const skillId=z.enum(SKILL_IDS);
 const monster=z.string().refine(v=>MONSTERS.some(m=>m.id===v));
 const item=z.string().refine(v=>ITEMS.some(i=>i.id===v));
 const enemy=entity.extend({kind:monster,hp:n,maxHp:n,speed:n,damage:n,exp:n,dir:n,windup:n,attackCD:n,hitAt:n,burnAt:n,elite:z.boolean(),born:n,
- ...Object.fromEntries(['level','meleeAim','attackTarget','agility','defense','magicDefense','trapUntil','revealUntil','bossPhase','bossJumpUntil','bossSummonCD','bossJumpCD','bossJumpWindupUntil','rangedCD','chargeUntil','chargeWindupUntil','chargeCD','stompAt','stompCD','staggerUntil','awakenAt','rangedFireAt','shockCD'].map(k=>[k,n.optional()])),
+ ...Object.fromEntries(['level','meleeAim','attackTarget','agility','defense','magicDefense','trapUntil','roarUntil','revealUntil','bossPhase','bossJumpUntil','bossSummonCD','bossJumpCD','bossJumpWindupUntil','rangedCD','chargeUntil','chargeWindupUntil','chargeCD','stompAt','stompCD','staggerUntil','awakenAt','rangedFireAt','shockCD'].map(k=>[k,n.optional()])),
  ...Object.fromEntries(['revealTags','revealDetails','ranged','dormant','summoned'].map(k=>[k,z.boolean().optional()])),
  ...Object.fromEntries(['bossJumpTarget','bossJumpOrigin','chargeTarget','stompOrigin','rangedTarget'].map(k=>[k,point.optional()])),
  greenPoison:z.object({until:n,tickAt:n,damage:n,origin:z.literal('evolution:poison').optional()}).optional(),redPoison:z.object({until:n,reduction:n}).optional(),
@@ -36,6 +36,9 @@ const survival=z.object({
   clearance:n.min(0).max(1.41),rate:n.min(.8).max(1.3),holdUntil:n.nonnegative(),
   bestTier:n.int().nonnegative(),lastPotion:n.nonnegative(),rescued:z.boolean(),
  }).strict().default(newPressure),
+ branches:z.object({cleave:z.enum(['main','alt']).optional(),skeleton:z.enum(['main','alt']).optional()}).strict().default({}),
+ moonReturn:z.object({at:n,damage:n.nonnegative(),dir:z.number().int().min(0).max(7)}).strict().optional(),
+ meteors:z.array(point.extend({at:n,radius:n.positive().max(500),damage:n.nonnegative(),stage:z.enum(['drop','hit','burn'])}).strict()).max(40).default([]),
  storedEvolution:z.boolean().default(false),
  contactReadyAt:n.nonnegative().default(0),
  manualGear:z.boolean().default(false),
@@ -48,12 +51,18 @@ const stateSchema=z.object({
  pets:z.array(c.pets.element.extend({hitUntil:n.optional(),hitDamage:n.optional()})).max(30),
  equipment:z.partialRecord(z.enum(SLOT_KEYS),z.object({itemId:item,paid:n})),
  passives:z.record(item,n),upgrades:z.record(z.string().refine(k=>k in STAT_NAMES),n),
- choices:z.array(c.choices.element.extend({skill:skillId.optional(),stat:z.string().refine(k=>k in STAT_NAMES).optional()})).max(6),charges:c.charges,basicCD:n,automaticTeleport:z.boolean(),automaticDash:z.boolean(),
+ choices:z.array(c.choices.element.extend({skill:skillId.optional(),stat:z.string().refine(k=>k in STAT_NAMES).optional()})).max(8),charges:c.charges,basicCD:n,automaticTeleport:z.boolean(),automaticDash:z.boolean(),
  enemies:z.array(enemy).max(1000),projectiles:z.array(projectile).max(2000),drops:z.array(entity.extend({exp:n,gold:n,born:n,itemId:item.optional(),heal:n.optional(),level:n.optional(),count:n.optional()})).max(10000),effects:z.array(effect).max(2000),
  tao:z.object({poisonMode:z.enum(['green','red']),healPriority:z.enum(['self','pet']),healing:z.record(z.string(),n),buffs:z.record(z.string(),z.object({invisibleUntil:n,visibleUntil:n,invisibleSource:skillId.optional(),detectionRadius:n,armorUntil:n,armorPower:n,ghostUntil:n,ghostPower:n}).strict())}).strict(),survival,
 }).strict();
 export const survivorSaveSchema=z.object({version:z.literal(1),savedAt:z.number().finite(),nextId:id,rngState:z.number().int(),state:stateSchema}).strict().refine(v=>{
  const actors=[...v.state.enemies,...v.state.pets,...v.state.projectiles,...v.state.drops,...v.state.effects];
+ const {branches,legacyPace,evolved,charms,meteors}=v.state.survival;
+ if(legacyPace&&Object.values(branches).includes('alt'))return false;
+ if(v.state.survival.moonReturn&&(!evolved.includes('cleave')||branches.cleave!=='alt'))return false;
+ if(meteors.length&&!evolved.includes('explosion'))return false;
+ if(branches.cleave==='alt'&&evolved.includes('cleave')&&!charms.haste)return false;
+ if(branches.skeleton==='alt'&&evolved.includes('skeleton')&&!charms.life)return false;
  const challenge=v.state.survival.challenge;
  if(challenge.ward){
   if(challenge.status==='idle'||challenge.enemyId!==0)return false;

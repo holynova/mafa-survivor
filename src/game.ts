@@ -8,6 +8,7 @@ import {stompRadius,stompWindup,stompRecovery} from './boss-timing';
 import {canStartMajorAttack} from './attack-budget';
 import {LEGACY_DURATION,survivorExpNeeded} from './survivor-pacing';
 import {snapshotSurvival,parseSurvivalSave} from './survivor-save';
+import {legion,defensiveReaction,empowered,meteorRain,tickWoool,spinningSlash,rushLanding} from './woool';
 import type {wooolEffects} from './woool';
 import {updateRift, type Rift} from "./rift";
 import {survivalBonuses,survivalGrowth,tuneSurvivalEnemy,newSurvival,survivalTick,survivalChoices,chooseSurvival,survivalDeath,survivalSplash,FINAL_OVERTIME_SECONDS,BUILD_GUIDES} from "./survivor";
@@ -144,6 +145,7 @@ export type Enemy = Entity & {
   stompAt?: number;
   stompOrigin?: { x: number; y: number };
   stompCD?: number;
+  roarUntil?: number;
   staggerUntil?: number;
   dormant?: boolean;
   awakenAt?: number;
@@ -479,7 +481,8 @@ export class Game {
     return Math.max(0,2-this.offers.filter(o=>o.locked && !o.sold).length);
   }
   get moveSpeed() {
-    return this.classInfo.speed * (1 + (this.stats.move_speed ?? 0) / 100);
+    return this.classInfo.speed * (1 + (this.stats.move_speed ?? 0) / 100) *
+      (this.player.shieldUntil>this.clock&&empowered(this,'shield')?1.12:1);
   }
   get experienceRequired() {return this.survivorMode?survivorExpNeeded(this.level):expNeeded(this.level);}
   get pickupRadius() {
@@ -788,7 +791,7 @@ export class Game {
     this.telemetry.step(this,dt);
     this.clock += dt;
     this.waveTime += dt;
-    if(this.survivorMode){survivalTick(this,dt);if(this.phase!=="battle")return;}
+    if(this.survivorMode){survivalTick(this,dt);if(this.phase!=="battle")return;tickWoool(this);}
     this.potions.cd=Math.max(0,this.potions.cd-dt);
     if(this.player.hp/this.maxHP<=.5)useBloodPotion(this);
     const beforeRegen=this.player.hp;
@@ -842,6 +845,7 @@ export class Game {
       if (e.hp <= 0) continue;
       e.attackCD = Math.max(0, e.attackCD - dt);
       if(e.windup<=0)e.meleeAim=undefined;
+      if ((e.roarUntil??0)>this.clock)continue;
       if ((e.trapUntil ?? 0) > this.clock) {
         if(e.rift){e.rift=undefined;e.riftReadyAt=e.trapUntil;}
         e.windup = 0;
@@ -1133,7 +1137,7 @@ export class Game {
     }
     for (const f of this.effects) {
       f.life -= dt;
-      if (f.targetId !== undefined && ["heal","groupHeal","invisible","groupInvisible","ghost","armor"].includes(f.kind)) {
+      if (f.targetId !== undefined && ["heal","groupHeal","invisible","groupInvisible","ghost","armor","iron","ironCast","moon","meteorCast","wind","legion"].includes(f.kind)) {
         const actor = f.targetId === 0 ? this.player : this.pets.find(p => p.id === f.targetId && p.hp > 0);
         if (actor) { f.x = actor.x; f.y = actor.y; } else f.life = 0;
       }
@@ -1589,6 +1593,7 @@ export class Game {
         if (best < 90) return false;
       }
       const from = { x: this.player.x, y: this.player.y };
+      const rush=empowered(this,'dash');
       const canPush=(e:Enemy)=>!isBossKind(e.kind)&&!e.elite&&(e.level??1)<=this.level+2;
       const blockers=this.survivorMode?this.enemies.filter(e=>!canPush(e)):[];
       const path:{x:number,y:number}[]=[];
@@ -1614,6 +1619,9 @@ export class Game {
             30 * (1 + s.radius / 100)
         )
           continue;
+        if(rush&&this.attackLineClear(this.player,e))
+          this.hit(e,this.physicalDamage(22,s.power),'evolution:dash','physical');
+        if(e.hp<=0)continue;
         this.pushEnemy(e, aim.x, aim.y, 100);
         e.windup = 0;
       }
@@ -1626,6 +1634,7 @@ export class Game {
       this.player.dir = this.direction(aim.x, aim.y);
       this.player.attackUntil = this.clock + 0.25;
       this.player.attackDir = this.player.dir;
+      if(rush)rushLanding(this,this.physicalDamage(28,s.power));
       if (wall) this.hurt(8, "physical", true,"recoil");
       return true;
     }
@@ -1693,11 +1702,14 @@ export class Game {
     const hits=hitsFor(aim);
     if (hits.length < minimum) return false;
     if(cleaveDir!==undefined)this.player.dir=cleaveDir;
+    if(s.id==='cleave'&&this.survival.branches.cleave==='alt'&&empowered(this,'cleave')){
+      spinningSlash(this,this.physicalDamage(11,s.power));
+    }
     const returnStroke = this.survivorMode && s.id === "cleave" && s.rank >= 4;
     if (returnStroke && hits.length < near.length)
       this.effect("cleave", this.player.x, this.player.y, radius, .35, (this.player.dir + 4) % 8);
     for (const e of returnStroke ? near : hits)
-      if (this.physicalHit(e, s.accuracy))
+      if (e.hp>0&&this.physicalHit(e, s.accuracy))
         this.hit(
           e,
           incomingDamage(
@@ -1812,7 +1824,7 @@ export class Game {
     });
     return this.effects.at(-1)!;
   }
-  private pushEnemy(e: Enemy, dx: number, dy: number, distance: number) {
+  pushEnemy(e: Enemy, dx: number, dy: number, distance: number) {
     const origin = { x: e.x, y: e.y };
     for (let travel = 8; travel <= distance + 7; travel += 8) {
       const step = Math.min(travel, distance);
@@ -1911,6 +1923,7 @@ export class Game {
         }
         revealOnAction(this, p.id);
       }
+      const strong=source==="skeleton"&&legion(this);
       const range = source === "beast" ? beastReach(skill?.radius) : 42;
       const candidates = !this.survivorMode && invisible(this, p.id)
         ? []
@@ -1950,7 +1963,7 @@ export class Game {
         // Apply at the hit boundary so existing saved summons receive the same tuning.
         const skeletonBonus = this.survivorMode && source === "skeleton" ? 5 : 0;
         const damage = Math.round(
-          (p.damage + sc + skeletonBonus) *
+          (p.damage + sc + skeletonBonus) * (strong?1.3:1) *
             outputScale(source) *
             (1 + (skill?.summonPower ?? 0) / 100) *
             (1 + (this.stats.summon_damage ?? 0) / 100) *
@@ -1981,7 +1994,7 @@ export class Game {
           flame.spread=1+(skill ? skillExtras(skill).flameAngle??0 : 0)/100;
         } else this.hit(target, damage, source, "physical", "summon");
         this.monsterSound(p,"attack");
-        p.cd = (source === "beast" ? 1.6 : 1.1)*ATTACK_CADENCE*(1-(skill ? skillExtras(skill).petHaste??0 : 0)/100);
+        p.cd = (source === "beast" ? 1.6 : 1.1)*(strong?.8:1)*ATTACK_CADENCE*(1-(skill ? skillExtras(skill).petHaste??0 : 0)/100);
         p.attackUntil = this.clock + 0.4;
       } else if (!clear || d > (target ? range * 0.75 : 80)) {
         const waypoint = this.navigation?.waypoint(p,destination) ?? destination;
@@ -2215,6 +2228,7 @@ export class Game {
         if (Math.hypot(e.x - center.x, e.y - center.y) < radius)
           this.hit(e, this.magicDamage(s.id === "ice" ? 25 : 20, s), s.id);
       this.effect(s.id, center.x, center.y, radius);
+      if(s.id==='explosion'&&empowered(this,s.id))meteorRain(this,center,this.magicDamage(21,s),radius);
     }
     if (!didCast) return;
     if(s.id==="charm")refreshSummons(this);
@@ -2357,6 +2371,7 @@ export class Game {
           100
     )
       return;
+    const reaction=this.survivorMode&&!force?defensiveReaction(this,raw):0;
     const shield =
       this.clock < this.player.shieldUntil
         ? Math.min(
@@ -2373,7 +2388,7 @@ export class Game {
       this.rollStat(prefix, false) +
         (this.stats[`${prefix}_flat`] ?? 0) +
         buffDefense(this, 0, kind),
-      shield,
+      Math.max(shield,reaction),
     );
     const before = this.player.hp;
     this.player.hp = Math.max(0, this.player.hp - damage);

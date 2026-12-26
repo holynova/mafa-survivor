@@ -3,7 +3,7 @@ import {CLASSES,type ClassId} from './classes';
 import {MAPS,getSkill,type MapId} from './content';
 import {type SkillId} from './spells';
 import {type SurvivorSave} from './survivor-save';
-import {EVOLUTIONS} from './survivor-evolutions';
+import {allRoutes} from './survivor-evolutions';
 import {CHAPTER_PATH,recommendedChapter,type SurvivorProgress} from './survivor-progress';
 import {readSurvivorRecords} from './survivor-records';
 import {SURVIVOR_STARTS,START_DESCRIPTIONS,survivorStartGuide,availableSurvivorStarts} from './survivor-starts';
@@ -53,7 +53,7 @@ export function Camp(p:Props){
  const [bookRole,view]=useState(role);
  const home=()=>show('home');
  const next=recommendedChapter(progress);
- const recipes=Object.keys(EVOLUTIONS) as SkillId[];
+ const recipes=allRoutes;
  const history=()=>{try{return readSurvivorRecords(localStorage);}catch{return [];}};
  // An idle lobby follows the active page without changing an open loadout.
  useEffect(()=>{
@@ -123,6 +123,7 @@ export function Camp(p:Props){
      <li><b>开局</b>拖动走位，或用方向键、WASD。自动攻击会瞄准敌人，绕着怪群收金币升级。碰到怪物会掉血，按 Q 喝药。</li>
      <li><b>升级</b>优先练一两招主攻。技能、护符各有六格，先留出配方需要的位置。暂停后可在「技能与装备 → 进化」核对材料。</li>
      <li><b>02:00</b>开始猎杀精英拿金箱。看到地面变色，往最近的空隙横移。蓄力结束才结算伤害。</li>
+     <li><b>进化</b>半月弯刀和召唤骷髅各有两条分支。想走特定路线，先在进化页指定，开箱前都能改。两条同时就绪时，未指定就能现场选。</li>
      <li><b>08:30</b>最终首领登场。躲过追击再贴近反击。本人或召唤物近身时对它增伤 25%，神兽进入喷火射程也算。</li>
      <li><b>10:00</b>击败最终首领并活到计时结束。提前击杀仍要撑过余下的怪潮。</li>
     </ol>
@@ -141,8 +142,8 @@ export function Camp(p:Props){
      <span>{CLASSES[id].name} · {time(progress.roleBest[id]??0)}</span>
      <span>{getSkill(SURVIVOR_STARTS[id][1]).name}{(progress.roleBest[id]??0)>=300?'已解锁':'待解锁'}</span>
     </div>)}
-    <h3>进化收藏 · {recipes.filter(id=>progress.evolved.includes(id)).length}/{recipes.length}</h3>
-    {recipes.map(id=><div className="camp-line" key={id}><span><SkillIcon id={id}/>{getSkill(id).name} → {EVOLUTIONS[id]!.name}</span><span>{progress.evolved.includes(id)?'已达成':'未达成'}</span></div>)}
+    <h3>进化收藏 · {recipes.filter(r=>progress.evolved.some(k=>k===r.key)).length}/{recipes.length}</h3>
+    {recipes.map(({id,key,icon,recipe})=><div className="camp-line" key={key}><span><SkillIcon id={id} icon={icon}/>{getSkill(id).name} → {recipe.name}</span><span>{progress.evolved.some(k=>k===key)?'已达成':'未达成'}</span></div>)}
     <h3>近期战绩</h3>{history().length?history().slice(0,5).map(r=><p key={r.runId}>{difficultyRules[r.difficulty].name} · {CLASSES[r.classId].name} · {MAPS[r.mapId].name} · {time(r.seconds)} · {r.won?'通关':'未通关'}</p>):<p>完成首次冒险后在这里查看战绩。</p>}
     <ShareCardButton/>
    </>}

@@ -1,7 +1,7 @@
 import type {Game,Upgrade} from './game';
 import type {SkillId} from './spells';
 import {CHARMS,survivalBonuses} from './survivor';
-import {evolutionReadiness,bankedEvolutionChoices} from './survivor-evolutions';
+import {availableRoutes,evolutionReadiness,bankedEvolutionChoices} from './survivor-evolutions';
 
 // Existing inventory illustrations by item type. No boot sprite in this atlas.
 export const charmArt:Record<typeof CHARMS[number]['id'],string|null>={
@@ -34,6 +34,15 @@ export function skillText(text:string){
 export function nextEvolution(g:Game,id:SkillId){
  const r=evolutionReadiness(g,id);
  if(!r||r.evolved)return '';
+ const paths=availableRoutes(g,id);
+ if(paths.length>1){
+  const held=paths.filter(p=>g.survival.charms[p.recipe.charm]);
+  if(!held.length){
+   const options=paths.map(p=>CHARMS.find(c=>c.id===p.recipe.charm)!.name);
+   return (r.rank+1<r.requiredRank?'升至'+r.requiredRank+'级 + ':'')+options.join(' 或 ');
+  }
+  if(held.length>1)return (r.rank+1<r.requiredRank?'升至'+r.requiredRank+'级':'开箱二选一')+' · '+paths.map(p=>p.recipe.name).join(' / ');
+ }
  const missing=[];
  if(r.rank+1<r.requiredRank)missing.push('升至'+r.requiredRank+'级');
  if(!r.hasCharm)missing.push(CHARMS.find(c=>c.id===r.recipe.charm)!.name);

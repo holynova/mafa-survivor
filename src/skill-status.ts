@@ -7,6 +7,12 @@ export type SkillStatus={label:string;detail:string;active:boolean};
 /** Read-only explanation; never calls cast(), rolls randomness or changes targeting. */
 export function skillStatus(g:Game,s:Skill):SkillStatus{
  const state=(label:string,detail=label,active=false)=>({label,detail,active});
+ if(s.id==='swordsmanship'&&g.survival.evolved.includes(s.id)){
+  const end=g.survival.evoReadyAt.swordsmanship;
+  if(end!==undefined&&end>g.clock)return state('金身中','减伤反击剩余 '+(end-g.clock).toFixed(1)+' 秒',true);
+  if(end!==undefined&&end+5>g.clock)return state('回气中','金身冷却剩余 '+(end+5-g.clock).toFixed(1)+' 秒');
+  return state('蓄势','下次受击开启金身');
+ }
  if(getSkill(s.id).passive)return state('常驻','已学习后持续生效');
  if((s.id==='firesword'||s.id==='powerstrike')&&g.charges[s.id])
   return state('已蓄力',`附加效果将在下一次近身普攻时释放；普攻未命中也会消耗蓄力。${s.cd>0?` 蓄力技能冷却剩余 ${s.cd.toFixed(1)} 秒。`:''}`,true);

@@ -1,3 +1,11 @@
+# v1.5.0 传世绝学 · 2026-12-26
+
+- pnpm test --maxWorkers=1 全量 140 个文件、1444 项通过。pnpm run assets:check 核验补充图集 1383 帧、18 个图标。pnpm run assets:visual-check 无失败。pnpm run build 通过，主包压缩前 1966 kB、gzip 571 kB，仍有分块体积警告。
+- 本地 Vite 使用 127.0.0.1:5178。将 PLAYWRIGHT_PATH 指向本机 Playwright 后，执行 node tools/test-branches.cjs 检查新七招命中、八只骷髅、指定分支、开箱和刷新恢复。node tools/test-woool.cjs 复测原三招。node tools/test-survivor-ui.cjs 覆盖 320×568、390×844、844×390、1280×800。node tools/test-field.cjs 检查战场、图鉴和音频，本轮为较慢的资源加载放宽了该浏览器脚本的等待时间，另存到 .artifacts/v15/field.cjs。演武场与原三招独立入口另用该目录的 gallery.cjs 和 try.cjs 检验。测试均使用临时浏览器环境。
+- 三职业、比奇与矿洞、三组种子共 18 局模拟，17 局在 03:00 至 05:00 首次进化，中位 03:19。比奇战士种子 176 于 03:12 被近战击倒。指定分支另跑八局，抱月刀成型 3/4，强化骷髅术成型 4/4。战士同一种子重复早死，道士有一局成型后在 08:49 阵亡。合计 242 次存档检查。固定策略和重复种子仅用于回归，不能推算玩家胜率。
+- 普通局复测命令为 node tools/simulate-survival.mjs --strategy=dual --maps=biche,mine --seeds=42,176,17 --hunt-elites --seek-experience --seek-chests --use-recovery --check-save --out=.artifacts/v15/tempo.json。分支局改用种子 42,176 和独立输出文件。战士追加 --roles=warrior --main-skills=cleave,thrust --alternate-branch=cleave --starter=default。道士追加 --roles=taoist --main-skills=skeleton,talisman --alternate-branch=skeleton --starter=alternative。
+- .artifacts/v15 留存截图、测试日志和模拟结果，现有环境可用 bash .artifacts/v15/balance.sh tempo、bash .artifacts/v15/alt.sh 和 python3 .artifacts/v15/stats.py tempo warrior taoist 复测。旧用例输出在 .artifacts/field-guide 和 .artifacts/mir。dist 与 .cache/game-public-build 可用 pnpm run build 重建。public/assets/field 是运行必需的本地图集，按 STATUS.md 的说明备齐两个源项目后用 pnpm run assets:field 重建。
+
 # v1.4.0 传世三式 · 2026-12-26
 
 - 最后一次调整后首次全量运行通过 1427/1428 项，一项长局超过 20 秒。高负载下重跑全量时长局与矿洞也发生超时。保留原有限制，分别单跑 tests/long-run.test.ts 和 tests/mine-combat.test.ts，4/4 与 13/13 项通过。日志为 test-final.log、full-retry.log、long-retry.log、mine-retry.log。

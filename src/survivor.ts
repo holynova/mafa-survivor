@@ -9,7 +9,7 @@ import {focusedChoices} from './survivor-focus';
 import {announceEncounter} from './encounters';
 import {directorTime,tenMinuteInterval,PHASE_INTERVAL,FINAL_BOSS_AT,LEGACY_FINAL_AT,LEGACY_DURATION,SURVIVAL_SECONDS,FINAL_OVERTIME_SECONDS,EVOLUTION_CHEST_AFTER,survivorSpawnInterval,survivalThreatScale} from './survivor-pacing';
 import {SUMMON_GROWTH,SURVIVAL_LATE_GROWTH} from './survivor-growth';
-import {EVOLUTIONS,eligibleEvolutions,evolveSkill} from './survivor-evolutions';
+import {availableRoutes,eligibleEvolutions,evolveSkill,type Fork,type Branch} from './survivor-evolutions';
 export {EVOLUTIONS,survivalSplash,evolutionReadiness} from './survivor-evolutions';
 import {CLASSES,type ClassId} from './classes';
 import type {Game,Enemy,Skill,Upgrade} from './game';
@@ -33,7 +33,7 @@ export const CHARMS=[
  {id:'recovery',name:'回春戒指',stat:'hp_regen',value:.5},
 ] as const;
 import {difficultyRules,type Difficulty} from './survivor-difficulty';
-export function newSurvival(){return {pressure:newPressure(),difficulty:'normal' as Difficulty,challenge:newChapterChallenge(),spawnAt:0,storedEvolution:false,contactReadyAt:0,manualGear:false,bag:[] as {itemId:string;paid:number}[],legacyPace:false,eliteAt:60,bossAt:PHASE_INTERVAL,finalBossId:0,finalBossDefeated:false,overtimeEndsAt:0,timedOut:false,respecs:2,supplyBosses:[] as number[],suppliesBought:0,equipmentPreference:'offense' as EquipmentPreference,equipmentLocks:[] as Slot[],seenSkills:[] as SkillId[],mainSkills:[] as SkillId[],focusMisses:{} as Partial<Record<SkillId,number>>,eliteDefeats:0,rerolls:3,charms:{} as Record<string,number>,evolved:[] as SkillId[],evoReadyAt:{} as Partial<Record<SkillId,number>>,chests:[] as {id:number;x:number;y:number;eligible:boolean}[],nextChest:1,choiceChest:false,toast:'',end:false};}
+export function newSurvival(){return {pressure:newPressure(),difficulty:'normal' as Difficulty,challenge:newChapterChallenge(),spawnAt:0,storedEvolution:false,branches:{} as Partial<Record<Fork,Branch>>,meteors:[] as import('./woool').Ember[],moonReturn:undefined as {at:number;damage:number;dir:number}|undefined,contactReadyAt:0,manualGear:false,bag:[] as {itemId:string;paid:number}[],legacyPace:false,eliteAt:60,bossAt:PHASE_INTERVAL,finalBossId:0,finalBossDefeated:false,overtimeEndsAt:0,timedOut:false,respecs:2,supplyBosses:[] as number[],suppliesBought:0,equipmentPreference:'offense' as EquipmentPreference,equipmentLocks:[] as Slot[],seenSkills:[] as SkillId[],mainSkills:[] as SkillId[],focusMisses:{} as Partial<Record<SkillId,number>>,eliteDefeats:0,rerolls:3,charms:{} as Record<string,number>,evolved:[] as SkillId[],evoReadyAt:{} as Partial<Record<SkillId,number>>,chests:[] as {id:number;x:number;y:number;eligible:boolean}[],nextChest:1,choiceChest:false,toast:'',end:false};}
 /** The three starters unlock a combat effect at rank four in addition to the shared stat growth. */
 export const survivalLateGrowth=(id:SkillId)=>SURVIVAL_LATE_GROWTH[id];
 export function survivalDescription(id:SkillId){
@@ -78,7 +78,7 @@ export function survivalChoicePool(g:Game):Upgrade[]{const pool:Upgrade[]=[];
  if(g.skills.length<6)for(const s of SKILLS.filter(s=>s.classId===g.classId&&!g.skills.some(x=>x.id===s.id)))pool.push({id:'s:'+s.id,kind:'skill',skill:s.id,name:'学习 '+s.name,description:survivalGrowth(s.id)[0].label,value:0});
  for(const c of CHARMS){if((c.id==='flame'&&g.classId!=='wizard')||(c.id==='edge'&&g.classId!=='warrior')||(c.id==='spirit'&&g.classId!=='taoist'))continue;const n=g.survival.charms[c.id]??0;if(n>=5||(!n&&Object.keys(g.survival.charms).length>=6))continue;
   const gain=effective(c.stat,(g.rawStats[c.stat]??0)+c.value)-(g.stats[c.stat]??0);
-  const recipe=!n&&g.skills.some(s=>EVOLUTIONS[s.id]?.charm===c.id&&!g.survival.evolved.includes(s.id));
+  const recipe=!n&&g.skills.some(s=>availableRoutes(g,s.id).some(r=>r.recipe.charm===c.id)&&!g.survival.evolved.includes(s.id));
   if(!g.survival.legacyPace&&gain<=0&&!recipe)continue;
   const amount=g.survival.legacyPace?c.value:Number(gain.toFixed(2));
   pool.push({id:'p:'+c.id,kind:'stat',stat:c.stat as StatKey,value:c.value,name:`${c.name} ${n}→${n+1}`,description:amount===0?'属性已满，可用于进化':`${c.stat==='detection_range'?'侦测距离':c.stat==='move_speed'?'移动速度':c.stat==='hp_max'?'最大生命':c.stat==='hp_regen'?'每秒生命恢复':c.stat==='cooldown_reduction'?'冷却缩减':c.stat==='skill_radius'?'技能范围':c.stat==='pickup_radius'?'拾取范围':'职业伤害'} +${amount}${['hp_max','hp_regen'].includes(c.stat)?'':'%'}`});}
@@ -89,7 +89,7 @@ export function survivalChoices(g:Game):Upgrade[]{
  g.survival.seenSkills=[...new Set([...g.survival.seenSkills,...g.skills.map(s=>s.id),...choices.flatMap(c=>c.skill?[c.skill]:[])])];return choices;
 }
 export function chooseSurvival(g:Game,id:string){const c=g.choices.find(x=>x.id===id);if(!c)return;
- if(c.id.startsWith('evo:')){if(c.skill&&eligibleEvolutions(g).some(s=>s.id===c.skill)){g.telemetry.event(g,'choice',{id,level:g.level});evolveSkill(g,c.skill);}return;}
+ if(c.id.startsWith('evo:')){if(c.skill&&eligibleEvolutions(g).some(s=>s.id===c.skill&&'evo:'+s.key===id)){g.telemetry.event(g,'choice',{id,level:g.level});evolveSkill(g,id.slice(4));}return;}
  if(c.skill){let s=g.skills.find(x=>x.id===c.skill);if(s){if(s.rank>=8)return;g.telemetry.event(g,'choice',{id,level:g.level});s.rank++;}else{if(g.skills.length>=6)return;g.telemetry.event(g,'choice',{id,level:g.level});s=g.newSkill(c.skill);g.skills.push(s);}const oldCount=s.count;
   Object.assign(s,survivalBonuses(s));
   // Let the new ally enter on this upgrade, without waiting for a previous summon.
@@ -243,10 +243,10 @@ function openEvolution(g:Game){
  if(!candidates.length)return false;
  const state=g.survival;
  state.storedEvolution=false;
- if(candidates.length===1)evolveSkill(g,candidates[0].id);
+ if(candidates.length===1)evolveSkill(g,candidates[0].key);
  else{
   state.choiceChest=true;state.toast='选择进化';
-  g.choices=candidates.map(s=>({id:'evo:'+s.id,kind:'skill',skill:s.id,name:EVOLUTIONS[s.id]!.name,description:EVOLUTIONS[s.id]!.description,value:0}));
+  g.choices=candidates.map(s=>({id:'evo:'+s.key,kind:'skill',skill:s.id,name:s.recipe.name,description:s.recipe.description,value:0}));
   g.phase='upgrade';g.input={x:0,y:0};g.touchInput={x:0,y:0};g.emit();
  }
  return true;

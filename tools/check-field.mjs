@@ -16,8 +16,9 @@ for(const [id,{width,height,bytes,frames}] of [...Object.entries(field),...woool
   count++;
  }
 }
-for(const icon of ['flame','edge','haste','spirit','area','gold','dragon','curse','thunder']){
+const icons=['flame','edge','haste','spirit','area','gold','dragon','curse','thunder','swift','life','meteor','wind','moon','rush','iron','legion','roar'];
+for(const icon of icons){
  const header=readFileSync(root+'/icons/'+icon+'.png').subarray(1,4);
  assert.equal(header.toString(),'PNG',icon);
 }
-console.log('Supplementary atlas check passed:',count,'frames, 9 icons');
+console.log('Supplementary atlas check passed:',count,'frames,',icons.length,'icons');
