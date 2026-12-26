@@ -1,6 +1,6 @@
 import type {Game,Upgrade} from './game';
 import {getSkill,type SkillId} from './spells';
-import {EVOLUTIONS,availableRoutes,bankedEvolutionChoices} from './survivor-evolutions';
+import {routeFor,availableRoutes,bankedEvolutionChoices} from './survivor-evolutions';
 
 /** Two missed offers trigger an eligible main-skill offer; no extra XP or ranks. */
 export function focusedChoices(g:Game,shuffled:Upgrade[]):Upgrade[]{
@@ -9,6 +9,13 @@ export function focusedChoices(g:Game,shuffled:Upgrade[]):Upgrade[]{
  const selected:Upgrade[]=[];
  const add=(choice:Upgrade|undefined)=>{if(choice&&!selected.includes(choice)&&selected.length<3)selected.push(choice);};
  for(const id of eligible)if((g.survival.focusMisses[id]??0)>=2)add(shuffled.find(c=>c.skill===id));
+ const target=g.survival.tracked;
+ if(target){
+  const skill=g.skills.find(s=>s.id===target),r=routeFor(g,target);
+  const missing=r&&!g.survival.charms[r.recipe.charm];
+  if(missing&&skill&&skill.rank>=4)add(shuffled.find(c=>c.id==='p:'+r.recipe.charm));
+  else if(!skill||skill.rank<(g.survival.legacyPace?8:7))add(shuffled.find(c=>c.skill===target));
+ }
  // A learned main with a recipe gets a slot while working toward rank seven.
  // Keep the owned-skill guarantee when both main slots track unlearned skills.
  const owned=(c:Upgrade)=>g.skills.some(s=>s.id===c.skill);
@@ -16,7 +23,7 @@ export function focusedChoices(g:Game,shuffled:Upgrade[]):Upgrade[]{
   // Let the second main catch up before the three-minute mark. Once the
   // wave has peaked, keep offering the last rank instead of stalling at six.
   const limit=g.clock<175?6:7;
-  const primary=mains.find(id=>EVOLUTIONS[id]&&g.skills.some(s=>s.id===id&&s.rank<limit));
+  const primary=mains.find(id=>availableRoutes(g,id).length&&g.skills.some(s=>s.id===id&&s.rank<limit));
   if(primary)add(shuffled.find(c=>c.skill===primary));
  }
  if(g.survival.legacyPace||!selected.some(owned))add(shuffled.find(owned));

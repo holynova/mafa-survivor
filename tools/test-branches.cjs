@@ -49,7 +49,7 @@ async function choose(b){
   await p.locator('.survivor-choice[data-kind=evolution]').first().waitFor();
   await p.waitForTimeout(400);await p.screenshot({path:out+'/fork-choice.png'});
   await p.locator('.survivor-choice').filter({hasText:'强化骷髅术'}).click();
-  await p.locator('.survivor-pause').waitFor();
+  await p.locator('.ev-reward').waitFor();await click('暂停菜单');
   await click('保存并回大厅');await p.locator('.resume-current').waitFor();
   await p.reload();await p.locator('.resume-current').click();await p.locator('.survivor-pause').waitFor();
   assert.deepEqual(await p.evaluate(()=>window.__MAFA__.survival.branches),{skeleton:'alt'});

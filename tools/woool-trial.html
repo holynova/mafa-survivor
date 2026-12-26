@@ -38,7 +38,7 @@
     });
     const {SURVIVOR_SAVE_KEY}=await import('/src/survivor-save.ts');
     const {survivorGuide}=await import('/src/survivor-guide.ts');
-    const {CHARMS}=await import('/src/survivor.ts');
+    const {CHARMS,survivalChoicePool}=await import('/src/survivor.ts');
     const g=new Game();
     g.survivorMode=true;
     g.start('normal',176,role,false,'biche');
@@ -72,6 +72,19 @@
     if(id==='dash')g.player.dir=2;
     g.survival.toast=recipe.name+(id==='dash'?' · 按空格突斩':['shield','swordsmanship'].includes(id)?' · 受击触发':' · 试玩');
     document.title='玛法幸存者 · '+recipe.name+'试玩';
+    if(trial==='dragon'&&new URLSearchParams(location.search).has('choice')){
+      g.level=14;g.clock=198;g.wave=4;
+      g.skills=[g.newSkill('lightning',7),g.newSkill('explosion',6),g.newSkill('shield',5),g.newSkill('fireball',2)];
+      g.survival.evolved=[];g.survival.seenSkills=g.skills.map(s=>s.id);
+      g.survival.charms={swift:1};g.survival.tracked='lightning';
+      const swift=CHARMS.find(c=>c.id==='swift');
+      g.upgrades={[swift.stat]:swift.value};g.recompute();
+      g.survival.storedEvolution=true;g.survival.toast='';
+      g.survival.eliteAt=202;g.survival.bossAt=240;
+      const pool=survivalChoicePool(g);
+      g.choices=['p:haste','s:explosion','s:shield'].map(key=>pool.find(c=>c.id===key));
+      g.phase='upgrade';
+    }
     survivorGuide.skip();
     localStorage.setItem(SURVIVOR_SAVE_KEY,JSON.stringify(g.snapshotSurvival()));
     // Enter the normal pause screen. The player decides when combat starts.

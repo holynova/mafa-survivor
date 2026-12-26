@@ -11,6 +11,8 @@ function run(id:'thrust'|'skeleton'|'beam',rank=7){
  g.start('normal',176,id==='thrust'?'warrior':id==='skeleton'?'taoist':'wizard');
  g.skills=[g.newSkill(id,rank)];
  const state=g.survival;
+ // This suite covers v1.5 saves, whose beam can still evolve.
+ if(id==='beam')state.classicDragon=true;
  g.clock=130;state.eliteAt=state.spawnAt=state.bossAt=999;
  state.charms[EVOLUTIONS[id]!.charm]=1;
  state.chests.push({id:state.nextChest++,x:g.player.x,y:g.player.y,eligible:true});

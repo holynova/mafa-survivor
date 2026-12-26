@@ -17,7 +17,9 @@ export function changeSurvivalSkill(g:Game,oldId:SkillId,nextId:SkillId|null){
  if(oldId==='powerstrike'||oldId==='firesword')delete g.charges[oldId];
  g.projectiles=g.projectiles.filter(p=>p.skill!==oldId);
  g.effects=g.effects.filter(f=>f.kind!==oldId && !(oldId==='beast'&&f.kind==='beastflame') && !(oldId==='talisman'&&f.kind==='talismanHit'));
- if(oldId==='skeleton'||oldId==='cleave')delete g.survival.branches[oldId];
+ if(g.survival.tracked===oldId)g.survival.tracked=undefined;
+ if(oldId==='lightning')g.survival.bolts=[];
+ if(oldId==='skeleton'||oldId==='cleave'||oldId==='lightning')delete g.survival.branches[oldId];
  if(oldId==='cleave')g.survival.moonReturn=undefined;
  if(oldId==='explosion')g.survival.meteors=[];
  g.survival.evolved=g.survival.evolved.filter(id=>id!==oldId);delete g.survival.evoReadyAt[oldId];

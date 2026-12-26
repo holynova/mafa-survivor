@@ -12,7 +12,7 @@ async function play(browser,role,id,charm,clip){
   const click=s=>p.getByText(s,{exact:true}).first().click();
   const shot=name=>p.screenshot({path:out+'/'+name+'.png'});
   await p.goto('http://127.0.0.1:5178/?survivor');
-  if(id==='beam'){
+  if(id==='lightning'){
    await click('设置');await click('画面与反馈');
    await p.getByLabel('地狱雷光使用传世版动画').check();
    await click('‹ 大厅');
@@ -30,7 +30,7 @@ async function play(browser,role,id,charm,clip){
   },{id,charm});
   await p.waitForFunction(id=>window.__MAFA__.survival.evolved.includes(id),id);
   await p.waitForTimeout(380);await shot(id+'-unlock');
-  await click('继续');await p.locator('.bronze-pause-button').waitFor();
+  await click('试试新招');await p.locator('.bronze-pause-button').waitFor();
   await p.evaluate(id=>{
    const g=window.__MAFA__,p=g.player;g.step=()=>{};g.enemies=[];g.effects=[];
    const points=g.navigation.reachablePoints(p,0,510);
@@ -40,9 +40,9 @@ async function play(browser,role,id,charm,clip){
    for(const [x,y] of [[100,0],[180,74],[120,-82]]){
     const e=g.spawnEnemy('orc');Object.assign(e,{x:p.x+x*side,y:p.y+y,hp:1000,maxHp:1000});
    }
-   g.hit(g.enemies[0],100,id);
-   for(const f of g.effects)f.life=f.total*(id==='beam'?.38:.6);
-   if(!g.damageDealt['evolution:'+id]||!g.snapshotSurvival())throw Error('missing proc or save');
+   if(id==='lightning'){g.skills[0].cd=0;g.cast(g.skills[0]);}else g.hit(g.enemies[0],100,id);
+   for(const f of g.effects)f.life=f.total*(id==='lightning'?.38:.6);
+   if(!g.damageDealt['evolution:'+id+(id==='lightning'?':alt':'')]||!g.snapshotSurvival())throw Error('missing proc or save');
    g.emit();
   },id);
   await p.waitForFunction(async name=>{
@@ -50,7 +50,7 @@ async function play(browser,role,id,charm,clip){
    return !!liveFramePosition(name+'/3');
   },clip);
   await p.waitForTimeout(550);await shot(id+'-fx');
-  if(id==='beam'){
+  if(id==='lightning'){
    await p.evaluate(()=>{const g=window.__MAFA__;g.effects=[];const f=g.effect('nova',g.player.x,g.player.y,140,.64);f.life=.37;});
    await p.waitForTimeout(500);await shot('storm-fx');
   }
@@ -64,7 +64,7 @@ async function play(browser,role,id,charm,clip){
 (async()=>{
  const b=await chromium.launch({channel:'chrome'});
  try{
-  await play(b,'法师','beam','haste','dragon');
+  await play(b,'法师','lightning','haste','dragon');
   await play(b,'战士','thrust','edge','thunder/2');
   await play(b,'道士','skeleton','spirit','curse');
  }finally{await b.close();}

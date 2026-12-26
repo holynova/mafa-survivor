@@ -431,6 +431,7 @@ class BattleScene extends Phaser.Scene {
       .setFlipX(false)
       .clearTint();
   }
+  requestPreview(key:string) {this.queuePages([key]);}
   private queuePages(missing:Iterable<string>,limit=4) {
     // Finish the in-flight batch first. A changed selection never queues a second obsolete batch.
     if(this.load.isLoading()) return;
@@ -1127,4 +1128,31 @@ function boot() {
     render: { roundPixels: true },
     fps: { target: 60 },
   });
+}
+
+// A read-only view of the same atlas used by the battlefield. Rehearsals never
+// instantiate a second Phaser game, advance the run or write to its RNG.
+export function previewSprite(ctx:CanvasRenderingContext2D,key:string,age:number,x:number,y:number,scale:number,fps:number,loop:boolean){
+ if(!assets||!engine||age<0)return;
+ const names=assets.animations[key];
+ if(!names?.length)return;
+ const i=Math.floor(age*fps);
+ const name=names[loop?i%names.length:i];
+ const meta=assets.frames[name];
+ if(!meta)return;
+ if(!engine.textures.exists(meta.texture)){
+  engine.scene.getScene<BattleScene>('battle')?.requestPreview(meta.texture);
+  return;
+ }
+ const frame=engine.textures.getFrame(meta.texture,name);
+ const img=frame?.source.image;
+ if(!img||img instanceof Uint8Array)return;
+ ctx.drawImage(img,frame.cutX,frame.cutY,frame.cutWidth,frame.cutHeight,x-meta.originX*scale,y-meta.originY*scale,frame.cutWidth*scale,frame.cutHeight*scale);
+}
+export function previewTerrain(ctx:CanvasRenderingContext2D){
+ if(!engine?.textures.exists('terrain'))return;
+ const img=engine.textures.get('terrain').getSourceImage();
+ if(!(img instanceof HTMLCanvasElement||img instanceof HTMLImageElement))return;
+ const {width:w,height:h}=ctx.canvas;
+ ctx.drawImage(img,Math.max(0,Math.min(img.width-w,game.player.x-w/2)),Math.max(0,Math.min(img.height-h,game.player.y-h/2)),w,h,0,0,w,h);
 }

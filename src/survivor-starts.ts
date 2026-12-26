@@ -12,5 +12,5 @@ export function survivorStartGuide(role:ClassId,requested?:SkillId):{main:SkillI
  const starter=resolveSurvivorStart(role,requested),base=BUILD_GUIDES[role];
  if(starter==='skeleton')return {main:[...base.main],text:'骷髅起手协助战斗，随后主修火符与神兽；沿安全路线拾取金币经验，想练骷髅，在进化页设为主修。灵魂项链走幽冥火咒，长生手镯走强化骷髅。'};
  if(starter==='thrust')return {main:['thrust','cleave'],text:'刺杀沿直线穿透，1级需要至少2个目标；随后补半月清理近身敌人，锋锐戒指可让刺杀进化为雷霆剑法。'};
- return {main:[starter,...base.main.filter(id=>id!==starter)].slice(0,2),text:starter==='lightning'?'雷电起手处理单体，随后补火球清怪；优先广域护符与火焰戒指。':base.text};
+ return {main:[starter,...base.main.filter(id=>id!==starter)].slice(0,2),text:starter==='lightning'?'雷电起手处理单体，随后补火球清怪；疾风项链进化狂龙紫电，广域护符进化雷霆连锁。':base.text};
 }

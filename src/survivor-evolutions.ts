@@ -25,25 +25,35 @@ export const EVOLUTIONS:Partial<Record<SkillId,RecipeData>>={
 };
 
 const ALTERNATES={
+ lightning:{name:'狂龙紫电',charm:'haste',description:'雷电术化为紫电，优先锁定首领、精英，再每隔 0.2 秒追击一名近敌。首击 225% 威力，逐跳衰减 20%，最多 3 名，8 级 4 名。'},
  cleave:{name:'抱月刀',charm:'haste',description:'每次半月后旋斩一周并推开普通怪。8 级追加第二轮旋斩，适合贴身清群。'},
  skeleton:{name:'强化骷髅术',charm:'life',description:'在场及后续骷髅生命上限提高 45%，攻击间隔缩短 20%，伤害提高 30%。8 级最多 8 只。'}
 } satisfies Partial<Record<SkillId,RecipeData>>;
 export type Fork=keyof typeof ALTERNATES;
 export type Branch='main'|'alt';
-export const isFork=(id:SkillId):id is Fork=>id==='cleave'||id==='skeleton';
+export const isFork=(id:SkillId):id is Fork=>id==='cleave'||id==='skeleton'||id==='lightning';
 export const evolutionRank=(legacy:boolean)=>legacy?8:7;
-type Route={id:SkillId;key:SkillId|'cleave:alt'|'skeleton:alt';recipe:RecipeData;branch:Branch;icon?:string};
+export type Route={id:SkillId;key:SkillId|`${Fork}:alt`;recipe:RecipeData;branch:Branch;icon?:string};
 function compileRoutes(id:SkillId):Route[]{
  const primary=EVOLUTIONS[id];
  if(!primary)return [];
  const first:Route={id,key:id,recipe:primary,branch:'main',icon:wooolSkills[id]};
  if(!isFork(id))return [first];
- return [first,{id,key:id==='cleave'?'cleave:alt':'skeleton:alt',recipe:ALTERNATES[id],branch:'alt' as const,icon:id==='cleave'?'moon':'legion'}];
+ return [first,{id,key:`${id}:alt`,recipe:ALTERNATES[id],branch:'alt' as const,icon:id==='cleave'?'moon':id==='lightning'?'dragon':'legion'}];
 }
 // Chest detection runs every simulation tick. Build the static catalog only once.
 const catalog=new Map((Object.keys(EVOLUTIONS) as SkillId[]).map(id=>[id,compileRoutes(id)]));
-export const allRoutes=[...catalog.values()].flat();
+// v1.5 and earlier runs keep their original beam recipe, even in a saved chest prompt.
+const oldBeam=catalog.get('beam')![0];
+export const allRoutes=[...catalog.values()].flat().filter(r=>r!==oldBeam);
+export function routeByKey(key:string){return key==='beam'?oldBeam:allRoutes.find(r=>r.key===key)}
+export function runRoutes(g:Game,id:SkillId){
+ if(id==='beam')return g.survival.classicDragon||g.survival.legacyPace?[oldBeam]:[];
+ const paths=routes(id,g.survival.legacyPace);
+ return id==='lightning'&&g.survival.classicDragon?paths.slice(0,1):paths;
+}
 export function routes(id:SkillId,legacy=false){
+ if(id==='beam')return [];
  const paths=catalog.get(id)??[];
  return legacy&&paths.length>1?paths.slice(0,1):paths;
 }
@@ -51,7 +61,7 @@ export function routes(id:SkillId,legacy=false){
 export function availableRoutes(g:Game,id:SkillId){
  const selected=isFork(id)?g.survival.branches[id]:undefined;
  const branch=selected??(g.survival.evolved.includes(id)?'main':undefined);
- const paths=routes(id,g.survival.legacyPace);
+ const paths=runRoutes(g,id);
  return branch&&paths.length>1?paths.filter(r=>r.branch===branch):paths;
 }
 export function routeFor(g:Game,id:SkillId){
@@ -59,16 +69,30 @@ export function routeFor(g:Game,id:SkillId){
  return options.find(r=>g.survival.charms[r.recipe.charm])??options[0];
 }
 export function collectedKeys(g:Game){
- return g.survival.evolved.map(id=>routeFor(g,id)?.key??id);
+ return g.survival.evolved.map(id=>id==='beam'?'lightning:alt' as const:routeFor(g,id)?.key??id);
 }
 export function planBranch(g:Game,id:SkillId,branch:Branch){
- if(!g.survivorMode||g.phase!=='paused'||g.survival.legacyPace||!isFork(id)||getSkill(id).classId!==g.classId||g.survival.evolved.includes(id))return false;
+ if(!g.survivorMode||g.phase!=='paused'||runRoutes(g,id).length<2||g.survival.legacyPace||!isFork(id)||getSkill(id).classId!==g.classId||g.survival.evolved.includes(id))return false;
  const plan=g.survival.branches;
- if(plan[id]===branch)delete plan[id];
+ if(plan[id]===branch){delete plan[id];if(g.survival.tracked===id)g.survival.tracked=undefined;}
  else {
   const target=routes(id).find(r=>r.branch===branch)!;
   if(!g.survival.charms[target.recipe.charm]&&Object.keys(g.survival.charms).length>=6)return false;
   plan[id]=branch;
+ }
+ g.emit();return true;
+}
+// Tracking is independent of the two main-skill slots. It only adds a preference.
+export function trackRoute(g:Game,path:Route){
+ const {id,branch,recipe}=path,s=g.survival;
+ if(!g.survivorMode||g.phase!=='paused'||getSkill(id).classId!==g.classId||
+   s.evolved.includes(id)||!runRoutes(g,id).includes(path))return false;
+ if(s.tracked===id&&routeFor(g,id)===path){s.tracked=undefined;}
+ else{
+  if(!s.charms[recipe.charm]&&Object.keys(s.charms).length>=6)return false;
+  if(!g.skills.some(skill=>skill.id===id)&&g.skills.length>=6)return false;
+  if(isFork(id)&&runRoutes(g,id).length>1)s.branches[id]=branch;
+  s.tracked=id;
  }
  g.emit();return true;
 }
@@ -102,6 +126,7 @@ export function evolveSkill(g:Game,key:string){
  const {id,branch,recipe}=route;
  if(isFork(id))g.survival.branches[id]=branch;
  g.survival.evolved.push(id);
+ if(g.survival.tracked===id)g.survival.tracked=undefined;
  if(id==='skeleton'&&branch==='alt'){
   g.recompute();
   for(const p of g.pets)if(p.source==='skeleton')g.effect('legion',p.x,p.y,0,.75).targetId=p.id;
@@ -134,6 +159,7 @@ export function survivalSplash(g:Game,e:Enemy,damage:number,id:string){if(!g.sur
    for(const o of targets){if(o.id!==e.id)g.hit(o,damage*(id==='firewall'?1:.65),'evolution:'+id,id==='firewall'?'magic':'physical');if(id==='powerstrike'&&o.hp>0&&!o.elite&&!isBossKind(o.kind))o.trapUntil=Math.max(o.trapUntil??0,g.clock+.3);}return;
  }
  if(id==='lightning'){
+   if(g.survival.branches.lightning==='alt')return;
    let from=e,amount=damage*.65;const visited=new Set([e.id]);
    for(let i=0;i<4;i++){const origin=from;const next=g.enemies.filter(o=>!visited.has(o.id)&&o.hp>0&&Math.hypot(o.x-origin.x,o.y-origin.y)<170&&g.attackLineClear(origin,o)).sort((a,b)=>Math.hypot(a.x-origin.x,a.y-origin.y)-Math.hypot(b.x-origin.x,b.y-origin.y))[0];if(!next)break;visited.add(next.id);g.effect('lightning',next.x,next.y,20,.3);g.hit(next,amount,'evolution:'+id,'magic');amount*=.8;from=next;}return;
  }

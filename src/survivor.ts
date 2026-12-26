@@ -19,7 +19,7 @@ import {canonicalBonuses,SKILL_GROWTH} from './skill-growth';
 import {SURVIVOR_POISON_COOLDOWN,SURVIVOR_BEAM_COOLDOWN} from './skill-metrics';
 export {SURVIVAL_SECONDS,FINAL_OVERTIME_SECONDS};
 export const survivalStarter=(id:ClassId)=>id==='warrior'?'cleave':CLASSES[id].startingSkill;
-export const BUILD_GUIDES={wizard:{main:['fireball','lightning'],text:'火球清怪，雷电补足精英伤害；优先火焰戒指与广域护符。'},warrior:{main:['cleave','thrust'],text:'半月清理近身怪群，刺杀沿直线贯穿；优先广域护符用于半月进化，烈火可作后续爆发。'},taoist:{main:['talisman','beast'],text:'火符负责前期，神兽形成双核；灵魂项链同时满足两条进化配方。'}} as const;
+export const BUILD_GUIDES={wizard:{main:['fireball','lightning'],text:'火球清怪，雷电补足精英伤害；火焰戒指配火球。雷电术配疾风项链追击强敌，配广域护符清群。'},warrior:{main:['cleave','thrust'],text:'半月清理近身怪群，刺杀沿直线贯穿；优先广域护符用于半月进化，烈火可作后续爆发。'},taoist:{main:['talisman','beast'],text:'火符负责前期，神兽形成双核；灵魂项链同时满足两条进化配方。'}} as const;
 export const CHARMS=[
  {id:'flame',name:'火焰戒指',stat:'mc_bonus_pct',value:8},
  {id:'edge',name:'锋锐戒指',stat:'dc_bonus_pct',value:8},
@@ -33,7 +33,7 @@ export const CHARMS=[
  {id:'recovery',name:'回春戒指',stat:'hp_regen',value:.5},
 ] as const;
 import {difficultyRules,type Difficulty} from './survivor-difficulty';
-export function newSurvival(){return {pressure:newPressure(),difficulty:'normal' as Difficulty,challenge:newChapterChallenge(),spawnAt:0,storedEvolution:false,branches:{} as Partial<Record<Fork,Branch>>,meteors:[] as import('./woool').Ember[],moonReturn:undefined as {at:number;damage:number;dir:number}|undefined,contactReadyAt:0,manualGear:false,bag:[] as {itemId:string;paid:number}[],legacyPace:false,eliteAt:60,bossAt:PHASE_INTERVAL,finalBossId:0,finalBossDefeated:false,overtimeEndsAt:0,timedOut:false,respecs:2,supplyBosses:[] as number[],suppliesBought:0,equipmentPreference:'offense' as EquipmentPreference,equipmentLocks:[] as Slot[],seenSkills:[] as SkillId[],mainSkills:[] as SkillId[],focusMisses:{} as Partial<Record<SkillId,number>>,eliteDefeats:0,rerolls:3,charms:{} as Record<string,number>,evolved:[] as SkillId[],evoReadyAt:{} as Partial<Record<SkillId,number>>,chests:[] as {id:number;x:number;y:number;eligible:boolean}[],nextChest:1,choiceChest:false,toast:'',end:false};}
+export function newSurvival(){return {pressure:newPressure(),difficulty:'normal' as Difficulty,challenge:newChapterChallenge(),spawnAt:0,storedEvolution:false,classicDragon:false,tracked:undefined as SkillId|undefined,bolts:[] as import('./woool').DragonBolt[],branches:{} as Partial<Record<Fork,Branch>>,meteors:[] as import('./woool').Ember[],moonReturn:undefined as {at:number;damage:number;dir:number}|undefined,contactReadyAt:0,manualGear:false,bag:[] as {itemId:string;paid:number}[],legacyPace:false,eliteAt:60,bossAt:PHASE_INTERVAL,finalBossId:0,finalBossDefeated:false,overtimeEndsAt:0,timedOut:false,respecs:2,supplyBosses:[] as number[],suppliesBought:0,equipmentPreference:'offense' as EquipmentPreference,equipmentLocks:[] as Slot[],seenSkills:[] as SkillId[],mainSkills:[] as SkillId[],focusMisses:{} as Partial<Record<SkillId,number>>,eliteDefeats:0,rerolls:3,charms:{} as Record<string,number>,evolved:[] as SkillId[],evoReadyAt:{} as Partial<Record<SkillId,number>>,chests:[] as {id:number;x:number;y:number;eligible:boolean}[],nextChest:1,choiceChest:false,toast:'',end:false};}
 /** The three starters unlock a combat effect at rank four in addition to the shared stat growth. */
 export const survivalLateGrowth=(id:SkillId)=>SURVIVAL_LATE_GROWTH[id];
 export function survivalDescription(id:SkillId){
@@ -56,7 +56,7 @@ export function survivalGrowth(id:SkillId){
   cleave:{0:'正面180°；半径70px；单个近敌即可触发，优先覆盖敌群',3:'回斩身后敌人，造成一半伤害，冷却缩短10%'},
   fireball:{3:'火星溅射附近一名敌人（45%威力），冷却缩短8%，弹速提高20%'},
   talisman:{3:'火符命中首领时威力提高50%，冷却缩短8%，弹速提高15%'},
-  beam:{0:`沿直线贯穿怪群，基础冷却 ${SURVIVOR_BEAM_COOLDOWN} 秒。最多 520 像素，受侦测距离限制。`,3:"冷却缩短 10%，追加一道落雷，优先精英和首领。进化后改为狂龙紫电。"},
+  beam:{0:`沿直线贯穿怪群，基础冷却 ${SURVIVOR_BEAM_COOLDOWN} 秒。最多 520 像素，受侦测距离限制。`,3:"冷却缩短 10%，追加一道落雷，优先精英和首领。"},
   poison:{0:`1目标；持续6秒；基础冷却${SURVIVOR_POISON_COOLDOWN}秒；红毒减防15%`},
   invisible:{0:'隐身6秒；生命低于60%且近处有敌触发；移动/自动攻击不解除'},
   groupInvisible:{0:'自身及72px内友方隐身5秒；近敌触发，单人可用，行动不解除'},

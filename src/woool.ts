@@ -67,7 +67,34 @@ export function meteorRain(g:Game,center:Position,damage:number,radius:number){
   g.survival.meteors.push({x,y,radius:Math.min(165,radius*.85),damage:damage*.68,at:g.clock+i*.24,stage:'drop'});
  }
 }
+export type DragonBolt={at:number;targetId:number;damage:number};
+function strike(g:Game,e:Enemy,damage:number){
+ g.effect('dragon',e.x,e.y,0,14/16);
+ g.hit(e,damage,'evolution:lightning:alt','magic');
+}
+// Set the chain at cast time, then recheck targets on the combat clock. Pausing freezes all hops.
+export function dragonLightning(g:Game,targets:Enemy[],damage:number,limit:number){
+ const live=targets.filter(e=>e.hp>0&&g.attackLineClear(g.player,e));
+ const first=live.sort((a,b)=>priority(b)-priority(a))[0];
+ if(!first)return;
+ const chain=[first];
+ while(chain.length<limit){
+  const from=chain.at(-1)!;
+  const next=live.filter(e=>!chain.includes(e)&&rangeAt(from,e)<=210&&g.attackLineClear(from,e))
+   .sort((a,b)=>rangeAt(from,a)-rangeAt(from,b)||a.id-b.id)[0];
+  if(!next)break;
+  chain.push(next);
+ }
+ g.effect('dragonCast',g.player.x,g.player.y,0,7/15);
+ g.survival.bolts=chain.slice(1).map((e,i)=>({at:g.clock+.2*(i+1),targetId:e.id,damage:damage*2.25*Math.pow(.8,i+1)}));
+ strike(g,first,damage*2.25);
+}
 export function tickWoool(g:Game){
+ while(g.survival.bolts[0]?.at<=g.clock){
+  const bolt=g.survival.bolts.shift()!;
+  const e=g.enemies.find(t=>t.id===bolt.targetId&&t.hp>0);
+  if(e&&g.attackLineClear(g.player,e))strike(g,e,bolt.damage);
+ }
  const returning=g.survival.moonReturn;
  if(returning&&returning.at<=g.clock){
   g.survival.moonReturn=undefined;

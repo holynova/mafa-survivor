@@ -36,7 +36,10 @@ const survival=z.object({
   clearance:n.min(0).max(1.41),rate:n.min(.8).max(1.3),holdUntil:n.nonnegative(),
   bestTier:n.int().nonnegative(),lastPotion:n.nonnegative(),rescued:z.boolean(),
  }).strict().default(newPressure),
- branches:z.object({cleave:z.enum(['main','alt']).optional(),skeleton:z.enum(['main','alt']).optional()}).strict().default({}),
+ classicDragon:z.boolean().default(true),
+ tracked:skillId.optional(),
+ bolts:z.array(z.object({at:n.nonnegative(),targetId:id,damage:n.nonnegative()}).strict()).max(3).default([]),
+ branches:z.object({lightning:z.enum(['main','alt']).optional(),cleave:z.enum(['main','alt']).optional(),skeleton:z.enum(['main','alt']).optional()}).strict().default({}),
  moonReturn:z.object({at:n,damage:n.nonnegative(),dir:z.number().int().min(0).max(7)}).strict().optional(),
  meteors:z.array(point.extend({at:n,radius:n.positive().max(500),damage:n.nonnegative(),stage:z.enum(['drop','hit','burn'])}).strict()).max(40).default([]),
  storedEvolution:z.boolean().default(false),
@@ -61,6 +64,10 @@ export const survivorSaveSchema=z.object({version:z.literal(1),savedAt:z.number(
  if(legacyPace&&Object.values(branches).includes('alt'))return false;
  if(v.state.survival.moonReturn&&(!evolved.includes('cleave')||branches.cleave!=='alt'))return false;
  if(meteors.length&&!evolved.includes('explosion'))return false;
+ const s=v.state.survival;
+ if(s.tracked&&(s.evolved.includes(s.tracked)||!EVOLUTIONS[s.tracked]))return false;
+ if(branches.lightning==='alt'&&(s.classicDragon||evolved.includes('lightning')&&!charms.haste))return false;
+ if(s.bolts.length&&(branches.lightning!=='alt'||!evolved.includes('lightning')))return false;
  if(branches.cleave==='alt'&&evolved.includes('cleave')&&!charms.haste)return false;
  if(branches.skeleton==='alt'&&evolved.includes('skeleton')&&!charms.life)return false;
  const challenge=v.state.survival.challenge;

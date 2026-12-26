@@ -59,7 +59,7 @@ export function SurvivorHud({onSkillClick,interactive}: {onSkillClick:(id:SkillI
      const pack=s.id==='skeleton'||s.id==='beast'?summonCapacity(game,s):null;
      const name=evolved?routeFor(game,s.id)?.recipe.name??def.name:def.name;
      const count=pack?pack.owned+'/'+pack.cap:'';
-     return <button className={`mir-skill-slot${evolved?' is-evolved':''}`} key={s.id}
+     return <button className={`mir-skill-slot${evolved?' is-evolved':''}`} key={s.id} data-skill={s.id}
        aria-label={`${name} ${s.rank}级${count?" · 存活 "+count:""} · ${status.label}，点击管理技能`} title={`${name} · ${status.label}`} onClick={()=>onSkillClick(s.id)}>
       <SkillIcon id={s.id} evolved={evolved}/>
       {count&&<span className="mir-pack-count" aria-hidden="true">{count}</span>}

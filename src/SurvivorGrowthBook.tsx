@@ -1,5 +1,6 @@
 import {Recipe} from './EvolutionBook';
-import {EVOLUTIONS} from './survivor';
+import {routes,runRoutes} from './survivor-evolutions';
+import {game} from './game';
 import {useState} from 'react';
 import {SKILLS,type SkillId} from './spells';
 import type {ClassId} from './classes';
@@ -26,6 +27,6 @@ export function SurvivorGrowthBook({classId,skills=[],expanded=false}:{classId:C
    <li key={i} className={rank>=i+1?'survivor-met':''}>
     <b>{i+1}级{rank===i+1?' · 当前':''}</b><span>{skillText(step.label)}</span>
    </li>)}</ol>
-  <div className="recipe-book">{EVOLUTIONS[skill.id]?<Recipe id={skill.id} live={!expanded}/>:<p>这招没有金箱进化，升至 8 级即为满级。</p>}</div>
+  <div className="recipe-book">{(expanded?routes(skill.id):runRoutes(game,skill.id)).length?<Recipe id={skill.id} live={!expanded}/>:<p>这招没有金箱进化，升至 8 级即为满级。</p>}</div>
  </details>;
 }

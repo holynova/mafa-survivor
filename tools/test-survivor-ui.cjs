@@ -84,17 +84,17 @@ async function check(browser,width,height){
   await shot('cards');
   const reroll=await p.locator('.bronze-reroll').boundingBox();
   assert(reroll.y+reroll.height<=height,'reroll outside viewport');
-  assert.equal(await p.locator('.survivor-choice > img.mir-skill-icon').count(),2);
+  assert.equal(await p.locator('.survivor-choice .crest img.mir-skill-icon').count(),2);
   await p.waitForFunction(()=> {
-    const ctx=document.querySelector('.survivor-choice .mir-passive-icon canvas')?.getContext('2d');
-    return ctx&&ctx.getImageData(0,0,48,48).data.some((v,i)=>i%4===3&&v>0);
+    const img=document.querySelector('.survivor-choice[data-kind=charm] .crest img');
+    return img?.naturalWidth>0;
   });
   await p.evaluate(async()=>{
    const g=window.__MAFA__,{survivalChoicePool}=await import('/src/survivor.ts');
    const boot=survivalChoicePool(g).find(c=>c.id==='p:swift');
    g.choices[2]=boot;g.emit();
   });
-  const boots=p.locator('.survivor-choice .mir-passive-icon img[src*="field/icons/swift.png"]');
+  const boots=p.locator('.survivor-choice[data-kind=charm] .crest img[src*="field/icons/swift.png"]');
   await boots.waitFor();
   assert(await boots.evaluate(async img=>{await img.decode();return img.naturalWidth>0}));
   await p.locator('.survivor-choice').first().click();

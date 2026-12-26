@@ -32,7 +32,7 @@ footer{text-align:center;margin-top:24px}
 import {allRoutes} from '/src/survivor-evolutions.ts';
 import {getSkill} from '/src/spells.ts';
 import {CHARMS} from '/src/survivor.ts';
-const tips={rush:'空格或点冲撞，沿路斩敌',wind:'开盾后受击，击退近敌',iron:'靠近怪群，挨打后反震',meteor:'连续落星，余火灼烧',moon:'贴近怪群，旋斩两轮',legion:'八只强化骷髅协同作战',roar:'敌人近身时震退并眩晕',dragon:'射线贯穿后连锁落雷',thunder:'刺杀命中后爆发剑气',curse:'骷髅近战命中引发冥火'};
+const tips={rush:'空格或点冲撞，沿路斩敌',wind:'开盾后受击，击退近敌',iron:'靠近怪群，挨打后反震',meteor:'连续落星，余火灼烧',moon:'贴近怪群，旋斩两轮',legion:'八只强化骷髅协同作战',roar:'敌人近身时震退并眩晕',dragon:'紫电锁定强敌，接连追击',thunder:'刺杀命中后爆发剑气',curse:'骷髅近战命中引发冥火'};
 for(const [role,name] of Object.entries({wizard:'法师',warrior:'战士',taoist:'道士'})){
  const article=document.createElement('article');
  article.innerHTML='<h2>'+name+'</h2>';

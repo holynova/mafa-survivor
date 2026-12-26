@@ -6,8 +6,10 @@ import {game} from './game';
 import {assetUrl} from './release';
 import type {SkillId} from './spells';
 import {CHARMS,EVOLUTIONS,evolutionReadiness} from './survivor';
-import {evolutionRank,isFork,planBranch,routes} from './survivor-evolutions';
+import {evolutionRank,isFork,planBranch,routes,routeFor,runRoutes,trackRoute,type Route} from './survivor-evolutions';
 import {SkillIcon} from './SurvivorHud';
+import {isTracked,project} from './evolution-offer';
+import {EvolutionPreview} from './EvolutionPreview';
 import './recipes.css';
 
 const icon=(id:string)=><img src={assetUrl('../field/icons/'+id+'.png')} alt="" draggable={false}/>;
@@ -28,7 +30,8 @@ function RecipeFocus({id}:{id:SkillId}){
 
 export function Recipe({id,live}:{id:SkillId;live:boolean}){
  const state=live?evolutionReadiness(game,id):null;
- const paths=routes(id,live&&game.survival.legacyPace);
+ const paths=live?runRoutes(game,id):routes(id);
+ const [preview,setPreview]=useState<Route>();
  const need=state?.requiredRank??evolutionRank(false);
  const {branches,charms}=game.survival;
  const planned=isFork(id)?branches[id]:undefined;
@@ -46,7 +49,10 @@ export function Recipe({id,live}:{id:SkillId;live:boolean}){
     <small>{done?'✓ 已使用':!state?'消耗 1 箱':state.stored?'✓ 已寄存':gold?'地上 '+state.eligibleChests+' 箱':'未获得'}</small></span></div>
   </div>
   <div className="tree-fork" data-dual={paths.length>1}>
-   {paths.map(({branch,icon:art,recipe})=>{
+   {paths.map(path=>{
+    const {branch,icon:art,recipe}=path;
+    const tracking=live&&isTracked(game,path);
+    const status=live&&project(game,path);
     const held=live&&!!charms[recipe.charm];
     const full=live&&!held&&Object.keys(charms).length>=6;
     const selected=live&&branch===(done?planned??'main':planned);
@@ -62,29 +68,45 @@ export function Recipe({id,live}:{id:SkillId;live:boolean}){
         selected?'已指定':live&&planned?'已暂缓':held&&learned?state?.stored?'继续后开箱':gold?'去拾取金箱':'等待金箱':art?'传世绝学':'玛法绝学'}</small></span></div>
      </div>
      <p>{recipe.description}</p>
+     {status&&!closed&&!done&&<strong className="tree-goal">{planned&&!selected?'切换分支后 · ':''}{status.verdict}</strong>}
+     <div className="tree-actions">
+      <button className="recipe-focus" onClick={()=>setPreview(path)}>招式对照</button>
+      {editable&&<button className="recipe-focus" aria-pressed={tracking} disabled={!!(status&&status.blocked)&&!tracking}
+       onClick={()=>trackRoute(game,path)}>{tracking?'取消追踪':'追踪'+recipe.name}</button>}
      {editable&&paths.length>1&&<button className="recipe-focus" aria-pressed={selected} disabled={full&&!selected}
        onClick={()=>planBranch(game,id,branch)}>{selected?'取消指定':'指定'+recipe.name}</button>}
+     </div>
     </div>;
    })}
   </div>
+  {preview&&<EvolutionPreview paths={[preview]} close={()=>setPreview(undefined)}/>}
   {editable&&<RecipeFocus id={id}/>}
  </article>;
 }
 
 export function EvolutionBook({classId}:{classId?:ClassId}){
  const live=!classId,legacy=live&&game.survival.legacyPace;
- const ids=(Object.keys(EVOLUTIONS) as SkillId[]).filter(id=>getSkill(id).classId===(classId??game.classId));
+ const pathsFor=(id:SkillId)=>live?runRoutes(game,id):routes(id);
+ const ids=(Object.keys(EVOLUTIONS) as SkillId[]).filter(id=>pathsFor(id).length&&getSkill(id).classId===(classId??game.classId));
  const progress=(id:SkillId)=>{
   const r=evolutionReadiness(game,id)!;
-  return r.evolved?-1:r.rank+Number(r.hasCharm);
+  return game.survival.tracked===id?100:r.evolved?-1:r.rank+Number(r.hasCharm);
  };
  if(live)ids.sort((a,b)=>progress(b)-progress(a));
  else ids.sort((a,b)=>Number(isFork(b))-Number(isFork(a)));
- return <section className="recipe-book" aria-label="进化图鉴">
-  <h3>进化图鉴 · {ids.reduce((n,id)=>n+routes(id,legacy).length,0)} 条路线</h3>
-  <p>技能升到 {evolutionRank(legacy)} 级，升级时选配套护符。穿同名装备无效。{legacy?'8 分钟后出生的首领必掉金箱，每两只精英掉一箱。':'02:00 起击败精英或首领可捡金箱，提前捡到能存一箱。'}</p>
+ const sample=live?routeFor(game,ids[0])!:pathsFor(ids[0])[0];
+ return <section className="recipe-book"  aria-label="进化图鉴">
+  <h3>进化图鉴 · {ids.reduce((n,id)=>n+pathsFor(id).length,0)} 条路线</h3>
+  <div className="tree-steps">
+   <span><SkillIcon id={ids[0]}/>① 练到 {evolutionRank(legacy)} 级</span>
+   <span>{icon(sample.recipe.charm)}② 选配套护符</span>
+   <span>{icon('gold')}③ 拾取金箱</span>
+  </div>
+  <p>护符在升级时选择，穿同名装备无效。{legacy?'8 分钟后出生的首领必掉金箱，每两只精英掉一箱。':'02:00 起击败精英或首领可捡金箱，提前捡到能存一箱。'}</p>
+  <details className="tree-rules"><summary>分支如何选择 · 主修与追踪</summary>
   {!legacy&&ids.some(isFork)&&<p className="tree-notice">同一招只能选一条分支。{live?'指定后只等该分支，开箱前可改。':'暂停后可指定分支。'}未指定时，一条就绪自动进化，多条就绪由你选。</p>}
-  {live&&<p>主修影响升级推荐，不会替换已学技能。每箱进化一招，护符可以共用。</p>}
+  <p>追踪会指定分支，优先推荐缺少的技能和护符，不占主修位。取消追踪后仍保留指定，可单独取消。每箱进化一招，护符可以共用。</p>
+  </details>
   {ids.map(id=><Recipe id={id} key={id} live={live}/>)}
   {!legacy&&<p>进化后还能升到 8 级。额外拾取的金箱可用来强化。</p>}
  </section>;

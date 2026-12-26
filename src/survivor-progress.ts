@@ -11,14 +11,15 @@ const suggestedRoute:readonly MapId[]=['biche','stone','centipede','woma','shimu
 export function recommendedChapter(progress:SurvivorProgress){
  return suggestedRoute.find(id=>!progress.won.includes(id));
 }
-const discovery=z.enum([...SKILL_IDS,'cleave:alt','skeleton:alt']);
-const schema=z.object({version:z.literal(1),roleBest:z.partialRecord(z.enum(CLASS_IDS),z.number().finite().min(0).max(1200)).default({}),wardUnlocked:z.boolean().default(false),best:z.partialRecord(z.enum(MAP_IDS),z.number().finite().min(0).max(1200)),visited:z.array(z.enum(MAP_IDS)).max(10),won:z.array(z.enum(MAP_IDS)).max(10),evolved:z.array(discovery).max(SKILL_IDS.length+2)}).strict();
+const discovery=z.enum([...SKILL_IDS,'cleave:alt','skeleton:alt','lightning:alt']);
+const schema=z.object({version:z.literal(1),roleBest:z.partialRecord(z.enum(CLASS_IDS),z.number().finite().min(0).max(1200)).default({}),wardUnlocked:z.boolean().default(false),best:z.partialRecord(z.enum(MAP_IDS),z.number().finite().min(0).max(1200)),visited:z.array(z.enum(MAP_IDS)).max(10),won:z.array(z.enum(MAP_IDS)).max(10),evolved:z.array(discovery).max(SKILL_IDS.length+3)}).strict();
 export type SurvivorProgress=z.infer<typeof schema>;
 export const newSurvivorProgress=():SurvivorProgress=>({version:1,roleBest:{},wardUnlocked:false,best:{},visited:[],won:[],evolved:[]});
 export function readSurvivorProgress(storage:Pick<Storage,'getItem'>):SurvivorProgress{
  let progress=newSurvivorProgress();try{const r=schema.safeParse(JSON.parse(storage.getItem(SURVIVOR_PROGRESS_KEY)??'null'));if(r.success)progress=r.data;}catch{/* Keep the game playable when browser storage is unavailable. */}
  // Migrate earned results from the earlier playable branch without relocking visited chapters.
  for(const row of readSurvivorRecords(storage)){progress.roleBest[row.classId]=Math.max(progress.roleBest[row.classId]??0,Math.min(1200,row.seconds));progress.best[row.mapId]=Math.max(progress.best[row.mapId]??0,Math.min(1200,row.seconds));if(!progress.visited.includes(row.mapId))progress.visited.push(row.mapId);if(row.won&&!progress.won.includes(row.mapId))progress.won.push(row.mapId);for(const id of row.evolved){const key=discovery.safeParse(id);if(key.success&&!progress.evolved.includes(key.data))progress.evolved.push(key.data);}}
+ progress.evolved=[...new Set(progress.evolved.map(k=>k==='beam'?'lightning:alt' as const:k))];
  return progress;
 }
 export function chapterRequirement(map:MapId){const index=CHAPTER_PATH.indexOf(map);return index<=0?null:{map:CHAPTER_PATH[index-1],seconds:index===1?300:index===2?480:600};}

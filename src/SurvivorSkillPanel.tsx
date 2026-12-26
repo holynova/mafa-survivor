@@ -8,9 +8,9 @@ import {SurvivorBuildFocus} from './SurvivorBuildFocus';
 import {SurvivorGrowthBook} from './SurvivorGrowthBook';
 import {EvolutionBook} from './EvolutionBook';
 export function SurvivorSkillPanel({initialSelected,initialTab,onBack}: {
- initialSelected:SkillId|null; initialTab:'skills'|'equipment'; onBack:()=>void;
+ initialSelected:SkillId|null; initialTab:import('./SurvivorPause').BuildTab; onBack:()=>void;
 }){
- const [tab,setTab]=useState<typeof initialTab|'recipes'>(initialTab);
+ const [tab,setTab]=useState<typeof initialTab>(initialTab);
  return <section className="survivor-panel survivor-skill-panel" data-tree={tab==='recipes'} role="dialog" aria-modal="true" aria-labelledby="bronze-build-title">
     <GamePopupClose label="关闭技能与装备" onClose={onBack}/>
   <h2 className="bronze-plaque" id="bronze-build-title">技能与装备</h2>

@@ -8,7 +8,7 @@ import {stompRadius,stompWindup,stompRecovery} from './boss-timing';
 import {canStartMajorAttack} from './attack-budget';
 import {LEGACY_DURATION,survivorExpNeeded} from './survivor-pacing';
 import {snapshotSurvival,parseSurvivalSave} from './survivor-save';
-import {legion,defensiveReaction,empowered,meteorRain,tickWoool,spinningSlash,rushLanding} from './woool';
+import {dragonLightning,legion,defensiveReaction,empowered,meteorRain,tickWoool,spinningSlash,rushLanding} from './woool';
 import type {wooolEffects} from './woool';
 import {updateRift, type Rift} from "./rift";
 import {survivalBonuses,survivalGrowth,tuneSurvivalEnemy,newSurvival,survivalTick,survivalChoices,chooseSurvival,survivalDeath,survivalSplash,FINAL_OVERTIME_SECONDS,BUILD_GUIDES} from "./survivor";
@@ -2086,7 +2086,9 @@ export class Game {
         });
       }
     } else if (s.id === "lightning") {
-      for (const e of targets.slice(0, Math.min(this.survivorMode?4:3, 1 + s.count))) {
+      if(empowered(this,'lightning')&&this.survival.branches.lightning==='alt'){
+        dragonLightning(this,targets,this.magicDamage(15,s),s.rank>=8?4:3);
+      } else for (const e of targets.slice(0, Math.min(this.survivorMode?4:3, 1 + s.count))) {
         this.hit(e, this.magicDamage(15, s), s.id);
         this.effect("lightning", e.x, e.y, 0, 0.5);
       }
