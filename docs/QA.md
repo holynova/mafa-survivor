@@ -1,3 +1,17 @@
+# v1.6.0 进化反馈与路线追踪 · 2026-12-26
+
+- 运行 pnpm test --maxWorkers=1。141 个文件共 1451 项。新增覆盖选前推演无副作用、多配方选择、满栏、追踪与主修共存、旧开箱、七级与八级紫电延时伤害、暂停恢复和重修清除。
+- pnpm run assets:check、pnpm run assets:visual-check、pnpm run build 通过。类型检查包含在构建中。主脚本压缩前约 1983 kB，gzip 578 kB，仍有体积提示。预览复用现有图集，未新增整份游戏包或录制视频。
+- Vite 端口 5178。为 PLAYWRIGHT_PATH 设置本机 Playwright 包路径后，运行 node tools/test-evolution-ui.cjs。覆盖 1280×800、844×390、320×568、390×844。测试在隔离存档中选择强化、查看招式时按数字键、关闭对照、触发庆祝、重播、查看指定技能详情、追踪下一条路线、切换设置、保存续玩及实战紫电伤害。
+- 用 node tools/test-survivor-ui.cjs 复测原大厅和新手卡片，用 node tools/test-woool.cjs、node tools/test-branches.cjs 复测十招和分支。node tools/test-field.cjs 检查图鉴、主修替换、法术与音乐。node tools/test-survivor-slots.cjs 检查标签页接管、老记录、放弃、容量不足与通关清档。浏览器为本机 Chrome，手机尺寸是模拟，未验证实体手机。
+- 三职业普通局固定策略 18 局，17 局通关。首次进化 03:00 至 04:39，中位数 03:19。比奇战士种子 176 在 03:12 被半兽勇士近战击倒，与 v1.5.0 同样。另测法师雷电起手、指定紫电分支，6 局均获得紫电并通关，首次进化 03:08 至 03:36。两组共 231 次存档检查。模拟可读战斗状态，不能据此推算真人胜率。
+- 结果保存在 .artifacts/v16，旧脚本输出也会写入 .artifacts/mir、.artifacts/field-guide、.artifacts/v15。dist 和 .cache/game-public-build 可用 pnpm run build 重建。以下命令可重跑两组模拟。
+
+```sh
+node tools/simulate-survival.mjs --strategy=dual --maps=biche,mine --seeds=42,176,17 --hunt-elites --seek-experience --seek-chests --use-recovery --check-save --out=.artifacts/v16/tempo.json
+node tools/simulate-survival.mjs --strategy=dual --maps=biche,mine --roles=wizard --starter=alternative --main-skills=lightning,explosion --alternate-branch=lightning --seeds=42,176,17 --hunt-elites --seek-experience --seek-chests --use-recovery --check-save --out=.artifacts/v16/dragon.json
+```
+
 # v1.5.0 传世绝学 · 2026-12-26
 
 - pnpm test --maxWorkers=1 全量 140 个文件、1444 项通过。pnpm run assets:check 核验补充图集 1383 帧、18 个图标。pnpm run assets:visual-check 无失败。pnpm run build 通过，主包压缩前 1966 kB、gzip 571 kB，仍有分块体积警告。
