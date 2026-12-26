@@ -8,6 +8,7 @@ import {stompRadius,stompWindup,stompRecovery} from './boss-timing';
 import {canStartMajorAttack} from './attack-budget';
 import {LEGACY_DURATION,survivorExpNeeded} from './survivor-pacing';
 import {snapshotSurvival,parseSurvivalSave} from './survivor-save';
+import type {wooolEffects} from './woool';
 import {updateRift, type Rift} from "./rift";
 import {survivalBonuses,survivalGrowth,tuneSurvivalEnemy,newSurvival,survivalTick,survivalChoices,chooseSurvival,survivalDeath,survivalSplash,FINAL_OVERTIME_SECONDS,BUILD_GUIDES} from "./survivor";
 import {
@@ -199,7 +200,7 @@ export type Drop = Entity & {
   count?:number;
 };
 export type Fx = Entity & {
-  kind: SkillId | "hit" | "cast" | "beastflame" | "talismanHit" | "womaShock" | "overlordBlade" | "overlordDeath";
+  kind: SkillId | typeof wooolEffects[number] | "hit" | "cast" | "beastflame" | "talismanHit" | "womaShock" | "overlordBlade" | "overlordDeath";
   dir?: number;
   life: number;
   total: number;
@@ -2181,6 +2182,16 @@ export class Game {
       if (!hits.length) return;
       for (const e of hits)
         this.hit(e, this.magicDamage(s.id === "hellfire" ? 18 : 24, s), s.id);
+      // Charge the first lightning strike at rank four. Once evolved, the
+      // chained spell owns the proc so no target receives two bonus bolts.
+      if(s.id==='beam'&&s.rank>=4&&this.survivorMode&&!this.survival.legacyPace&&!this.survival.evolved.includes('beam')){
+        const live=targets.filter(t=>t.hp>0);
+        const bolt=live.find(t=>t.elite||isBossKind(t.kind))??live[0];
+        if(bolt){
+          this.effect('lightning',bolt.x,bolt.y,20,.45);
+          this.hit(bolt,this.magicDamage(24,s),'beam');
+        }
+      }
       const lineFx=this.effect(
         s.id,
         p.x,

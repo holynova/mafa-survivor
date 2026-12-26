@@ -1,3 +1,12 @@
+# v1.4.0 传世三式 · 2026-12-26
+
+- 最后一次调整后首次全量运行通过 1427/1428 项，一项长局超过 20 秒。高负载下重跑全量时长局与矿洞也发生超时。保留原有限制，分别单跑 tests/long-run.test.ts 和 tests/mine-combat.test.ts，4/4 与 13/13 项通过。日志为 test-final.log、full-retry.log、long-retry.log、mine-retry.log。
+- 三职业测试使用各自角色真实开局，在隔离上下文内设置技能等级、护符与金箱，触发进化后模拟命中，检查伤害记录和原版帧加载，再经保存、回大厅和刷新复查。浏览器命令为 node tools/test-woool.cjs、node tools/test-field.cjs、node tools/test-survivor-ui.cjs，按需设置 PLAYWRIGHT_PATH。通用界面复测含 320×568、390×844、844×390、1280×800。
+- 本轮运行 pnpm test --maxWorkers=1、pnpm run assets:check、pnpm run assets:visual-check、pnpm run build。补充校验覆盖五种怪物与四套法术的 1224 帧和 9 张图标，校验文件大小、帧索引、裁切矩形和图标格式。基础原图另走原有脚本。
+- 进化路线模拟用 node tools/simulate-survival.mjs --roles=wizard --maps=biche,mine --main-skills=beam,fireball --strategy=dual --seeds=42,176,17,23,905,2026 --hunt-elites --seek-experience --seek-chests --use-recovery --check-save。战士用 warrior、thrust,cleave，道士用 taoist、skeleton,talisman，各用 42、176 两组种子。机器按两技能均分升级，结果不能当作真人胜率。初始法师两图四局均未进化，单纯提高精英瞄准优先级会损失清群能力，最终保留密集射线并在四级追加落雷。
+- 最终模拟中，法师 12 局有 10 局获得狂龙紫电、7 局通关，战士 4 局均获得雷霆剑法、2 局通关，道士 4 局有 2 局获得幽冥火咒、1 局通关。20 局共经历 158 次存档检查。比奇的召唤路线在这两颗种子下均未成型，仍需真人复核。
+- 本地场景 tools/woool-trial.html?survivor&skill=dragon、thunder、curse 隔离 localStorage。三个入口均通过浏览器点击继续并记录到对应进化伤害。截图、模拟日志和脚本保留在 .artifacts/field-guide。重跑 bash .artifacts/field-guide/retest.sh bolt 测法师，bash .artifacts/field-guide/simulate.sh 测三职业双种子，node .artifacts/field-guide/try.cjs 测三个本地入口。
+
 # v1.3.0 进化图鉴与首领招式 · 2026-12-26
 
 - pnpm test --maxWorkers=1 通过 138 个文件、1418 项测试。新增覆盖 27 种招式蓄力与读档、五套八方向动作序列、经典电系帧序和光束长度。运行 pnpm run assets:check、pnpm run assets:visual-check、pnpm run build。基础素材校验不含补充图集。

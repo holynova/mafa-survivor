@@ -1,6 +1,18 @@
 import type {Enemy,Fx} from "./game";
-export type EffectSprite = {animation:string;x:number;y:number;time:number;depth:number;frameRate?:number;scale?:number;rotation?:number};
-export function effectSprites(f:Fx,classic=false):EffectSprite[]{
+export type EffectSprite = {animation:string;x:number;y:number;time:number;depth:number;frameRate?:number;scale?:number;rotation?:number;flipX?:boolean};
+export function effectSprites(f:Fx,classic=false,storm=false):EffectSprite[]{
+ const age=f.total-f.life;
+ if(f.kind==='dragon'||f.kind==='dragonCast'||f.kind==='curse'){
+  const [frames,scale,dy]=f.kind==='dragon'?[14,.58,4]:f.kind==='dragonCast'?[7,.7,-12]:[9,.62,-8];
+  return [{animation:f.kind,x:f.x,y:f.y+dy,time:age,depth:f.y+24,frameRate:frames/f.total,scale}];
+ }
+ if(f.kind==='thunder'){
+  const dir=f.dir??4;
+  return [{animation:'thunder/'+(dir>4?8-dir:dir),flipX:dir>4,x:f.x,y:f.y-4,time:age,depth:f.y+24,frameRate:12/f.total,scale:f.radius/245}];
+ }
+ if(storm&&f.kind==='nova'&&!f.ground){
+  return [{animation:'storm',x:f.x,y:f.y-5,time:age,depth:f.y+.2,frameRate:14/f.total,scale:f.radius/143}];
+ }
  if(f.kind==="hellfire") {
   const angle=f.aimAngle??((f.dir??4)-2)*Math.PI/4,age=f.total-f.life;
   // Fixed ground-fire patches retain their original pixels; the cast direction
@@ -15,7 +27,7 @@ export function effectSprites(f:Fx,classic=false):EffectSprite[]{
   const offset=Math.PI/5*((f.spread??1)-1),angle=((f.dir??4)-2)*Math.PI/4;
   return (offset>0 ? [-offset,0,offset] : [0]).map(rotation=>({animation:`beastflame/${f.dir??4}`,x:f.x,y:f.y,time:f.total-f.life,depth:Math.max(2100,f.y+300),scale:f.radius/140,rotation:rotation+(f.aimAngle??angle)-angle}));
  }
- if(classic&&f.kind==='nova'){
+ if(f.kind==='nova'){
   return [{animation:'nova',x:f.x,y:f.y,time:f.total-f.life,depth:f.y-.5,
     frameRate:8/f.total,scale:f.radius/140}];
  }

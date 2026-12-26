@@ -1,3 +1,4 @@
+import woool from './woool-atlas.json';
 import roster from './field-atlas.json';
 import type {Manifest} from './renderer';
 
@@ -13,6 +14,15 @@ export function addFieldAssets(manifest:Manifest) {
    manifest.frames[name]={texture,width,height,originX,originY,dx:24-originX,dy:16-originY};
    const end=name.lastIndexOf('/');
    (manifest.animations[name.slice(0,end)]??=[])[Number(name.slice(end+1))]=name;
+  }
+ }
+ for(const {key,width,height,bytes,frames} of woool){
+  manifest.pages.push({key,width,height,bytes,lazy:true,image:'../field/'+key+'.webp',data:'../field/'+key+'.json'});
+  for(const [name,[w,h,originX,originY]] of Object.entries(frames)){
+   manifest.frames[name]={texture:key,width:w,height:h,originX,originY,dx:24-originX,dy:16-originY};
+   const end=name.lastIndexOf('/');
+   const clip=manifest.animations[name.slice(0,end)]??=[];
+   clip[Number(name.slice(end+1))]=name;
   }
  }
  return manifest;

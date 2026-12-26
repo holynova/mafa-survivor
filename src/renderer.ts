@@ -1,3 +1,4 @@
+import {wooolEffects} from './woool';
 import {signature} from './signatures';
 import {addFieldAssets} from './field-assets';
 import {footstepKey} from './footsteps';
@@ -6,7 +7,7 @@ import {enemyActionCue} from "./enemy-action-cue";
 import {ordinaryHealthBarIds} from './health-bar-visibility';
 
 import {runtimeDiagnostics,observeRuntime} from "./runtime-diagnostics";
-import {classicSpells,visualPreferences,DEFAULT_VISUAL,floatingPresentation,effectOpacity} from './visual-settings';
+import {stormSpells,classicSpells,visualPreferences,DEFAULT_VISUAL,floatingPresentation,effectOpacity} from './visual-settings';
 import {atlasResidency,unusedAtlasPages} from './asset-residency';
 import {heroThreat,eliteScale,monsterName,enemyDangerZones,type DangerZone} from './encounters';
 import {drawHeroFooting,DANGER_DEPTH,drawDanger,enemyMagic} from './danger-render';
@@ -427,6 +428,7 @@ class BattleScene extends Phaser.Scene {
       .setAlpha(alpha)
       .setScale(scale)
       .setRotation(0)
+      .setFlipX(false)
       .clearTint();
   }
   private queuePages(missing:Iterable<string>,limit=4) {
@@ -601,6 +603,7 @@ class BattleScene extends Phaser.Scene {
     frameRate = 10,
     rotation = 0,
     alpha = 1,
+    flipX = false,
   ) {
     if (isGraybox) {
       this.bars
@@ -621,9 +624,9 @@ class BattleScene extends Phaser.Scene {
         true,
         rotation===0,
       );
-      if(rotation) {
+      if(rotation||flipX) {
         const frame=assets.frames[frames[Math.floor(time*frameRate)%frames.length]];
-        this.bodies.get(key)?.setOrigin(frame.originX/frame.width,frame.originY/frame.height).setPosition(x,y).setRotation(rotation);
+        this.bodies.get(key)?.setFlipX(flipX).setOrigin(flipX?1-frame.originX/frame.width:frame.originX/frame.width,frame.originY/frame.height).setPosition(x,y).setRotation(rotation);
       }
     }
   }
@@ -972,7 +975,7 @@ class BattleScene extends Phaser.Scene {
             ),
           );
         } else {
-          effectSprites(f,classicSpells).forEach((sprite,index)=>this.fx(
+          effectSprites(f,classicSpells,stormSpells).forEach((sprite,index)=>this.fx(
             "fx-" + f.id+"-"+index,
             sprite.animation,
             sprite.x,
@@ -982,7 +985,8 @@ class BattleScene extends Phaser.Scene {
             sprite.scale??(["explosion", "ice", "nova", "repulse"].includes(f.kind)
               ? Math.max(0.8, f.radius / 120)
               : 1),
-            sprite.frameRate,sprite.rotation,(f.alpha??1)*effectOpacity(f.kind,visual.effects),
+            sprite.frameRate,sprite.rotation,(f.alpha??1)*effectOpacity(f.kind,visual.effects)*
+              (visual.reduceFlash&&(wooolEffects.some(k=>k===f.kind)||f.kind==='nova'||f.kind==='beam')?.5:1),sprite.flipX,
           ));
         }
       }

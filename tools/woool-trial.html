@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>玛法幸存者 · 传世三式试玩</title>
+  <base href="/">
+</head>
+<body style="background:#16120e;color:#ecd3a1">
+  <div id="world"></div>
+  <div id="root">正在准备传世技能试玩…</div>
+  <script type="module">
+    // Local Vite fixture only. All game modules, even their initializers, see
+    // an empty in-memory store. Reloading the page resets the whole trial.
+    if(!import.meta.env.DEV) throw Error('仅限本地试玩');
+    const store = new Map();
+    Object.defineProperty(window, 'localStorage', {value:{
+      getItem: key => store.get(key) ?? null,
+      setItem: (key,value) => store.set(key,String(value)),
+      removeItem: key => store.delete(key),
+      clear: () => store.clear(),
+      key: i => [...store.keys()][i] ?? null,
+      get length(){return store.size}
+    }});
+    const {Game,game}=await import('/src/game.ts');
+    game.survivorMode=true;
+    const {setLobbyAssetSelection,initializeGameAssets,readyListeners}=await import('/src/renderer.ts');
+    const trials={dragon:['wizard','beam'],thunder:['warrior','thrust'],curse:['taoist','skeleton']};
+    const [role,id]=trials[new URLSearchParams(location.search).get('skill')]??trials.dragon;
+    setLobbyAssetSelection(role,'biche');
+    await new Promise(resolve=>{
+      const ready=()=>{readyListeners.delete(ready);resolve()};
+      readyListeners.add(ready);
+      initializeGameAssets();
+    });
+    const {SURVIVOR_SAVE_KEY}=await import('/src/survivor-save.ts');
+    const {survivorGuide}=await import('/src/survivor-guide.ts');
+    const {EVOLUTIONS,CHARMS}=await import('/src/survivor.ts');
+    const g=new Game();
+    g.survivorMode=true;
+    g.start('normal',176,role,false,'biche');
+    const recipe=EVOLUTIONS[id],charm=CHARMS.find(c=>c.id===recipe.charm);
+    g.survival.charms[charm.id]=1;
+    g.upgrades[charm.stat]=charm.value;
+    g.recompute();
+    g.level=9;
+    g.clock=125;
+    g.wave=3;
+    g.survival.eliteAt=143;
+    g.survival.bossAt=170;
+    const skill=g.newSkill(id,8);
+    g.skills=[skill];
+    g.survival.mainSkills=[id];
+    g.survival.evolved=[id];
+    g.survival.seenSkills=[id];
+    const points=g.navigation.reachablePoints(g.player,120,460).filter(p=>g.canStand(p.x,p.y));
+    const distance=p=>Math.hypot(p.x-1008,p.y-610);
+    points.sort((a,b)=>distance(a)-distance(b));
+    if(points[0])Object.assign(g.player,points[0]);
+    if(id==='skeleton')for(let i=0;i<4;i++){skill.cd=0;g.cast(skill);}
+    else skill.cd=.15;
+    const near=g.navigation.reachablePoints(g.player,68,175)
+      .filter(p=>g.canStand(p.x,p.y)&&g.attackLineClear(g.player,p));
+    for(let i=0;i<10&&near.length;i++){
+      const e=g.spawnEnemy('orc');
+      Object.assign(e,near[Math.floor(i*near.length/10)]);
+    }
+    g.survival.toast=recipe.name+' · 试玩';
+    document.title='玛法幸存者 · '+recipe.name+'试玩';
+    survivorGuide.skip();
+    localStorage.setItem(SURVIVOR_SAVE_KEY,JSON.stringify(g.snapshotSurvival()));
+    // Enter the normal pause screen. The player decides when combat starts.
+    const observer=new MutationObserver(()=>{
+      const resume=document.querySelector('.resume-current:enabled');
+      if(resume){observer.disconnect();resume.click()}
+    });
+    observer.observe(document.getElementById('root'),{subtree:true,childList:true,attributes:true});
+    await import('/src/main.tsx');
+  </script>
+</body>
+</html>

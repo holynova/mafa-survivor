@@ -43,3 +43,15 @@ export function toggleMainSkill(g:Game,id:SkillId){
 export function mainRecipeForChoice(g:Game,choice:Upgrade){
  return g.survival.mainSkills.filter(id=>EVOLUTIONS[id]?.charm===choice.id.slice(2)&&choice.id.startsWith('p:')&&!g.survival.evolved.includes(id));
 }
+
+/** Swap only the offer preference. Learned skills, ranks and gear are untouched. */
+export function replaceMainSkill(g:Game,previous:SkillId,id:SkillId){
+ const mains=g.survival.mainSkills;
+ if(!g.survivorMode||g.phase!=='paused'||getSkill(id).classId!==g.classId||
+    !mains.includes(previous)||mains.includes(id))return false;
+ g.survival.mainSkills=mains.map(current=>current===previous?id:current);
+ delete g.survival.focusMisses[previous];
+ delete g.survival.focusMisses[id];
+ g.emit();
+ return true;
+}

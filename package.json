@@ -1,6 +1,6 @@
 {
   "name": "mafa-survivor",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,8 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "assets:fetch": "python3 tools/import-assets.py",
-    "assets:field": "node tools/pack-field.mjs",
-    "assets:check": "node tools/check-assets.mjs",
+    "assets:field": "node tools/pack-field.mjs && node tools/pack-woool.mjs",
+    "assets:check": "node tools/check-field.mjs && node tools/check-assets.mjs",
     "build:release": "node tools/check-assets.mjs --release && npm run build",
     "assets:visual-check": ".venv/bin/python tools/check-visual-assets.py",
     "assets:audio-check": "python3 tools/check-audio.py",

@@ -1,4 +1,6 @@
 import './survivor-battle.css';
+import {wooolSkills} from './woool';
+import {EVOLUTIONS} from './survivor-evolutions';
 import {MAPS} from './content';
 import {summonCapacity} from './taoist';
 import {skillStatus} from './skill-status';
@@ -7,7 +9,8 @@ import {getSkill,type SkillId} from './spells';
 import {assetUrl,isGraybox} from './release';
 import {SURVIVAL_SECONDS,FINAL_BOSS_AT,LEGACY_DURATION,LEGACY_FINAL_AT,FINAL_OVERTIME_SECONDS} from './survivor-pacing';
 import {skillCooldown} from './skill-metrics';
-export function SkillIcon({id}:{id:SkillId}){
+export function SkillIcon({id,evolved=false}:{id:SkillId;evolved?:boolean}){
+ if(evolved&&!isGraybox&&wooolSkills[id])return <img className="mir-skill-icon" src={assetUrl('../field/icons/'+wooolSkills[id]+'.png')} alt="" draggable={false}/>;
  if(isGraybox||id==='reveal')return <span aria-hidden="true" className="mir-skill-fallback">{id==='reveal'?'启':getSkill(id).name[0]}</span>;
  return <img className="mir-skill-icon" src={assetUrl('ui/skills/'+id+'.png')} alt="" draggable={false}/>;
 }
@@ -54,10 +57,11 @@ export function SurvivorHud({onSkillClick,interactive}: {onSkillClick:(id:SkillI
      const def=getSkill(s.id), cooldown=skillCooldownView(s,game.stats.cooldown_reduction??0,game.survivorMode);
      const evolved=game.survival.evolved.includes(s.id),status=skillStatus(game,s);
      const pack=s.id==='skeleton'||s.id==='beast'?summonCapacity(game,s):null;
+     const name=evolved?EVOLUTIONS[s.id]?.name??def.name:def.name;
      const count=pack?pack.owned+'/'+pack.cap:'';
      return <button className={`mir-skill-slot${evolved?' is-evolved':''}`} key={s.id}
-       aria-label={`${def.name} ${s.rank}级${count?" · 存活 "+count:""} · ${status.label}，点击管理技能`} title={`${def.name} · ${status.label}`} onClick={()=>onSkillClick(s.id)}>
-      <SkillIcon id={s.id}/>
+       aria-label={`${name} ${s.rank}级${count?" · 存活 "+count:""} · ${status.label}，点击管理技能`} title={`${name} · ${status.label}`} onClick={()=>onSkillClick(s.id)}>
+      <SkillIcon id={s.id} evolved={evolved}/>
       {count&&<span className="mir-pack-count" aria-hidden="true">{count}</span>}
       {status.active&&<span className="mir-active-badge" aria-hidden="true">效</span>}
       {cooldown.ratio>0&&<span aria-hidden="true" className="mir-cooldown-shade" style={{background:`conic-gradient(#050403d9 ${cooldown.ratio*360}deg,transparent 0)`}}/>}

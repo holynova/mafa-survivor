@@ -10,7 +10,7 @@ export function availableSurvivorStarts(role:ClassId,roleBest:Partial<Record<Cla
 /** Opening support does not have to occupy a long-term damage focus slot. */
 export function survivorStartGuide(role:ClassId,requested?:SkillId):{main:SkillId[];text:string}{
  const starter=resolveSurvivorStart(role,requested),base=BUILD_GUIDES[role];
- if(starter==='skeleton')return {main:[...base.main],text:'骷髅起手协助战斗，随后主修火符与神兽；沿安全路线拾取金币经验，灵魂项链用于两条进化配方。'};
- if(starter==='thrust')return {main:['thrust','cleave'],text:'刺杀沿直线穿透，1级需要至少2个目标；随后补半月清理近身敌人，广域护符用于半月进化。'};
+ if(starter==='skeleton')return {main:[...base.main],text:'骷髅起手协助战斗，随后主修火符与神兽；沿安全路线拾取金币经验，想走幽冥火咒路线，可在进化页主修召唤骷髅并选灵魂项链。'};
+ if(starter==='thrust')return {main:['thrust','cleave'],text:'刺杀沿直线穿透，1级需要至少2个目标；随后补半月清理近身敌人，锋锐戒指可让刺杀进化为雷霆剑法。'};
  return {main:[starter,...base.main.filter(id=>id!==starter)].slice(0,2),text:starter==='lightning'?'雷电起手处理单体，随后补火球清怪；优先广域护符与火焰戒指。':base.text};
 }

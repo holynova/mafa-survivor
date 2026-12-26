@@ -6,11 +6,13 @@ import {skillExtras} from "./skill-growth";
 
 /** Frequent coverage in hordes; poison still cannot stack on a target. */
 export const SURVIVOR_POISON_COOLDOWN=1.6;
+export const SURVIVOR_BEAM_COOLDOWN=2;
 export function skillCooldown(s:Pick<Skill,"id"|"localCDR">,globalCDR=0,survivorMode=false) {
   if(getSkill(s.id).passive)return 0;
   const floor=s.id==="shield" ? 8 : ["ghost","armor"].includes(s.id) ? 14 :
     s.id==="invisible" ? 12 : s.id==="groupInvisible" ? 15 : .4*cooldownScale(s.id);
-  const base=survivorMode&&s.id==='poison'?SURVIVOR_POISON_COOLDOWN:getSkill(s.id).cooldown;
+  const base=survivorMode&&s.id==='poison'?SURVIVOR_POISON_COOLDOWN:
+    survivorMode&&s.id==='beam'?SURVIVOR_BEAM_COOLDOWN:getSkill(s.id).cooldown;
   return Math.max(floor,base*(1-globalCDR/100)*(1-Math.min(60,s.localCDR)/100));
 }
 const n=(v:number)=>Number(v.toFixed(2));

@@ -20,3 +20,8 @@
  .recipe-parts>div {font-size:13px}
  .recipe-parts span {font-size:12px}
 }
+.recipe-name strong {display:flex;align-items:center;gap:8px}
+.recipe-name img.mir-skill-icon {width:30px;height:30px;object-fit:contain;border:1px solid #b08b4d}
+.recipe-focus-row {display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.survivor-bronze .recipe-book button.recipe-focus {display:block;width:auto;min-width:0;min-height:36px;padding:5px 9px;margin:7px 0 0;color:#ffe3aa;font-size:14px}
+.survivor-bronze .recipe-book button.recipe-focus[aria-pressed=true] {color:#bce5a1}

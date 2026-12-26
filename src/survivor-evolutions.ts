@@ -1,8 +1,12 @@
+import {castWoool} from './woool';
 import {rewardGrace} from './survivor-pressure';
 import type {Game,Enemy} from './game';
 import {isBossKind} from './content';
 import type {SkillId} from './spells';
 export const EVOLUTIONS:Partial<Record<SkillId,{name:string;charm:string;description:string}>>={
+ beam:{name:'狂龙紫电',charm:'haste',description:'疾光命中后引雷，首击追加 125% 魔法伤害，逐跳衰减 20%。最多击中 3 个目标，8 级增至 4 个。每 1.4 秒一次。'},
+ thrust:{name:'雷霆剑法',charm:'edge',description:'刺杀命中处爆发雷霆剑气，范围内最多 10 个目标追加 95% 物理伤害。8 级扩大范围。每 1.2 秒一次。'},
+ skeleton:{name:'幽冥火咒',charm:'spirit',description:'骷髅近战命中后，冥火优先追击附近首领和精英。对 2 个目标各追加 160% 魔法伤害，8 级增至 3 个。全队每 1.5 秒一次。'},
  fireball:{name:'爆裂火球',charm:'flame',description:'命中时爆炸，对附近敌人造成50%溅射伤害。'},
  lightning:{name:'雷霆连锁',charm:'area',description:'命中后向附近最多4个敌人跳跃，每跳伤害递减20%。'},
  cleave:{name:'环月刀阵',charm:'area',description:'命中后围绕自身释放刀气，覆盖半径140px。'},
@@ -33,6 +37,10 @@ export function eligibleEvolutions(g:Game){return g.skills.filter(s=>{const r=ev
 export function evolveSkill(g:Game,id:SkillId){if(!eligibleEvolutions(g).some(s=>s.id===id))return;g.survival.evolved.push(id);rewardGrace(g,'evolution');g.survival.toast='进化完成：'+EVOLUTIONS[id]!.name;g.survival.choiceChest=false;g.choices=[];if(g.phase==='battle')g.pause();else g.phase='paused';g.input={x:0,y:0};g.touchInput={x:0,y:0};g.emit();}
 function ready(g:Game,id:SkillId,seconds:number){if(g.clock<(g.survival.evoReadyAt[id]??0))return false;g.survival.evoReadyAt[id]=g.clock+seconds;return true;}
 export function survivalSplash(g:Game,e:Enemy,damage:number,id:string){if(!g.survival.evolved.includes(id as SkillId))return;
+ if(id==='beam'||id==='thrust'||id==='skeleton'){
+   if(ready(g,id,id==='beam'?1.4:id==='thrust'?1.2:1.5))castWoool(g,id,e,damage);
+   return;
+ }
  if(id==='poison'){
    if(!ready(g,'poison',1))return;
    const source=e.greenPoison;if(!source)return;

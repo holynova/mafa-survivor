@@ -25,3 +25,11 @@ export function setClassicSpells(value:boolean){
  classicSpells=value;
  try{localStorage.setItem(spellKey,value?'on':'off');}catch{/* session setting */}
 }
+
+const stormKey='mafa-woool-storm-v1';
+export let stormSpells=false;
+try{if(typeof window!=='undefined')stormSpells=localStorage.getItem(stormKey)==='on';}catch{/* session default */}
+export function setStormSpells(value:boolean){
+ stormSpells=value;
+ try{localStorage.setItem(stormKey,value?'on':'off');}catch{/* session setting */}
+}

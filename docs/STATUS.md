@@ -1,3 +1,9 @@
+# v1.4.0 · 传世三式（本地）
+
+- 基于本地 v1.3.0 标签。来源为用户已有的 [holynova/woool-survivor-game](https://github.com/holynova/woool-survivor-game) 本地检出 f116940。对应技能编号为狂龙紫电 2010、雷霆剑法 1102、幽冥火咒 3008、可选地狱雷光 2003。复用图标和原帧，技能倍率、范围、触发和成长按本作调整。未导入外部音乐或客户端。
+- 同级目录下保留 mafa-survivor-game 与 woool-survivor-game 的本地原图集，先备好本工程的原版资源。使用 pngjs 5.0.0、sharp 0.35.2，执行 pnpm run assets:field，再执行 pnpm run assets:check。图集在 public/assets/field，和其他本地原版资源一样不提交二进制。新检出或迁移环境须重建。开发服务若已启动，重建后需刷新 Vite 的 publicDir 缓存。
+- 主修只会影响候选推荐。默认法师仍以火球和雷电入门。想试狂龙紫电，暂停后进入「技能与装备 → 进化」，在配方下把一个主修换成疾光电影，升级至 7 级并选疾风项链，02:00 起击杀非召唤精英或首领取得金箱。
+
 # v1.3.0 · 进化图鉴与首领招式（本地）
 
 - 原版资源增量来自同一用户的 mafa-survivor-game（add0305）。在本工程和相邻原工程导入原版素材后，用 pnpm run assets:field 无损重打包。打包工具使用 pngjs 5 和 sharp 0.35。生成图集保留在本机 public/assets/field，帧索引在 src/field-atlas.json。五种怪物沿用已有原图锚点，各 224 帧。未补造缺失的独立阴影或叫声。
